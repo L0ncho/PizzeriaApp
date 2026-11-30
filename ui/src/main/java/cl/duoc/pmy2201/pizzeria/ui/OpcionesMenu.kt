@@ -8,7 +8,6 @@ import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.ShoppingCart
 import androidx.compose.ui.graphics.vector.ImageVector
-import cl.duoc.pmy2201.pizzeria.R
 
 /**
  * Opción del menú de la barra superior que lleva a [pantalla].

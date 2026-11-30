@@ -19,7 +19,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import cl.duoc.pmy2201.pizzeria.R
 import cl.duoc.pmy2201.pizzeria.model.ResumenDia
 
 /**

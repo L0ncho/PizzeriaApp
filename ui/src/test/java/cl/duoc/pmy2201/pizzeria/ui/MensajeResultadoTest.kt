@@ -1,6 +1,5 @@
 package cl.duoc.pmy2201.pizzeria.ui
 
-import cl.duoc.pmy2201.pizzeria.R
 import cl.duoc.pmy2201.pizzeria.model.Cliente
 import cl.duoc.pmy2201.pizzeria.model.ItemPedido
 import cl.duoc.pmy2201.pizzeria.model.Pedido

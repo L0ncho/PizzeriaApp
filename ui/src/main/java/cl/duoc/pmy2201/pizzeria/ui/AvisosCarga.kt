@@ -6,7 +6,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import cl.duoc.pmy2201.pizzeria.R
 
 /**
  * Muestra los errores encontrados al cargar los datos, uno por línea bajo un título.

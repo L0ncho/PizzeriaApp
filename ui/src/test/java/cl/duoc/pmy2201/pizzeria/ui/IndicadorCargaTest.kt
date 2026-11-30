@@ -1,6 +1,5 @@
 package cl.duoc.pmy2201.pizzeria.ui
 
-import cl.duoc.pmy2201.pizzeria.R
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull

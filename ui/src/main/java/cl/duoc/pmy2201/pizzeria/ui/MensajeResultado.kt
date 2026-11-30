@@ -1,7 +1,6 @@
 package cl.duoc.pmy2201.pizzeria.ui
 
 import androidx.annotation.StringRes
-import cl.duoc.pmy2201.pizzeria.R
 import cl.duoc.pmy2201.pizzeria.model.Pedido
 import cl.duoc.pmy2201.pizzeria.service.ResultadoSolicitud
 import cl.duoc.pmy2201.pizzeria.util.FormatoMoneda
