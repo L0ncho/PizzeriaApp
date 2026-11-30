@@ -98,7 +98,6 @@ private val SaverCantidades: Saver<Map<String, Int>, Any> = listSaver(
 fun FormularioPedido(
     productos: List<Producto>,
     disponibilidad: Map<Producto, Boolean>,
-    cargando: Boolean,
     ultimoResultado: ResultadoSolicitud?,
     onValidarCliente: (nombre: String, telefono: String, correo: String, direccion: String) -> Set<CampoPedido>,
     onRegistrar: (SolicitudPedido) -> Unit,
@@ -226,7 +225,6 @@ fun FormularioPedido(
                         erroresContinuar = invalidos
                         if (invalidos.isEmpty()) paso = PASO_ELEGIR_PIZZA
                     },
-                    enabled = !cargando,
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Text(text = stringResource(R.string.boton_continuar))
@@ -333,7 +331,6 @@ fun FormularioPedido(
                             )
                         )
                     },
-                    enabled = !cargando,
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Text(text = stringResource(R.string.boton_registrar))

@@ -25,50 +25,46 @@ import cl.duoc.pmy2201.pizzeria.model.ResumenDia
 /**
  * Tarjeta con el resumen del día en tres recuadros del mismo ancho: clientes registrados y pedidos realizados
  * (sobre primaryContainer, con el número grande) y el último cliente (sobre secondaryContainer, o
- * "Sin registros" si aún no hay clientes). Mientras [cargando] es true muestra el aviso de carga en su lugar.
+ * "Sin registros" si aún no hay clientes).
  */
 @Composable
-fun ResumenDiaCard(resumen: ResumenDia, cargando: Boolean, modifier: Modifier = Modifier) {
+fun ResumenDiaCard(resumen: ResumenDia, modifier: Modifier = Modifier) {
     Card(modifier = modifier.fillMaxWidth()) {
         Column(
             modifier = Modifier.padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             Text(text = stringResource(R.string.titulo_resumen), style = MaterialTheme.typography.titleMedium)
-            if (cargando) {
-                Text(text = stringResource(R.string.cargando), style = MaterialTheme.typography.bodyLarge)
-            } else {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(IntrinsicSize.Min),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    RecuadroResumen(
-                        valor = resumen.totalClientes.toString(),
-                        etiqueta = stringResource(R.string.etiqueta_clientes),
-                        estiloValor = MaterialTheme.typography.headlineMedium,
-                        fondo = MaterialTheme.colorScheme.primaryContainer,
-                        contenido = MaterialTheme.colorScheme.onPrimaryContainer,
-                        modifier = Modifier.weight(1f)
-                    )
-                    RecuadroResumen(
-                        valor = resumen.totalPedidos.toString(),
-                        etiqueta = stringResource(R.string.etiqueta_pedidos),
-                        estiloValor = MaterialTheme.typography.headlineMedium,
-                        fondo = MaterialTheme.colorScheme.primaryContainer,
-                        contenido = MaterialTheme.colorScheme.onPrimaryContainer,
-                        modifier = Modifier.weight(1f)
-                    )
-                    RecuadroResumen(
-                        valor = resumen.nombreUltimoCliente ?: stringResource(R.string.sin_registros),
-                        etiqueta = stringResource(R.string.etiqueta_ultimo_cliente),
-                        estiloValor = MaterialTheme.typography.titleSmall,
-                        fondo = MaterialTheme.colorScheme.secondaryContainer,
-                        contenido = MaterialTheme.colorScheme.onSecondaryContainer,
-                        modifier = Modifier.weight(1f)
-                    )
-                }
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(IntrinsicSize.Min),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                RecuadroResumen(
+                    valor = resumen.totalClientes.toString(),
+                    etiqueta = stringResource(R.string.etiqueta_clientes),
+                    estiloValor = MaterialTheme.typography.headlineMedium,
+                    fondo = MaterialTheme.colorScheme.primaryContainer,
+                    contenido = MaterialTheme.colorScheme.onPrimaryContainer,
+                    modifier = Modifier.weight(1f)
+                )
+                RecuadroResumen(
+                    valor = resumen.totalPedidos.toString(),
+                    etiqueta = stringResource(R.string.etiqueta_pedidos),
+                    estiloValor = MaterialTheme.typography.headlineMedium,
+                    fondo = MaterialTheme.colorScheme.primaryContainer,
+                    contenido = MaterialTheme.colorScheme.onPrimaryContainer,
+                    modifier = Modifier.weight(1f)
+                )
+                RecuadroResumen(
+                    valor = resumen.nombreUltimoCliente ?: stringResource(R.string.sin_registros),
+                    etiqueta = stringResource(R.string.etiqueta_ultimo_cliente),
+                    estiloValor = MaterialTheme.typography.titleSmall,
+                    fondo = MaterialTheme.colorScheme.secondaryContainer,
+                    contenido = MaterialTheme.colorScheme.onSecondaryContainer,
+                    modifier = Modifier.weight(1f)
+                )
             }
         }
     }

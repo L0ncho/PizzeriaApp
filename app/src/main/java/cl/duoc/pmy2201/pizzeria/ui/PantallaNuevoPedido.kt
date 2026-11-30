@@ -20,7 +20,6 @@ import cl.duoc.pmy2201.pizzeria.ui.theme.PizzeriaAppTheme
 fun PantallaNuevoPedido(
     productos: List<Producto>,
     disponibilidad: Map<Producto, Boolean>,
-    cargando: Boolean,
     ultimoResultado: ResultadoSolicitud?,
     onValidarCliente: (nombre: String, telefono: String, correo: String, direccion: String) -> Set<CampoPedido>,
     onRegistrar: (SolicitudPedido) -> Unit,
@@ -31,7 +30,6 @@ fun PantallaNuevoPedido(
             FormularioPedido(
                 productos = productos,
                 disponibilidad = disponibilidad,
-                cargando = cargando,
                 ultimoResultado = ultimoResultado,
                 onValidarCliente = onValidarCliente,
                 onRegistrar = onRegistrar
@@ -48,7 +46,6 @@ fun PantallaNuevoPedidoPreview() {
         PantallaNuevoPedido(
             productos = emptyList(),
             disponibilidad = emptyMap(),
-            cargando = false,
             ultimoResultado = null,
             onValidarCliente = { _: String, _: String, _: String, _: String -> emptySet() },
             onRegistrar = { _: SolicitudPedido -> }

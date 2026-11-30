@@ -16,7 +16,8 @@
     <string name="etiqueta_pedidos">Pedidos realizados</string>
     <string name="etiqueta_ultimo_cliente">Último cliente</string>
     <string name="sin_registros">Sin registros</string>
-    <string name="cargando">Cargando datos…</string>
+    <string name="cargando_datos">Cargando datos...</string>
+    <string name="generando_resumen">Generando resumen...</string>
 
     <string name="titulo_datos_cliente">Datos del cliente</string>
     <string name="campo_nombre">Nombre</string>

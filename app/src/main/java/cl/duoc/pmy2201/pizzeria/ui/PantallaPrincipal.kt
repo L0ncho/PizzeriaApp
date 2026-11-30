@@ -1,6 +1,10 @@
 package cl.duoc.pmy2201.pizzeria.ui
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
@@ -22,6 +26,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.SaveableStateHolder
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -38,13 +44,32 @@ import cl.duoc.pmy2201.pizzeria.service.SolicitudPedido
 import cl.duoc.pmy2201.pizzeria.ui.theme.PizzeriaAppTheme
 
 /**
- * Estructura de la app: barra superior con el título y el menú de secciones, y debajo la pantalla de
- * [pantallaActual].
+ * Duración, en milisegundos, de cada Fade In y Fade Out entre el indicador de carga y las pantallas.
+ * 400 ms es lo bastante largo para que el cambio se perciba como una transición suave y lo bastante corto
+ * para no demorar al operador. Se usa la misma duración en la entrada y en la salida para que, al navegar,
+ * la pantalla anterior y la nueva se crucen de forma pareja.
+ */
+private const val DURACION_FADE_MILLIS: Int = 400
+
+/**
+ * Estructura de la app: barra superior con el título y el menú de secciones, y debajo el indicador de carga
+ * o la pantalla de [pantallaActual].
  *
  * - Título: en [Pantalla.INICIO] el mensaje de bienvenida; en las demás, el título de la sección ([tituloDe]).
  * - Fuera de [Pantalla.INICIO] se muestra una flecha para volver al inicio, y el botón Atrás del sistema
  *   hace lo mismo.
  * - El botón de menú abre un [DropdownMenu] con las [opcionesMenu]; al elegir una se cierra y se llama a [onNavegar].
+ *   Queda deshabilitado mientras [etapaCarga] no es [EtapaCarga.LISTA].
+ * - Mientras [etapaCarga] no es [EtapaCarga.LISTA] se muestra [IndicadorCarga] en vez de las pantallas.
+ *
+ * El indicador y cada pantalla están en su propio [AnimatedVisibility], apilados, con Fade In y Fade Out
+ * de [DURACION_FADE_MILLIS]. Al terminar la carga el indicador se desvanece mientras aparece Inicio, y al navegar
+ * la pantalla anterior se desvanece mientras aparece la nueva.
+ *
+ * Cada pantalla se muestra dentro de un `SaveableStateProvider` con el nombre de la pantalla como clave.
+ * Al navegar, la pantalla anterior sale de la composición y su estado de `rememberSaveable` se perdería.
+ * El [SaveableStateHolder] lo guarda con esa clave y lo restaura al volver. Así, el formulario de
+ * Nuevo pedido conserva lo escrito al ir a otra pantalla y regresar.
  *
  * No guarda la pantalla actual: la recibe y avisa con [onNavegar], para que el ViewModel la conserve
  * al girar y para poder mostrarla en vistas previas sin ViewModel. Solo recuerda si el menú está abierto.
@@ -54,7 +79,7 @@ import cl.duoc.pmy2201.pizzeria.ui.theme.PizzeriaAppTheme
 fun PantallaPrincipal(
     pantallaActual: Pantalla,
     onNavegar: (Pantalla) -> Unit,
-    cargando: Boolean,
+    etapaCarga: EtapaCarga,
     resumen: ResumenDia,
     productos: List<Producto>,
     disponibilidad: Map<Producto, Boolean>,
@@ -68,6 +93,8 @@ fun PantallaPrincipal(
 ) {
     var menuAbierto: Boolean by remember { mutableStateOf(false) }
     val enInicio: Boolean = pantallaActual == Pantalla.INICIO
+    val listo: Boolean = etapaCarga == EtapaCarga.LISTA
+    val estadosPantallas: SaveableStateHolder = rememberSaveableStateHolder()
 
     BackHandler(enabled = !enInicio) { onNavegar(Pantalla.INICIO) }
 
@@ -94,7 +121,7 @@ fun PantallaPrincipal(
                 },
                 actions = {
                     Box {
-                        IconButton(onClick = { menuAbierto = true }) {
+                        IconButton(onClick = { menuAbierto = true }, enabled = listo) {
                             Icon(
                                 imageVector = Icons.Default.MoreVert,
                                 contentDescription = stringResource(R.string.descripcion_menu)
@@ -123,35 +150,80 @@ fun PantallaPrincipal(
             )
         }
     ) { innerPadding: PaddingValues ->
-        val modificadorContenido: Modifier = Modifier.padding(innerPadding)
-        when (pantallaActual) {
-            Pantalla.INICIO -> PantallaInicio(
-                cargando = cargando,
-                resumen = resumen,
-                erroresCarga = erroresCarga,
-                modifier = modificadorContenido
-            )
-            Pantalla.NUEVO_PEDIDO -> PantallaNuevoPedido(
-                productos = productos,
-                disponibilidad = disponibilidad,
-                cargando = cargando,
-                ultimoResultado = ultimoResultado,
-                onValidarCliente = onValidarCliente,
-                onRegistrar = onRegistrar,
-                modifier = modificadorContenido
-            )
-            Pantalla.PEDIDOS -> PantallaPedidos(pedidos = pedidos, modifier = modificadorContenido)
-            Pantalla.CLIENTES -> PantallaClientes(clientes = clientes, modifier = modificadorContenido)
-            Pantalla.PRODUCTOS -> PantallaProductos(
-                productos = productos,
-                disponibilidad = disponibilidad,
-                modifier = modificadorContenido
-            )
+        Box(
+            modifier = Modifier
+                .padding(innerPadding)
+                .fillMaxSize()
+        ) {
+            AnimatedVisibility(
+                visible = !listo,
+                enter = fadeIn(animationSpec = tween(durationMillis = DURACION_FADE_MILLIS)),
+                exit = fadeOut(animationSpec = tween(durationMillis = DURACION_FADE_MILLIS))
+            ) {
+                IndicadorCarga(etapa = etapaCarga)
+            }
+            Pantalla.entries.forEach { pantalla: Pantalla ->
+                AnimatedVisibility(
+                    visible = listo && pantallaActual == pantalla,
+                    enter = fadeIn(animationSpec = tween(durationMillis = DURACION_FADE_MILLIS)),
+                    exit = fadeOut(animationSpec = tween(durationMillis = DURACION_FADE_MILLIS))
+                ) {
+                    estadosPantallas.SaveableStateProvider(key = pantalla.name) {
+                        ContenidoPantalla(
+                            pantalla = pantalla,
+                            resumen = resumen,
+                            productos = productos,
+                            disponibilidad = disponibilidad,
+                            pedidos = pedidos,
+                            clientes = clientes,
+                            erroresCarga = erroresCarga,
+                            ultimoResultado = ultimoResultado,
+                            onValidarCliente = onValidarCliente,
+                            onRegistrar = onRegistrar
+                        )
+                    }
+                }
+            }
         }
     }
 }
 
-/** Vista previa de [PantallaPrincipal] en el inicio, sin datos y con el resumen en 0. */
+/** Muestra la pantalla que corresponde a [pantalla], ocupando todo el espacio disponible. */
+@Composable
+private fun ContenidoPantalla(
+    pantalla: Pantalla,
+    resumen: ResumenDia,
+    productos: List<Producto>,
+    disponibilidad: Map<Producto, Boolean>,
+    pedidos: List<Pedido>,
+    clientes: List<Cliente>,
+    erroresCarga: List<String>,
+    ultimoResultado: ResultadoSolicitud?,
+    onValidarCliente: (nombre: String, telefono: String, correo: String, direccion: String) -> Set<CampoPedido>,
+    onRegistrar: (SolicitudPedido) -> Unit
+) {
+    val modificador: Modifier = Modifier.fillMaxSize()
+    when (pantalla) {
+        Pantalla.INICIO -> PantallaInicio(resumen = resumen, erroresCarga = erroresCarga, modifier = modificador)
+        Pantalla.NUEVO_PEDIDO -> PantallaNuevoPedido(
+            productos = productos,
+            disponibilidad = disponibilidad,
+            ultimoResultado = ultimoResultado,
+            onValidarCliente = onValidarCliente,
+            onRegistrar = onRegistrar,
+            modifier = modificador
+        )
+        Pantalla.PEDIDOS -> PantallaPedidos(pedidos = pedidos, modifier = modificador)
+        Pantalla.CLIENTES -> PantallaClientes(clientes = clientes, modifier = modificador)
+        Pantalla.PRODUCTOS -> PantallaProductos(
+            productos = productos,
+            disponibilidad = disponibilidad,
+            modifier = modificador
+        )
+    }
+}
+
+/** Vista previa de [PantallaPrincipal] en el inicio, con la carga terminada, sin datos y con el resumen en 0. */
 @Preview(showBackground = true)
 @Composable
 fun PantallaPrincipalPreview() {
@@ -159,7 +231,7 @@ fun PantallaPrincipalPreview() {
         PantallaPrincipal(
             pantallaActual = Pantalla.INICIO,
             onNavegar = { _: Pantalla -> },
-            cargando = false,
+            etapaCarga = EtapaCarga.LISTA,
             resumen = ResumenDia(totalClientes = 0, totalPedidos = 0, nombreUltimoCliente = null),
             productos = emptyList(),
             disponibilidad = emptyMap(),

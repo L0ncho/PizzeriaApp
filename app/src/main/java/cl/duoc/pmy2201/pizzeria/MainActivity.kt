@@ -14,6 +14,7 @@ import cl.duoc.pmy2201.pizzeria.model.Pedido
 import cl.duoc.pmy2201.pizzeria.model.Producto
 import cl.duoc.pmy2201.pizzeria.model.ResumenDia
 import cl.duoc.pmy2201.pizzeria.service.ResultadoSolicitud
+import cl.duoc.pmy2201.pizzeria.ui.EtapaCarga
 import cl.duoc.pmy2201.pizzeria.ui.Pantalla
 import cl.duoc.pmy2201.pizzeria.ui.PantallaPrincipal
 import cl.duoc.pmy2201.pizzeria.ui.PedidosViewModel
@@ -36,7 +37,7 @@ class MainActivity : ComponentActivity() {
 
         enableEdgeToEdge()
         setContent {
-            val cargando: Boolean by pedidosViewModel.cargando.observeAsState(true)
+            val etapaCarga: EtapaCarga by pedidosViewModel.etapaCarga.observeAsState(EtapaCarga.CARGANDO_DATOS)
             val resumen: ResumenDia by pedidosViewModel.resumen.observeAsState(
                 ResumenDia(totalClientes = 0, totalPedidos = 0, nombreUltimoCliente = null)
             )
@@ -51,7 +52,7 @@ class MainActivity : ComponentActivity() {
                 PantallaPrincipal(
                     pantallaActual = pantallaActual,
                     onNavegar = pedidosViewModel::navegarA,
-                    cargando = cargando,
+                    etapaCarga = etapaCarga,
                     resumen = resumen,
                     productos = productos,
                     disponibilidad = disponibilidad,

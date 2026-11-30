@@ -16,7 +16,6 @@ import cl.duoc.pmy2201.pizzeria.ui.theme.PizzeriaAppTheme
  */
 @Composable
 fun PantallaInicio(
-    cargando: Boolean,
     resumen: ResumenDia,
     erroresCarga: List<String>,
     modifier: Modifier = Modifier
@@ -26,7 +25,7 @@ fun PantallaInicio(
         contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        item { ResumenDiaCard(resumen = resumen, cargando = cargando) }
+        item { ResumenDiaCard(resumen = resumen) }
         item { AvisosCarga(errores = erroresCarga) }
     }
 }
@@ -37,7 +36,6 @@ fun PantallaInicio(
 fun PantallaInicioPreview() {
     PizzeriaAppTheme {
         PantallaInicio(
-            cargando = false,
             resumen = ResumenDia(totalClientes = 0, totalPedidos = 0, nombreUltimoCliente = null),
             erroresCarga = emptyList()
         )
