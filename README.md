@@ -12,7 +12,7 @@ La forma B de las instrucciones habla de una veterinaria (mascotas, dueños, con
 
 ## Estructura
 
-- `:app`: solo arranca la app (`MainActivity`, manifest, CSV e íconos). Usa `:ui`, `:data` y `:util`.
+- `:app`: arranca la app. Tiene `MainActivity`, el manifest, los CSV en `assets`, los íconos y algunos recursos XML (el nombre de la app, el tema de la ventana y las reglas de respaldo). Usa `:ui`, `:data` y `:util`.
 - `:ui`: las pantallas, el ViewModel, el tema y los textos. Usa `:data` y `:util`.
 - `:data`: entidades, lectura de los CSV y servicios de clientes, inventario y pedidos. Usa `:util`.
 - `:util`: validaciones, formato de moneda y teléfono, y reflection. No usa ningún otro módulo.

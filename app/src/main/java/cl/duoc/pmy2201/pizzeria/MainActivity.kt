@@ -22,6 +22,14 @@ import cl.duoc.pmy2201.pizzeria.ui.theme.PizzeriaAppTheme
 import java.io.IOException
 import java.io.InputStream
 
+/**
+ * Única Activity de la app. Crea el [LectorCsv] que lee los CSV desde los assets y obtiene el
+ * [PedidosViewModel], que sobrevive a la rotación. Luego observa sus `LiveData` y muestra [PantallaPrincipal]
+ * con esos datos. No tiene lógica propia: solo conecta el ViewModel con la interfaz del módulo `:ui`.
+ *
+ * Usa `applicationContext.assets` y no los assets de la Activity porque el lector queda guardado en los
+ * repositorios del ViewModel; así no retiene una Activity anterior después de una rotación.
+ */
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)

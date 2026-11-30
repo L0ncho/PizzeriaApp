@@ -11,5 +11,6 @@ data class ItemPedido(
     val cantidad: Int
 ) {
 
+    /** Retorna el precio del [producto] por la [cantidad], sin descuentos (los aplica [calcularTotales]). */
     fun subtotal(): Double = producto.precio * cantidad
 }

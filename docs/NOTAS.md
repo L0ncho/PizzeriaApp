@@ -66,7 +66,7 @@ Declaramos las dependencias en `gradle/libs.versions.toml` y las usamos como `li
 
 - Es una librería Android (`com.android.library`) con Compose. Tiene el paquete `cl.duoc.pmy2201.pizzeria.ui`: pantallas, `PedidosViewModel`, `EtapaCarga`, `Pantalla`, `opcionesMenu`, el tema y `strings.xml` con todos los textos de la interfaz. Sus pruebas están en `ui/src/test`.
 - Su namespace es `cl.duoc.pmy2201.pizzeria.ui`, así que su clase de recursos es `cl.duoc.pmy2201.pizzeria.ui.R`. Como está en el mismo paquete que las pantallas, no hace falta importarla.
-- `:app` quedó solo con `MainActivity`, el manifest, los CSV, los íconos y un `strings.xml` con `app_name` (lo usa el manifest).
+- `:app` quedó con `MainActivity`, el manifest, los CSV en `assets`, los íconos y los recursos XML que usa el manifest: `strings.xml` con `app_name`, `themes.xml` con el tema de la ventana, y `backup_rules.xml` y `data_extraction_rules.xml` con las reglas de respaldo.
 - `:ui` declara sus dependencias con `implementation`, que no las expone a quien usa el módulo. `MainActivity` usa directamente tipos de esas librerías: `ViewModel` (por `viewModels`), `LiveData` y `observeAsState`, y `Modifier` en la firma de `PantallaPrincipal`. Por eso `:app` conserva activity-compose, compose-ui, lifecycle-viewmodel-ktx, lifecycle-livedata-ktx y runtime-livedata.
 
 ## Manejo de errores

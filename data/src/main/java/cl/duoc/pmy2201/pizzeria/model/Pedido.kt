@@ -27,9 +27,14 @@ class Pedido(
     var estado: EstadoPedido = EstadoPedido.EN_PREPARACION
         private set
 
+    /**
+     * Las [notas] sin espacios en los extremos, o "Sin notas" si son null o quedan vacías.
+     * El texto está aquí y no en strings.xml porque `:data` no puede usar recursos de Android.
+     */
     val notasParaMostrar: String
         get() = notas?.trim()?.takeIf { texto: String -> texto.isNotEmpty() } ?: "Sin notas"
 
+    /** Retorna la cantidad total de pizzas del pedido: la suma de las cantidades de todos sus [items]. */
     fun cantidadPizzas(): Int = items.sumOf { item: ItemPedido -> item.cantidad }
 
     /**
