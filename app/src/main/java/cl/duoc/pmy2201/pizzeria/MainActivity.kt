@@ -9,11 +9,13 @@ import androidx.activity.viewModels
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.livedata.observeAsState
 import cl.duoc.pmy2201.pizzeria.data.LectorCsv
+import cl.duoc.pmy2201.pizzeria.model.Cliente
 import cl.duoc.pmy2201.pizzeria.model.Pedido
 import cl.duoc.pmy2201.pizzeria.model.Producto
 import cl.duoc.pmy2201.pizzeria.model.ResumenDia
 import cl.duoc.pmy2201.pizzeria.service.ResultadoSolicitud
-import cl.duoc.pmy2201.pizzeria.ui.PantallaInicio
+import cl.duoc.pmy2201.pizzeria.ui.Pantalla
+import cl.duoc.pmy2201.pizzeria.ui.PantallaPrincipal
 import cl.duoc.pmy2201.pizzeria.ui.PedidosViewModel
 import cl.duoc.pmy2201.pizzeria.ui.theme.PizzeriaAppTheme
 import java.io.IOException
@@ -43,13 +45,18 @@ class MainActivity : ComponentActivity() {
             val erroresCarga: List<String> by pedidosViewModel.erroresCarga.observeAsState(emptyList())
             val ultimoResultado: ResultadoSolicitud? by pedidosViewModel.ultimoResultado.observeAsState()
             val disponibilidad: Map<Producto, Boolean> by pedidosViewModel.disponibilidad.observeAsState(emptyMap())
+            val pantallaActual: Pantalla by pedidosViewModel.pantallaActual.observeAsState(Pantalla.INICIO)
+            val clientes: List<Cliente> by pedidosViewModel.clientes.observeAsState(emptyList())
             PizzeriaAppTheme {
-                PantallaInicio(
+                PantallaPrincipal(
+                    pantallaActual = pantallaActual,
+                    onNavegar = pedidosViewModel::navegarA,
                     cargando = cargando,
                     resumen = resumen,
                     productos = productos,
                     disponibilidad = disponibilidad,
                     pedidos = pedidos,
+                    clientes = clientes,
                     erroresCarga = erroresCarga,
                     ultimoResultado = ultimoResultado,
                     onValidarCliente = pedidosViewModel::validarCliente,

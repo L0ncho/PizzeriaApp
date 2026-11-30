@@ -3,6 +3,14 @@
     <string name="mensaje_bienvenida">Bienvenidos a la mejor pizzería de la ciudad</string>
     <string name="leyenda_promocionable">★: Participa en promociones</string>
 
+    <string name="seccion_inicio">Inicio</string>
+    <string name="seccion_nuevo_pedido">Nuevo pedido</string>
+    <string name="seccion_pedidos">Pedidos</string>
+    <string name="seccion_clientes">Clientes</string>
+    <string name="seccion_productos">Productos</string>
+    <string name="descripcion_menu">Abrir menú</string>
+    <string name="descripcion_volver">Volver al inicio</string>
+
     <string name="titulo_resumen">Resumen del día</string>
     <string name="etiqueta_clientes">Clientes registrados</string>
     <string name="etiqueta_pedidos">Pedidos realizados</string>
@@ -48,6 +56,8 @@
     <string name="pedido_linea">#%1$d · %2$s · %3$s</string>
     <string name="pedido_pizzas">%1$s</string>
     <string name="pedido_entrega">Entrega: %1$s</string>
+
+    <string name="clientes_vacio">Aún no hay clientes</string>
 
     <string name="titulo_avisos">Avisos de carga</string>
 </resources>
