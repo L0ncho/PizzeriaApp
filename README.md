@@ -27,7 +27,7 @@ Abrir la carpeta `PizzeriaApp`, esperar la sincronización de Gradle, elegir el 
 ## Cómo correr las pruebas
 
 Clic derecho en la carpeta `src/test/java` de cada módulo y Run. Todas corren sin emulador.
-Son 122 pruebas: 25 en `:ui`, 82 en `:data` y 15 en `:util` (`:app` solo tiene la prueba de ejemplo de la plantilla).
+Son 125 pruebas: 25 en `:ui`, 85 en `:data` y 15 en `:util` (`:app` solo tiene la prueba de ejemplo de la plantilla).
 
 ## Cómo probar la app en el emulador
 
@@ -61,7 +61,7 @@ Los datos están en memoria: al cerrar la app todo vuelve a 0.
 | Menú con `DropdownMenu` e íconos | `ui/.../ui/PantallaPrincipal.kt`, `ui/.../ui/OpcionesMenu.kt` | Tocar ⋮ en la barra superior |
 | Indicador de progreso con mensajes | `ui/.../ui/IndicadorCarga.kt`, `ui/.../ui/PedidosViewModel.kt` | Abrir la app |
 | Integración | `app/.../MainActivity.kt`, `ui/build.gradle.kts`, `settings.gradle.kts` | Seguir los pasos de "Cómo probar la app en el emulador" |
-| Pruebas | `ui/src/test` (`PedidosViewModelTest`, `OpcionesMenuTest`, `IndicadorCargaTest`) y las de `:data` y `:util` | Correr las 122 pruebas |
+| Pruebas | `ui/src/test` (`PedidosViewModelTest`, `OpcionesMenuTest`, `IndicadorCargaTest`) y las de `:data` y `:util` | Correr las 125 pruebas |
 | Entrega | Tag `semana-6` del repositorio y ZIP con el documento de evidencias | Repositorio y ZIP |
 
 ## Semanas anteriores

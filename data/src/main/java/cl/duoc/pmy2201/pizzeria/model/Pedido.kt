@@ -1,5 +1,7 @@
 package cl.duoc.pmy2201.pizzeria.model
 
+import cl.duoc.pmy2201.pizzeria.util.RANGO_CANTIDAD_PIZZAS
+import cl.duoc.pmy2201.pizzeria.util.esCantidadValida
 import java.time.LocalDate
 
 /**
@@ -69,6 +71,9 @@ class Pedido(
      * @throws IllegalArgumentException si los pedidos tienen fechas distintas.
      * @throws IllegalArgumentException si los pedidos tienen direcciones de entrega distintas
      * (sin considerar espacios en los extremos ni mayúsculas).
+     * @throws IllegalArgumentException si, al sumar, alguna pizza o el total del pedido combinado queda fuera de
+     * [RANGO_CANTIDAD_PIZZAS] (ver [esCantidadValida]). Es el mismo límite que se aplica al registrar un pedido,
+     * para que combinar no sea una forma de pasarlo.
      */
     operator fun plus(otro: Pedido): Pedido {
         require(cliente == otro.cliente) {
@@ -81,6 +86,14 @@ class Pedido(
         val cantidadesPorProducto: Map<Producto, Int> = (items + otro.items)
             .groupingBy { item: ItemPedido -> item.producto }
             .fold(0) { acumulado: Int, item: ItemPedido -> acumulado + item.cantidad }
+        require(cantidadesPorProducto.values.all { cantidad: Int -> esCantidadValida(cantidad) }) {
+            "No se pueden combinar los pedidos $idPedido y ${otro.idPedido}: " +
+                "alguna pizza superaría el máximo de ${RANGO_CANTIDAD_PIZZAS.last} unidades."
+        }
+        require(esCantidadValida(cantidadesPorProducto.values.sum())) {
+            "No se pueden combinar los pedidos $idPedido y ${otro.idPedido}: " +
+                "el total superaría el máximo de ${RANGO_CANTIDAD_PIZZAS.last} pizzas."
+        }
         val itemsCombinados: List<ItemPedido> = cantidadesPorProducto.map { entrada: Map.Entry<Producto, Int> ->
             ItemPedido(producto = entrada.key, cantidad = entrada.value)
         }

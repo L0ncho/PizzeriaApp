@@ -1,6 +1,7 @@
 package cl.duoc.pmy2201.pizzeria.model
 
 import cl.duoc.pmy2201.pizzeria.service.PedidoService
+import cl.duoc.pmy2201.pizzeria.util.RANGO_CANTIDAD_PIZZAS
 import java.time.LocalDate
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -186,6 +187,44 @@ class PedidoTest {
         val combinado: Pedido = primero + segundo
 
         assertEquals("Calle Oficina 789", combinado.direccionEntrega)
+    }
+
+    @Test
+    fun sumarPedidosQueJuntosSuperanElLimiteDePizzasLanzaExcepcion() {
+        val limite: Int = RANGO_CANTIDAD_PIZZAS.last
+        val primero: Pedido = crearPedido(idPedido = 1, cliente = ana, producto = pepperoni, cantidad = 60)
+        val segundo: Pedido = crearPedido(idPedido = 2, cliente = ana, producto = napolitana, cantidad = limite - 60 + 1)
+
+        assertFailsWith<IllegalArgumentException> {
+            primero + segundo
+        }
+    }
+
+    @Test
+    fun sumarPedidosQueSuperanElLimiteEnUnaMismaPizzaLanzaExcepcion() {
+        val limite: Int = RANGO_CANTIDAD_PIZZAS.last
+        val primero: Pedido = crearPedido(idPedido = 1, cliente = ana, producto = pepperoni, cantidad = 60)
+        val segundo: Pedido = crearPedido(idPedido = 2, cliente = ana, producto = pepperoni, cantidad = limite - 60 + 1)
+
+        val excepcion: IllegalArgumentException = assertFailsWith<IllegalArgumentException> {
+            primero + segundo
+        }
+
+        val mensaje: String = excepcion.message.orEmpty()
+        assertTrue(mensaje.contains("alguna pizza superaría el máximo"))
+        assertFalse(mensaje.contains("el total superaría el máximo"))
+    }
+
+    @Test
+    fun sumarPedidosQueSumanExactamenteElLimiteDePizzasFunciona() {
+        val limite: Int = RANGO_CANTIDAD_PIZZAS.last
+        val primero: Pedido = crearPedido(idPedido = 1, cliente = ana, producto = pepperoni, cantidad = 60)
+        val segundo: Pedido = crearPedido(idPedido = 2, cliente = ana, producto = pepperoni, cantidad = limite - 60)
+
+        val combinado: Pedido = primero + segundo
+
+        assertEquals(limite, combinado.cantidadPizzas())
+        assertEquals(limite, combinado.items.single().cantidad)
     }
 
     @Test
