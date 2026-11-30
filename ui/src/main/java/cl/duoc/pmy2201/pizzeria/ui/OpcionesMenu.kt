@@ -34,6 +34,13 @@ val opcionesMenu: List<OpcionMenu> = listOf(
     OpcionMenu(pantalla = Pantalla.PRODUCTOS, titulo = R.string.seccion_productos, icono = Icons.Default.ShoppingCart)
 )
 
+/**
+ * Retorna las [opcionesMenu] que se muestran como accesos directos en [PantallaInicio], en el mismo orden.
+ * Excluye [Pantalla.INICIO] porque el operador ya está en esa pantalla.
+ */
+fun accesosDirectos(): List<OpcionMenu> =
+    opcionesMenu.filter { opcion: OpcionMenu -> opcion.pantalla != Pantalla.INICIO }
+
 /** Retorna el recurso del título de la sección de [pantalla], tomado de [opcionesMenu]. */
 @StringRes
 fun tituloDe(pantalla: Pantalla): Int =

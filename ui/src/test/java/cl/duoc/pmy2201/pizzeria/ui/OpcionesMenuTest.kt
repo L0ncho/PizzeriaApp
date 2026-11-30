@@ -18,4 +18,14 @@ class OpcionesMenuTest {
 
         assertEquals(Pantalla.entries.size, titulos.size)
     }
+
+    @Test
+    fun accesosDirectosExcluyenInicioYConservanElOrdenDelResto() {
+        val pantallasDeAccesos: List<Pantalla> = accesosDirectos().map { opcion: OpcionMenu -> opcion.pantalla }
+
+        assertEquals(
+            listOf(Pantalla.NUEVO_PEDIDO, Pantalla.PEDIDOS, Pantalla.CLIENTES, Pantalla.PRODUCTOS),
+            pantallasDeAccesos
+        )
+    }
 }

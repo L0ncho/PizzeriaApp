@@ -170,6 +170,7 @@ fun PantallaPrincipal(
                     estadosPantallas.SaveableStateProvider(key = pantalla.name) {
                         ContenidoPantalla(
                             pantalla = pantalla,
+                            onNavegar = onNavegar,
                             resumen = resumen,
                             productos = productos,
                             disponibilidad = disponibilidad,
@@ -191,6 +192,7 @@ fun PantallaPrincipal(
 @Composable
 private fun ContenidoPantalla(
     pantalla: Pantalla,
+    onNavegar: (Pantalla) -> Unit,
     resumen: ResumenDia,
     productos: List<Producto>,
     disponibilidad: Map<Producto, Boolean>,
@@ -203,7 +205,12 @@ private fun ContenidoPantalla(
 ) {
     val modificador: Modifier = Modifier.fillMaxSize()
     when (pantalla) {
-        Pantalla.INICIO -> PantallaInicio(resumen = resumen, erroresCarga = erroresCarga, modifier = modificador)
+        Pantalla.INICIO -> PantallaInicio(
+            resumen = resumen,
+            erroresCarga = erroresCarga,
+            onNavegar = onNavegar,
+            modifier = modificador
+        )
         Pantalla.NUEVO_PEDIDO -> PantallaNuevoPedido(
             productos = productos,
             disponibilidad = disponibilidad,
