@@ -4,6 +4,7 @@ import androidx.arch.core.executor.testing.InstantTaskExecutorRule
 import cl.duoc.pmy2201.pizzeria.data.InventarioRepository
 import cl.duoc.pmy2201.pizzeria.data.ProductoRepository
 import cl.duoc.pmy2201.pizzeria.data.RepartidorRepository
+import cl.duoc.pmy2201.pizzeria.model.Cliente
 import cl.duoc.pmy2201.pizzeria.model.PizzaClasica
 import cl.duoc.pmy2201.pizzeria.model.Producto
 import cl.duoc.pmy2201.pizzeria.model.Repartidor
@@ -14,8 +15,10 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestDispatcher
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.Rule
@@ -33,6 +36,8 @@ class PedidosViewModelTest {
     val instantTaskExecutorRule: InstantTaskExecutorRule = InstantTaskExecutorRule()
 
     private val dispatcher: TestDispatcher = StandardTestDispatcher()
+
+    private val duracionEtapa: Long = 1000L
 
     private class ProductoRepositoryEnMemoria(
         private val productos: List<Producto>
@@ -99,7 +104,8 @@ class PedidosViewModelTest {
                 Repartidor(id = 1, nombre = "Matías Rojas", telefono = "+56911111111", disponible = true, distanciaKm = 3.5)
             )
         ),
-        dispatcherCarga = dispatcher
+        dispatcherCarga = dispatcher,
+        duracionMinimaEtapaMillis = duracionEtapa
     )
 
     @Test
@@ -169,5 +175,84 @@ class PedidosViewModelTest {
 
         assertIs<ResultadoSolicitud.Registrado>(viewModel.ultimoResultado.value)
         assertEquals(mapOf<Producto, Boolean>(pepperoni to false, napolitana to true), viewModel.disponibilidad.value)
+    }
+
+    @Test
+    fun etapaParteEnCargandoDatosYAvanzaHastaListaTrasCadaDuracionMinima() = runTest(dispatcher) {
+        val viewModel: PedidosViewModel = crearViewModel()
+
+        assertEquals(EtapaCarga.CARGANDO_DATOS, viewModel.etapaCarga.value)
+
+        runCurrent()
+        advanceTimeBy(duracionEtapa - 1)
+        runCurrent()
+        assertEquals(EtapaCarga.CARGANDO_DATOS, viewModel.etapaCarga.value)
+
+        advanceTimeBy(1)
+        runCurrent()
+        assertEquals(EtapaCarga.GENERANDO_RESUMEN, viewModel.etapaCarga.value)
+
+        advanceTimeBy(duracionEtapa)
+        runCurrent()
+        assertEquals(EtapaCarga.LISTA, viewModel.etapaCarga.value)
+    }
+
+    @Test
+    fun mientrasLaEtapaNoEsListaCargandoSigueEnTrue() = runTest(dispatcher) {
+        val viewModel: PedidosViewModel = crearViewModel()
+
+        runCurrent()
+        assertEquals(EtapaCarga.CARGANDO_DATOS, viewModel.etapaCarga.value)
+        assertEquals(true, viewModel.cargando.value)
+
+        advanceTimeBy(duracionEtapa)
+        runCurrent()
+        assertEquals(EtapaCarga.GENERANDO_RESUMEN, viewModel.etapaCarga.value)
+        assertEquals(true, viewModel.cargando.value)
+
+        advanceTimeBy(duracionEtapa)
+        runCurrent()
+        assertEquals(EtapaCarga.LISTA, viewModel.etapaCarga.value)
+        assertEquals(false, viewModel.cargando.value)
+    }
+
+    @Test
+    fun pantallaActualParteEnInicioYNavegarALaCambia() = runTest(dispatcher) {
+        val viewModel: PedidosViewModel = crearViewModel()
+
+        assertEquals(Pantalla.INICIO, viewModel.pantallaActual.value)
+
+        viewModel.navegarA(Pantalla.CLIENTES)
+
+        assertEquals(Pantalla.CLIENTES, viewModel.pantallaActual.value)
+    }
+
+    @Test
+    fun pedidoValidoAgregaAlClienteALosClientes() = runTest(dispatcher) {
+        val viewModel: PedidosViewModel = crearViewModel()
+        advanceUntilIdle()
+
+        viewModel.registrarPedido(solicitudValida)
+
+        val nombres: List<String>? = viewModel.clientes.value?.map { cliente: Cliente -> cliente.nombre }
+        assertEquals(listOf("Ana Pérez"), nombres)
+    }
+
+    @Test
+    fun clienteNuevoSinStockIgualApareceEnClientes() = runTest(dispatcher) {
+        val viewModel: PedidosViewModel = crearViewModel()
+        advanceUntilIdle()
+
+        viewModel.registrarPedido(
+            solicitudValida.copy(
+                nombre = "Bruno Soto",
+                correo = "bruno@example.com",
+                cantidades = mapOf(pepperoni to 11)
+            )
+        )
+
+        assertIs<ResultadoSolicitud.SinStock>(viewModel.ultimoResultado.value)
+        val nombres: List<String>? = viewModel.clientes.value?.map { cliente: Cliente -> cliente.nombre }
+        assertEquals(listOf("Bruno Soto"), nombres)
     }
 }
