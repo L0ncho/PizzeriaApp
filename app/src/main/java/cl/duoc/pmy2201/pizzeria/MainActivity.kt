@@ -1,6 +1,5 @@
 package cl.duoc.pmy2201.pizzeria
 
-import android.content.res.AssetManager
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -8,7 +7,8 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.livedata.observeAsState
-import cl.duoc.pmy2201.pizzeria.data.LectorCsv
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
 import cl.duoc.pmy2201.pizzeria.model.Cliente
 import cl.duoc.pmy2201.pizzeria.model.Pedido
 import cl.duoc.pmy2201.pizzeria.model.Producto
@@ -19,29 +19,35 @@ import cl.duoc.pmy2201.pizzeria.ui.Pantalla
 import cl.duoc.pmy2201.pizzeria.ui.PantallaPrincipal
 import cl.duoc.pmy2201.pizzeria.ui.PedidosViewModel
 import cl.duoc.pmy2201.pizzeria.ui.theme.PizzeriaAppTheme
-import java.io.IOException
-import java.io.InputStream
 
 /**
- * Única Activity de la app. Crea el [LectorCsv] que lee los CSV desde los assets y obtiene el
- * [PedidosViewModel], que sobrevive a la rotación. Luego observa sus `LiveData` y muestra [PantallaPrincipal]
+ * Única Activity de la app. Obtiene el [ContenedorDependencias] desde [PizzeriaApplication] y crea el
+ * [PedidosViewModel] con sus repositorios y servicios. Luego observa sus `LiveData` y muestra [PantallaPrincipal]
  * con esos datos. No tiene lógica propia: solo conecta el ViewModel con la interfaz del módulo `:ui`.
  *
- * Usa `applicationContext.assets` y no los assets de la Activity porque el lector queda guardado en los
- * repositorios del ViewModel; así no retiene una Activity anterior después de una rotación.
+ * El contenedor vive en la Application y no en la Activity porque la Activity se recrea al rotar: si lo creara
+ * ella, cada rotación armaría repositorios nuevos. En la Application se crea una sola vez, sobrevive a la rotación
+ * y así los ViewModels nunca quedan con repositorios distintos.
  */
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        val assetManager: AssetManager = applicationContext.assets
-        val lectorCsv: LectorCsv = LectorCsv(abrirArchivo = { nombre: String ->
-            try {
-                assetManager.open(nombre)
-            } catch (excepcion: IOException) {
-                null as InputStream?
+        val contenedor: ContenedorDependencias = (application as PizzeriaApplication).contenedor
+        val pedidosViewModel: PedidosViewModel by viewModels {
+            viewModelFactory {
+                initializer {
+                    PedidosViewModel(
+                        productoRepository = contenedor.productoRepository,
+                        inventarioRepository = contenedor.inventarioRepository,
+                        repartidorRepository = contenedor.repartidorRepository,
+                        clienteService = contenedor.clienteService,
+                        inventarioService = contenedor.inventarioService,
+                        pedidoService = contenedor.pedidoService,
+                        registroPedidoService = contenedor.registroPedidoService
+                    )
+                }
             }
-        })
-        val pedidosViewModel: PedidosViewModel by viewModels { PedidosViewModel.factory(lectorCsv) }
+        }
 
         enableEdgeToEdge()
         setContent {

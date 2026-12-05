@@ -3,24 +3,14 @@ package cl.duoc.pmy2201.pizzeria.ui
 import androidx.lifecycle.LiveData
 import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.ViewModel
-import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
-import androidx.lifecycle.viewmodel.initializer
-import androidx.lifecycle.viewmodel.viewModelFactory
-import cl.duoc.pmy2201.pizzeria.data.ClienteRepositoryEnMemoria
 import cl.duoc.pmy2201.pizzeria.data.InventarioRepository
-import cl.duoc.pmy2201.pizzeria.data.InventarioRepositoryCsv
-import cl.duoc.pmy2201.pizzeria.data.LectorCsv
-import cl.duoc.pmy2201.pizzeria.data.PedidoRepositoryEnMemoria
 import cl.duoc.pmy2201.pizzeria.data.ProductoRepository
-import cl.duoc.pmy2201.pizzeria.data.ProductoRepositoryCsv
 import cl.duoc.pmy2201.pizzeria.data.RepartidorRepository
-import cl.duoc.pmy2201.pizzeria.data.RepartidorRepositoryCsv
 import cl.duoc.pmy2201.pizzeria.model.Cliente
 import cl.duoc.pmy2201.pizzeria.model.Pedido
 import cl.duoc.pmy2201.pizzeria.model.Producto
 import cl.duoc.pmy2201.pizzeria.model.ResumenDia
-import cl.duoc.pmy2201.pizzeria.service.AsignacionRepartidorService
 import cl.duoc.pmy2201.pizzeria.service.CampoPedido
 import cl.duoc.pmy2201.pizzeria.service.ClienteService
 import cl.duoc.pmy2201.pizzeria.service.InventarioService
@@ -46,6 +36,10 @@ import kotlinx.coroutines.launch
  * luego se calculan la disponibilidad y el resumen, y al final se publica todo. El registro de pedidos,
  * en cambio, trabaja solo con datos ya cargados en memoria, así que se hace directamente en el hilo principal.
  *
+ * No crea repositorios ni servicios: los recibe por constructor, ya conectados entre sí, para que todos
+ * los ViewModels compartan las mismas instancias. Los repositorios se usan solo para forzar la carga inicial
+ * y leer sus errores; las reglas de negocio las aplican los servicios.
+ *
  * @param dispatcherCarga Dispatcher donde se cargan los repositorios; por defecto [Dispatchers.IO].
  * Se recibe por parámetro para poder reemplazarlo en las pruebas.
  * @param duracionMinimaEtapaMillis Tiempo mínimo, en milisegundos, que cada etapa de carga queda visible,
@@ -56,21 +50,13 @@ class PedidosViewModel(
     private val productoRepository: ProductoRepository,
     private val inventarioRepository: InventarioRepository,
     private val repartidorRepository: RepartidorRepository,
+    private val clienteService: ClienteService,
+    private val inventarioService: InventarioService,
+    private val pedidoService: PedidoService,
+    private val registroPedidoService: RegistroPedidoService,
     private val dispatcherCarga: CoroutineDispatcher = Dispatchers.IO,
     private val duracionMinimaEtapaMillis: Long = 1000L
 ) : ViewModel() {
-
-    private val clienteService: ClienteService = ClienteService(ClienteRepositoryEnMemoria())
-    private val inventarioService: InventarioService = InventarioService(inventarioRepository)
-    private val pedidoService: PedidoService = PedidoService(
-        inventarioService = inventarioService,
-        asignacionRepartidorService = AsignacionRepartidorService(repartidorRepository),
-        pedidoRepository = PedidoRepositoryEnMemoria(capacidad = PedidoService.CAPACIDAD_PEDIDOS_DIA)
-    )
-    private val registroPedidoService: RegistroPedidoService = RegistroPedidoService(
-        clienteService = clienteService,
-        pedidoService = pedidoService
-    )
 
     private val _cargando: MutableLiveData<Boolean> = MutableLiveData(true)
     private val _productos: MutableLiveData<List<Producto>> = MutableLiveData(emptyList())
@@ -207,20 +193,4 @@ class PedidosViewModel(
         val disponibilidad: Map<Producto, Boolean>,
         val resumen: ResumenDia
     )
-
-    companion object {
-
-        /**
-         * Crea la fábrica del [PedidosViewModel] con los repositorios CSV, que leen sus archivos con [lectorCsv].
-         */
-        fun factory(lectorCsv: LectorCsv): ViewModelProvider.Factory = viewModelFactory {
-            initializer {
-                PedidosViewModel(
-                    productoRepository = ProductoRepositoryCsv(lectorCsv),
-                    inventarioRepository = InventarioRepositoryCsv(lectorCsv),
-                    repartidorRepository = RepartidorRepositoryCsv(lectorCsv)
-                )
-            }
-        }
-    }
 }

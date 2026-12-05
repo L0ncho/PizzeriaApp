@@ -1,11 +1,20 @@
 package cl.duoc.pmy2201.pizzeria.ui
 
 import androidx.arch.core.executor.testing.InstantTaskExecutorRule
+import cl.duoc.pmy2201.pizzeria.data.ClienteRepositoryEnMemoria
+import cl.duoc.pmy2201.pizzeria.data.InventarioRepository
+import cl.duoc.pmy2201.pizzeria.data.PedidoRepositoryEnMemoria
+import cl.duoc.pmy2201.pizzeria.data.RepartidorRepository
 import cl.duoc.pmy2201.pizzeria.model.Cliente
 import cl.duoc.pmy2201.pizzeria.model.PizzaClasica
 import cl.duoc.pmy2201.pizzeria.model.Producto
 import cl.duoc.pmy2201.pizzeria.model.Repartidor
 import cl.duoc.pmy2201.pizzeria.model.ResumenDia
+import cl.duoc.pmy2201.pizzeria.service.AsignacionRepartidorService
+import cl.duoc.pmy2201.pizzeria.service.ClienteService
+import cl.duoc.pmy2201.pizzeria.service.InventarioService
+import cl.duoc.pmy2201.pizzeria.service.PedidoService
+import cl.duoc.pmy2201.pizzeria.service.RegistroPedidoService
 import cl.duoc.pmy2201.pizzeria.service.ResultadoSolicitud
 import cl.duoc.pmy2201.pizzeria.service.SolicitudPedido
 import kotlinx.coroutines.Dispatchers
@@ -69,19 +78,34 @@ class PedidosViewModelTest {
         Dispatchers.resetMain()
     }
 
-    private fun crearViewModel(): PedidosViewModel = PedidosViewModel(
-        productoRepository = ProductoRepositoryFalso(listOf(pepperoni, napolitana)),
-        inventarioRepository = InventarioRepositoryFalso(
+    private fun crearViewModel(): PedidosViewModel {
+        val inventarioRepository: InventarioRepository = InventarioRepositoryFalso(
             mutableMapOf("Masa" to 20, "Pepperoni" to 800, "Tomate" to 1500)
-        ),
-        repartidorRepository = RepartidorRepositoryFalso(
+        )
+        val repartidorRepository: RepartidorRepository = RepartidorRepositoryFalso(
             listOf(
                 Repartidor(id = 1, nombre = "Matías Rojas", telefono = "+56911111111", disponible = true, distanciaKm = 3.5)
             )
-        ),
-        dispatcherCarga = dispatcher,
-        duracionMinimaEtapaMillis = duracionEtapa
-    )
+        )
+        val clienteService: ClienteService = ClienteService(ClienteRepositoryEnMemoria())
+        val inventarioService: InventarioService = InventarioService(inventarioRepository)
+        val pedidoService: PedidoService = PedidoService(
+            inventarioService = inventarioService,
+            asignacionRepartidorService = AsignacionRepartidorService(repartidorRepository),
+            pedidoRepository = PedidoRepositoryEnMemoria(capacidad = PedidoService.CAPACIDAD_PEDIDOS_DIA)
+        )
+        return PedidosViewModel(
+            productoRepository = ProductoRepositoryFalso(listOf(pepperoni, napolitana)),
+            inventarioRepository = inventarioRepository,
+            repartidorRepository = repartidorRepository,
+            clienteService = clienteService,
+            inventarioService = inventarioService,
+            pedidoService = pedidoService,
+            registroPedidoService = RegistroPedidoService(clienteService = clienteService, pedidoService = pedidoService),
+            dispatcherCarga = dispatcher,
+            duracionMinimaEtapaMillis = duracionEtapa
+        )
+    }
 
     @Test
     fun cargaTerminaConProductosYResumenVacio() = runTest(dispatcher) {
