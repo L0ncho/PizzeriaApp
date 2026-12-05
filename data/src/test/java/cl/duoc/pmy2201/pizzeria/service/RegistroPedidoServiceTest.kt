@@ -2,6 +2,7 @@ package cl.duoc.pmy2201.pizzeria.service
 
 import cl.duoc.pmy2201.pizzeria.data.ClienteRepositoryEnMemoria
 import cl.duoc.pmy2201.pizzeria.data.InventarioRepository
+import cl.duoc.pmy2201.pizzeria.data.PedidoRepositoryEnMemoria
 import cl.duoc.pmy2201.pizzeria.data.RepartidorRepository
 import cl.duoc.pmy2201.pizzeria.model.Categoria
 import cl.duoc.pmy2201.pizzeria.model.ItemPedido
@@ -65,7 +66,8 @@ class RegistroPedidoServiceTest {
         )
         val pedidoService: PedidoService = PedidoService(
             inventarioService = InventarioService(InventarioRepositoryEnMemoria(inventario)),
-            asignacionRepartidorService = AsignacionRepartidorService(RepartidorRepositoryEnMemoria(repartidores))
+            asignacionRepartidorService = AsignacionRepartidorService(RepartidorRepositoryEnMemoria(repartidores)),
+            pedidoRepository = PedidoRepositoryEnMemoria(capacidad = PedidoService.CAPACIDAD_PEDIDOS_DIA)
         )
         return RegistroPedidoService(
             clienteService = ClienteService(ClienteRepositoryEnMemoria()),

@@ -11,6 +11,7 @@ import cl.duoc.pmy2201.pizzeria.data.ClienteRepositoryEnMemoria
 import cl.duoc.pmy2201.pizzeria.data.InventarioRepository
 import cl.duoc.pmy2201.pizzeria.data.InventarioRepositoryCsv
 import cl.duoc.pmy2201.pizzeria.data.LectorCsv
+import cl.duoc.pmy2201.pizzeria.data.PedidoRepositoryEnMemoria
 import cl.duoc.pmy2201.pizzeria.data.ProductoRepository
 import cl.duoc.pmy2201.pizzeria.data.ProductoRepositoryCsv
 import cl.duoc.pmy2201.pizzeria.data.RepartidorRepository
@@ -63,7 +64,8 @@ class PedidosViewModel(
     private val inventarioService: InventarioService = InventarioService(inventarioRepository)
     private val pedidoService: PedidoService = PedidoService(
         inventarioService = inventarioService,
-        asignacionRepartidorService = AsignacionRepartidorService(repartidorRepository)
+        asignacionRepartidorService = AsignacionRepartidorService(repartidorRepository),
+        pedidoRepository = PedidoRepositoryEnMemoria(capacidad = PedidoService.CAPACIDAD_PEDIDOS_DIA)
     )
     private val registroPedidoService: RegistroPedidoService = RegistroPedidoService(
         clienteService = clienteService,
