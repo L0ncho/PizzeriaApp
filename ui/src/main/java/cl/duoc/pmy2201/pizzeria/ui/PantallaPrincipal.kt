@@ -45,8 +45,8 @@ import cl.duoc.pmy2201.pizzeria.ui.theme.PizzeriaAppTheme
 /**
  * Duración, en milisegundos, de cada Fade In y Fade Out entre el indicador de carga y las pantallas.
  * 400 ms es lo bastante largo para que el cambio se perciba como una transición suave y lo bastante corto
- * para no demorar al operador. Se usa la misma duración en la entrada y en la salida para que, al navegar,
- * la pantalla anterior y la nueva se crucen de forma pareja.
+ * para no demorar al operador. También se usa como retraso del Fade In, para que la vista nueva empiece
+ * a aparecer justo cuando la anterior terminó de desvanecerse y las dos no se vean superpuestas.
  */
 private const val DURACION_FADE_MILLIS: Int = 400
 
@@ -62,8 +62,9 @@ private const val DURACION_FADE_MILLIS: Int = 400
  * - Mientras [etapaCarga] no es [EtapaCarga.LISTA] se muestra [IndicadorCarga] en vez de las pantallas.
  *
  * El indicador y cada pantalla están en su propio [AnimatedVisibility], apilados, con Fade In y Fade Out
- * de [DURACION_FADE_MILLIS]. Al terminar la carga el indicador se desvanece mientras aparece Inicio, y al navegar
- * la pantalla anterior se desvanece mientras aparece la nueva.
+ * de [DURACION_FADE_MILLIS]. La transición es secuencial: el Fade In espera [DURACION_FADE_MILLIS] antes de
+ * empezar. Al terminar la carga, primero se desvanece el indicador y después aparece Inicio; al navegar,
+ * primero se desvanece la pantalla anterior y después aparece la nueva.
  *
  * Cada pantalla se muestra dentro de un `SaveableStateProvider` con el nombre de la pantalla como clave.
  * Al navegar, la pantalla anterior sale de la composición y su estado de `rememberSaveable` se perdería.
@@ -156,7 +157,9 @@ fun PantallaPrincipal(
         ) {
             AnimatedVisibility(
                 visible = !listo,
-                enter = fadeIn(animationSpec = tween(durationMillis = DURACION_FADE_MILLIS)),
+                enter = fadeIn(
+                    animationSpec = tween(durationMillis = DURACION_FADE_MILLIS, delayMillis = DURACION_FADE_MILLIS)
+                ),
                 exit = fadeOut(animationSpec = tween(durationMillis = DURACION_FADE_MILLIS))
             ) {
                 IndicadorCarga(etapa = etapaCarga)
@@ -164,7 +167,9 @@ fun PantallaPrincipal(
             Pantalla.entries.forEach { pantalla: Pantalla ->
                 AnimatedVisibility(
                     visible = listo && pantallaActual == pantalla,
-                    enter = fadeIn(animationSpec = tween(durationMillis = DURACION_FADE_MILLIS)),
+                    enter = fadeIn(
+                        animationSpec = tween(durationMillis = DURACION_FADE_MILLIS, delayMillis = DURACION_FADE_MILLIS)
+                    ),
                     exit = fadeOut(animationSpec = tween(durationMillis = DURACION_FADE_MILLIS))
                 ) {
                     estadosPantallas.SaveableStateProvider(key = pantalla.name) {
