@@ -1,0 +1,56 @@
+package cl.duoc.pmy2201.pizzeria.ui.view
+
+import android.content.Context
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.junit4.ComposeContentTestRule
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.test.platform.app.InstrumentationRegistry
+import cl.duoc.pmy2201.pizzeria.model.PizzaClasica
+import cl.duoc.pmy2201.pizzeria.model.Producto
+import cl.duoc.pmy2201.pizzeria.service.CampoPedido
+import cl.duoc.pmy2201.pizzeria.service.SolicitudPedido
+import cl.duoc.pmy2201.pizzeria.ui.R
+import cl.duoc.pmy2201.pizzeria.ui.theme.PizzeriaAppTheme
+import org.junit.Rule
+import org.junit.Test
+
+class FormularioPedidoTest {
+
+    @get:Rule
+    val reglaCompose: ComposeContentTestRule = createComposeRule()
+
+    private val contexto: Context = InstrumentationRegistry.getInstrumentation().targetContext
+
+    private val pepperoni: PizzaClasica = PizzaClasica(
+        nombre = "Pepperoni",
+        precio = 11990.0,
+        ingredientes = mapOf("Masa" to 1, "Pepperoni" to 80)
+    )
+
+    @Test
+    fun datosInvalidosAlContinuarMuestranErroresYNoAvanzanAlPaso2() {
+        // La validación es del servicio: aquí se simula su respuesta para los campos vacíos.
+        val camposInvalidos: Set<CampoPedido> = setOf(CampoPedido.NOMBRE, CampoPedido.TELEFONO, CampoPedido.DIRECCION)
+        reglaCompose.setContent {
+            PizzeriaAppTheme {
+                FormularioPedido(
+                    productos = listOf(pepperoni),
+                    disponibilidad = mapOf<Producto, Boolean>(pepperoni to true),
+                    ultimoResultado = null,
+                    onValidarCliente = { _: String, _: String, _: String, _: String -> camposInvalidos },
+                    onRegistrar = { _: SolicitudPedido -> }
+                )
+            }
+        }
+
+        reglaCompose.onNodeWithText(contexto.getString(R.string.boton_continuar)).performClick()
+
+        reglaCompose.onNodeWithText(contexto.getString(R.string.error_nombre)).assertIsDisplayed()
+        reglaCompose.onNodeWithText(contexto.getString(R.string.error_telefono)).assertIsDisplayed()
+        reglaCompose.onNodeWithText(contexto.getString(R.string.error_direccion)).assertIsDisplayed()
+        reglaCompose.onNodeWithText(contexto.getString(R.string.titulo_datos_cliente)).assertIsDisplayed()
+        reglaCompose.onNodeWithText(contexto.getString(R.string.titulo_elegir_pizza)).assertDoesNotExist()
+    }
+}
