@@ -138,32 +138,13 @@ class MainViewModelTest {
     }
 
     @Test
-    fun mientrasLaEtapaNoEsListaCargandoSigueEnTrue() = runTest(dispatcher) {
-        val viewModel: MainViewModel = crearViewModel()
-
-        runCurrent()
-        assertEquals(EtapaCarga.CARGANDO_DATOS, viewModel.etapaCarga.value)
-        assertEquals(true, viewModel.cargando.value)
-
-        advanceTimeBy(duracionEtapa)
-        runCurrent()
-        assertEquals(EtapaCarga.GENERANDO_RESUMEN, viewModel.etapaCarga.value)
-        assertEquals(true, viewModel.cargando.value)
-
-        advanceTimeBy(duracionEtapa)
-        runCurrent()
-        assertEquals(EtapaCarga.LISTA, viewModel.etapaCarga.value)
-        assertEquals(false, viewModel.cargando.value)
-    }
-
-    @Test
     fun alTerminarLaCargaElResumenEstaEnCeroYSinUltimoCliente() = runTest(dispatcher) {
         val viewModel: MainViewModel = crearViewModel()
         observarResumen(viewModel)
 
         advanceUntilIdle()
 
-        assertEquals(false, viewModel.cargando.value)
+        assertEquals(EtapaCarga.LISTA, viewModel.etapaCarga.value)
         assertEquals(resumenVacio, viewModel.resumen.value)
         viewModel.resumen.removeObserver(observadorResumen)
     }

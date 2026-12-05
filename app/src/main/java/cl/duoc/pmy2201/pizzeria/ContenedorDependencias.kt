@@ -54,8 +54,7 @@ class ContenedorDependencias(assetManager: AssetManager) {
     val pedidoRepository: PedidoRepository =
         PedidoRepositoryEnMemoria(capacidad = PedidoService.CAPACIDAD_PEDIDOS_DIA)
 
-    /** Reglas sobre los clientes del día. */
-    val clienteService: ClienteService = ClienteService(clienteRepository)
+    private val clienteService: ClienteService = ClienteService(clienteRepository)
 
     /** Verificación, descuento y reabastecimiento del inventario. */
     val inventarioService: InventarioService = InventarioService(inventarioRepository)
@@ -63,8 +62,7 @@ class ContenedorDependencias(assetManager: AssetManager) {
     private val asignacionRepartidorService: AsignacionRepartidorService =
         AsignacionRepartidorService(repartidorRepository)
 
-    /** Registro de los pedidos del día. */
-    val pedidoService: PedidoService = PedidoService(
+    private val pedidoService: PedidoService = PedidoService(
         inventarioService = inventarioService,
         asignacionRepartidorService = asignacionRepartidorService,
         pedidoRepository = pedidoRepository

@@ -2,7 +2,7 @@ package cl.duoc.pmy2201.pizzeria.ui
 
 /**
  * Pantallas de la app entre las que navega el operador.
- * La pantalla actual se guarda en [PedidosViewModel] para que sobreviva a la rotación.
+ * La pantalla actual se guarda en [cl.duoc.pmy2201.pizzeria.ui.viewmodel.MainViewModel] para que sobreviva a la rotación.
  */
 enum class Pantalla {
 

@@ -52,15 +52,14 @@ class MainViewModel(
     private val duracionMinimaEtapaMillis: Long = 1000L
 ) : ViewModel() {
 
-    private val _cargando: MutableLiveData<Boolean> = MutableLiveData(true)
     private val _etapaCarga: MutableLiveData<EtapaCarga> = MutableLiveData(EtapaCarga.CARGANDO_DATOS)
     private val _pantallaActual: MutableLiveData<Pantalla> = MutableLiveData(Pantalla.INICIO)
     private val _erroresCarga: MutableLiveData<List<String>> = MutableLiveData(emptyList())
 
-    /** true mientras la carga inicial no llega a [EtapaCarga.LISTA]. */
-    val cargando: LiveData<Boolean> = _cargando
-
-    /** Etapa actual de la carga inicial; parte en [EtapaCarga.CARGANDO_DATOS]. */
+    /**
+     * Etapa actual de la carga inicial; parte en [EtapaCarga.CARGANDO_DATOS].
+     * La carga terminó cuando llega a [EtapaCarga.LISTA].
+     */
     val etapaCarga: LiveData<EtapaCarga> = _etapaCarga
 
     /**
@@ -98,7 +97,6 @@ class MainViewModel(
 
             _erroresCarga.value = errores
             _etapaCarga.value = EtapaCarga.LISTA
-            _cargando.value = false
         }
     }
 
