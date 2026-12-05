@@ -1,4 +1,4 @@
-package cl.duoc.pmy2201.pizzeria.ui
+package cl.duoc.pmy2201.pizzeria.ui.view
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
@@ -34,7 +34,10 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import cl.duoc.pmy2201.pizzeria.model.ResumenDia
+import cl.duoc.pmy2201.pizzeria.ui.R
 import cl.duoc.pmy2201.pizzeria.ui.theme.PizzeriaAppTheme
+import cl.duoc.pmy2201.pizzeria.ui.viewmodel.EtapaCarga
+import cl.duoc.pmy2201.pizzeria.ui.viewmodel.Pantalla
 
 /**
  * Duración, en milisegundos, de cada Fade In y Fade Out entre el indicador de carga y las pantallas.

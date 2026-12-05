@@ -1,4 +1,4 @@
-package cl.duoc.pmy2201.pizzeria.ui
+package cl.duoc.pmy2201.pizzeria.ui.view
 
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
@@ -11,7 +11,9 @@ import cl.duoc.pmy2201.pizzeria.model.Producto
 import cl.duoc.pmy2201.pizzeria.model.ResumenDia
 import cl.duoc.pmy2201.pizzeria.service.ResultadoSolicitud
 import cl.duoc.pmy2201.pizzeria.ui.viewmodel.ConsultaViewModel
+import cl.duoc.pmy2201.pizzeria.ui.viewmodel.EtapaCarga
 import cl.duoc.pmy2201.pizzeria.ui.viewmodel.MainViewModel
+import cl.duoc.pmy2201.pizzeria.ui.viewmodel.Pantalla
 import cl.duoc.pmy2201.pizzeria.ui.viewmodel.RegistroViewModel
 
 /**

@@ -1,4 +1,4 @@
-package cl.duoc.pmy2201.pizzeria.ui
+package cl.duoc.pmy2201.pizzeria.ui.viewmodel
 
 /**
  * Etapas de la carga inicial de [cl.duoc.pmy2201.pizzeria.ui.viewmodel.MainViewModel], en el orden en que ocurren.

@@ -1,5 +1,6 @@
-package cl.duoc.pmy2201.pizzeria.ui
+package cl.duoc.pmy2201.pizzeria.ui.view
 
+import cl.duoc.pmy2201.pizzeria.ui.viewmodel.Pantalla
 import kotlin.test.Test
 import kotlin.test.assertEquals
 

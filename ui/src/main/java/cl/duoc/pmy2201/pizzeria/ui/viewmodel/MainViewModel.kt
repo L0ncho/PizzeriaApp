@@ -14,8 +14,6 @@ import cl.duoc.pmy2201.pizzeria.model.Cliente
 import cl.duoc.pmy2201.pizzeria.model.Pedido
 import cl.duoc.pmy2201.pizzeria.model.ResumenDia
 import cl.duoc.pmy2201.pizzeria.service.RegistroPedidoService
-import cl.duoc.pmy2201.pizzeria.ui.EtapaCarga
-import cl.duoc.pmy2201.pizzeria.ui.Pantalla
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers

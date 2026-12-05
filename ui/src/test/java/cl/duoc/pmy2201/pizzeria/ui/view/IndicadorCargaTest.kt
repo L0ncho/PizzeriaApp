@@ -1,5 +1,7 @@
-package cl.duoc.pmy2201.pizzeria.ui
+package cl.duoc.pmy2201.pizzeria.ui.view
 
+import cl.duoc.pmy2201.pizzeria.ui.R
+import cl.duoc.pmy2201.pizzeria.ui.viewmodel.EtapaCarga
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull

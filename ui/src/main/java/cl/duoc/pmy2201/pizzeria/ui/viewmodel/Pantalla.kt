@@ -1,4 +1,4 @@
-package cl.duoc.pmy2201.pizzeria.ui
+package cl.duoc.pmy2201.pizzeria.ui.viewmodel
 
 /**
  * Pantallas de la app entre las que navega el operador.

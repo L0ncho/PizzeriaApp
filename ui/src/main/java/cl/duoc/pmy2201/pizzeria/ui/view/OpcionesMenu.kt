@@ -1,4 +1,4 @@
-package cl.duoc.pmy2201.pizzeria.ui
+package cl.duoc.pmy2201.pizzeria.ui.view
 
 import androidx.annotation.StringRes
 import androidx.compose.material.icons.Icons
@@ -8,6 +8,8 @@ import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.ShoppingCart
 import androidx.compose.ui.graphics.vector.ImageVector
+import cl.duoc.pmy2201.pizzeria.ui.R
+import cl.duoc.pmy2201.pizzeria.ui.viewmodel.Pantalla
 
 /**
  * Opción del menú de la barra superior que lleva a [pantalla].

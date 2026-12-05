@@ -1,4 +1,4 @@
-package cl.duoc.pmy2201.pizzeria.ui
+package cl.duoc.pmy2201.pizzeria.ui.view
 
 import androidx.annotation.StringRes
 import androidx.compose.foundation.BorderStroke
@@ -42,6 +42,7 @@ import cl.duoc.pmy2201.pizzeria.model.esPromocionable
 import cl.duoc.pmy2201.pizzeria.service.CampoPedido
 import cl.duoc.pmy2201.pizzeria.service.ResultadoSolicitud
 import cl.duoc.pmy2201.pizzeria.service.SolicitudPedido
+import cl.duoc.pmy2201.pizzeria.ui.R
 import cl.duoc.pmy2201.pizzeria.util.FormatoMoneda
 import cl.duoc.pmy2201.pizzeria.util.RANGO_CANTIDAD_PIZZAS
 import cl.duoc.pmy2201.pizzeria.util.formatearTelefono
