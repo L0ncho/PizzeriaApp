@@ -6,6 +6,7 @@ import androidx.compose.ui.test.junit4.ComposeContentTestRule
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.test.platform.app.InstrumentationRegistry
 import cl.duoc.pmy2201.pizzeria.model.PizzaClasica
 import cl.duoc.pmy2201.pizzeria.model.Producto
@@ -35,7 +36,7 @@ class FormularioPedidoTest {
         val camposInvalidos: Set<CampoPedido> = setOf(CampoPedido.NOMBRE, CampoPedido.TELEFONO, CampoPedido.DIRECCION)
         reglaCompose.setContent {
             PizzeriaAppTheme {
-                FormularioPedido(
+                PantallaNuevoPedido(
                     productos = listOf(pepperoni),
                     disponibilidad = mapOf<Producto, Boolean>(pepperoni to true),
                     ultimoResultado = null,
@@ -47,10 +48,11 @@ class FormularioPedidoTest {
 
         reglaCompose.onNodeWithText(contexto.getString(R.string.boton_continuar)).performClick()
 
-        reglaCompose.onNodeWithText(contexto.getString(R.string.error_nombre)).assertIsDisplayed()
-        reglaCompose.onNodeWithText(contexto.getString(R.string.error_telefono)).assertIsDisplayed()
-        reglaCompose.onNodeWithText(contexto.getString(R.string.error_direccion)).assertIsDisplayed()
-        reglaCompose.onNodeWithText(contexto.getString(R.string.titulo_datos_cliente)).assertIsDisplayed()
+        // En pantallas pequeñas los campos de más abajo pueden quedar fuera de la vista: se desplaza hasta cada uno.
+        reglaCompose.onNodeWithText(contexto.getString(R.string.error_nombre)).performScrollTo().assertIsDisplayed()
+        reglaCompose.onNodeWithText(contexto.getString(R.string.error_telefono)).performScrollTo().assertIsDisplayed()
+        reglaCompose.onNodeWithText(contexto.getString(R.string.error_direccion)).performScrollTo().assertIsDisplayed()
+        reglaCompose.onNodeWithText(contexto.getString(R.string.titulo_datos_cliente)).performScrollTo().assertIsDisplayed()
         reglaCompose.onNodeWithText(contexto.getString(R.string.titulo_elegir_pizza)).assertDoesNotExist()
     }
 }
