@@ -22,5 +22,9 @@ open class Usuario(
     /** Retorna el teléfono en el formato para mostrar (ver [telefonoFormateado]). */
     fun telefonoParaMostrar(): String = telefonoFormateado()
 
+    /**
+     * Retorna una descripción de una línea con el [nombre] y el teléfono formateado (ver [telefonoFormateado]),
+     * por ejemplo `"Ana Pérez - Teléfono: +56 (9) 3171-7552"`. Las subclases la extienden con sus propios datos.
+     */
     open fun describir(): String = "$nombre - Teléfono: ${telefonoFormateado()}"
 }

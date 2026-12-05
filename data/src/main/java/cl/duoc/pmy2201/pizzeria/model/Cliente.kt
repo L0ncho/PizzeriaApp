@@ -20,6 +20,11 @@ class Cliente(
     val direccion: String
 ) : Usuario(nombre, telefono) {
 
+    /**
+     * Retorna la descripción de [Usuario.describir] y agrega el [correo] (o "Sin correo" si es `null`)
+     * y la [direccion], por ejemplo
+     * `"Ana Pérez - Teléfono: +56 (9) 3171-7552 - Correo: Sin correo - Dirección: Av. Siempre Viva 123"`.
+     */
     override fun describir(): String =
         "${super.describir()} - Correo: ${correo ?: "Sin correo"} - Dirección: $direccion"
 

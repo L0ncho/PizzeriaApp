@@ -17,6 +17,10 @@ class Repartidor(
     val distanciaKm: Double
 ) : Usuario(nombre, telefono) {
 
+    /**
+     * Retorna la descripción de [Usuario.describir] y agrega la [distanciaKm], por ejemplo
+     * `"Matías Rojas - Teléfono: +56 (9) 1111-1111 - Distancia: 3.5 km"`.
+     */
     override fun describir(): String = "${super.describir()} - Distancia: $distanciaKm km"
 
     /**
