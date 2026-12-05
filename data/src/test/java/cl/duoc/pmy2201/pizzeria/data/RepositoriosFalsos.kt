@@ -43,4 +43,8 @@ class RepartidorRepositoryFalso(
     override fun obtenerTodos(): List<Repartidor> = repartidores
 
     override fun erroresDeCarga(): List<String> = emptyList()
+
+    override fun cambiarDisponibilidad(id: Int, disponible: Boolean) {
+        repartidores.find { repartidor: Repartidor -> repartidor.id == id }?.disponible = disponible
+    }
 }

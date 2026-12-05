@@ -8,10 +8,13 @@ import cl.duoc.pmy2201.pizzeria.model.ItemPedido
 import cl.duoc.pmy2201.pizzeria.model.Pedido
 import cl.duoc.pmy2201.pizzeria.model.PizzaClasica
 import cl.duoc.pmy2201.pizzeria.model.Repartidor
+import cl.duoc.pmy2201.pizzeria.util.RANGO_CANTIDAD_PIZZAS
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertIs
 import kotlin.test.assertSame
+import kotlin.test.assertTrue
 
 class PedidoServiceTest {
 
@@ -102,5 +105,36 @@ class PedidoServiceTest {
         servicio.registrarPedido(cliente = cliente, items = itemsDeUnaPizza, notas = null)
 
         assertEquals(inventarioAntes, inventario.toMap())
+    }
+
+    @Test
+    fun pizzaConCantidadMayorQueElMaximoLanzaExcepcionSinModificarNada() {
+        val servicio: PedidoService = crearServicio()
+        val inventarioAntes: Map<String, Int> = inventario.toMap()
+        val items: List<ItemPedido> = listOf(ItemPedido(producto = pepperoni, cantidad = RANGO_CANTIDAD_PIZZAS.last + 1))
+
+        assertFailsWith<IllegalArgumentException> {
+            servicio.registrarPedido(cliente = cliente, items = items, notas = null)
+        }
+
+        assertEquals(inventarioAntes, inventario.toMap())
+        assertTrue(servicio.pedidosDelDia().isEmpty())
+    }
+
+    @Test
+    fun totalDePizzasMayorQueElMaximoLanzaExcepcionSinModificarNada() {
+        val servicio: PedidoService = crearServicio()
+        val inventarioAntes: Map<String, Int> = inventario.toMap()
+        val items: List<ItemPedido> = listOf(
+            ItemPedido(producto = pepperoni, cantidad = 60),
+            ItemPedido(producto = pepperoni, cantidad = 41)
+        )
+
+        assertFailsWith<IllegalArgumentException> {
+            servicio.registrarPedido(cliente = cliente, items = items, notas = null)
+        }
+
+        assertEquals(inventarioAntes, inventario.toMap())
+        assertTrue(servicio.pedidosDelDia().isEmpty())
     }
 }

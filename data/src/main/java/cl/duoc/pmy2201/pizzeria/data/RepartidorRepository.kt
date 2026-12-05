@@ -19,4 +19,10 @@ interface RepartidorRepository {
 
     /** Devuelve los errores encontrados al cargar los repartidores; vacío hasta llamar a [cargar]. */
     fun erroresDeCarga(): List<String>
+
+    /**
+     * Deja la disponibilidad del repartidor con el [id] indicado en [disponible].
+     * No valida nada: si no hay un repartidor con ese [id], no hace nada.
+     */
+    fun cambiarDisponibilidad(id: Int, disponible: Boolean)
 }

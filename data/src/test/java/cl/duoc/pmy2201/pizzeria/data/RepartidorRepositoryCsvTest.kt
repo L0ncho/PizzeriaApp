@@ -32,4 +32,25 @@ class RepartidorRepositoryCsvTest {
         assertEquals(listOf(true, false, true), repartidores.map { repartidor: Repartidor -> repartidor.disponible })
         assertEquals(listOf(3.5, 1.2, 2.0), repartidores.map { repartidor: Repartidor -> repartidor.distanciaKm })
     }
+
+    @Test
+    fun cambiarDisponibilidadCambiaSoloElRepartidorIndicado() {
+        repartidorRepository.cargar()
+
+        repartidorRepository.cambiarDisponibilidad(id = 1, disponible = false)
+
+        val repartidores: List<Repartidor> = repartidorRepository.obtenerTodos()
+        assertEquals(listOf(false, false, true), repartidores.map { repartidor: Repartidor -> repartidor.disponible })
+    }
+
+    @Test
+    fun cambiarDisponibilidadConIdInexistenteNoCambiaNada() {
+        repartidorRepository.cargar()
+
+        repartidorRepository.cambiarDisponibilidad(id = 99, disponible = false)
+
+        val repartidores: List<Repartidor> = repartidorRepository.obtenerTodos()
+        assertEquals(listOf(1, 2, 3), repartidores.map { repartidor: Repartidor -> repartidor.id })
+        assertEquals(listOf(true, false, true), repartidores.map { repartidor: Repartidor -> repartidor.disponible })
+    }
 }

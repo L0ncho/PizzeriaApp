@@ -4,6 +4,8 @@ import cl.duoc.pmy2201.pizzeria.data.PedidoRepository
 import cl.duoc.pmy2201.pizzeria.model.Cliente
 import cl.duoc.pmy2201.pizzeria.model.ItemPedido
 import cl.duoc.pmy2201.pizzeria.model.Pedido
+import cl.duoc.pmy2201.pizzeria.util.RANGO_CANTIDAD_PIZZAS
+import cl.duoc.pmy2201.pizzeria.util.esCantidadValida
 
 /**
  * Registra los pedidos del día: verifica y descuenta ingredientes, asigna repartidor
@@ -26,6 +28,10 @@ class PedidoService(
      *   y lo guarda en el repositorio. Su idPedido es la cantidad de pedidos ya guardados + 1.
      *
      * La capacidad se comprueba antes de guardar, porque el repositorio lanza una excepción si ya no caben pedidos.
+     *
+     * @throws IllegalArgumentException si la cantidad de algún item, o la suma de todas, queda fuera de
+     * [RANGO_CANTIDAD_PIZZAS] (ver [esCantidadValida]). Se comprueba antes que la capacidad y el stock,
+     * por lo que no se modifica nada. Así el límite se cumple aunque quien llame no lo haya validado.
      */
     fun registrarPedido(
         cliente: Cliente,
@@ -33,6 +39,12 @@ class PedidoService(
         notas: String?,
         direccionEntrega: String = cliente.direccion
     ): ResultadoRegistro {
+        require(items.all { item: ItemPedido -> esCantidadValida(item.cantidad) }) {
+            "No se puede registrar el pedido: alguna pizza supera el máximo de ${RANGO_CANTIDAD_PIZZAS.last} unidades."
+        }
+        require(esCantidadValida(items.sumOf { item: ItemPedido -> item.cantidad })) {
+            "No se puede registrar el pedido: el total supera el máximo de ${RANGO_CANTIDAD_PIZZAS.last} pizzas."
+        }
         val cantidadPedidos: Int = pedidoRepository.pedidos.value.size
         if (cantidadPedidos >= CAPACIDAD_PEDIDOS_DIA) return ResultadoRegistro.SinCapacidad
 

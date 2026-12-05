@@ -16,7 +16,9 @@ class AsignacionRepartidorService(private val repartidorRepository: RepartidorRe
         val repartidor: Repartidor? = repartidorRepository.obtenerTodos()
             .sortedBy { candidato: Repartidor -> candidato.distanciaKm }
             .find { candidato: Repartidor -> candidato.disponible }
-        repartidor?.disponible = false
+        if (repartidor != null) {
+            repartidorRepository.cambiarDisponibilidad(id = repartidor.id, disponible = false)
+        }
         return repartidor
     }
 }

@@ -32,6 +32,10 @@ class RepartidorRepositoryCsv(
 
     override fun erroresDeCarga(): List<String> = errores
 
+    override fun cambiarDisponibilidad(id: Int, disponible: Boolean) {
+        repartidores.find { repartidor: Repartidor -> repartidor.id == id }?.disponible = disponible
+    }
+
     private fun leerArchivo(): CargaRepartidores {
         val resultado: ResultadoLectura = lectorCsv.leer(NOMBRE_ARCHIVO)
         val repartidores: MutableList<Repartidor> = mutableListOf()
