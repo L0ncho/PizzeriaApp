@@ -1,9 +1,6 @@
 package cl.duoc.pmy2201.pizzeria.ui
 
 import androidx.arch.core.executor.testing.InstantTaskExecutorRule
-import cl.duoc.pmy2201.pizzeria.data.InventarioRepository
-import cl.duoc.pmy2201.pizzeria.data.ProductoRepository
-import cl.duoc.pmy2201.pizzeria.data.RepartidorRepository
 import cl.duoc.pmy2201.pizzeria.model.Cliente
 import cl.duoc.pmy2201.pizzeria.model.PizzaClasica
 import cl.duoc.pmy2201.pizzeria.model.Producto
@@ -39,28 +36,6 @@ class PedidosViewModelTest {
 
     private val duracionEtapa: Long = 1000L
 
-    private class ProductoRepositoryEnMemoria(
-        private val productos: List<Producto>
-    ) : ProductoRepository {
-        override fun obtenerTodos(): List<Producto> = productos
-        override fun erroresDeCarga(): List<String> = emptyList()
-    }
-
-    private class InventarioRepositoryEnMemoria(
-        private val inventario: MutableMap<String, Int>
-    ) : InventarioRepository {
-        override fun obtenerInventario(): MutableMap<String, Int> = inventario
-        override fun unidadDe(ingrediente: String): String? = if (inventario.containsKey(ingrediente)) "g" else null
-        override fun erroresDeCarga(): List<String> = emptyList()
-    }
-
-    private class RepartidorRepositoryEnMemoria(
-        private val repartidores: List<Repartidor>
-    ) : RepartidorRepository {
-        override fun obtenerTodos(): List<Repartidor> = repartidores
-        override fun erroresDeCarga(): List<String> = emptyList()
-    }
-
     private val pepperoni: PizzaClasica = PizzaClasica(
         nombre = "Pepperoni",
         precio = 11990.0,
@@ -95,11 +70,11 @@ class PedidosViewModelTest {
     }
 
     private fun crearViewModel(): PedidosViewModel = PedidosViewModel(
-        productoRepository = ProductoRepositoryEnMemoria(listOf(pepperoni, napolitana)),
-        inventarioRepository = InventarioRepositoryEnMemoria(
+        productoRepository = ProductoRepositoryFalso(listOf(pepperoni, napolitana)),
+        inventarioRepository = InventarioRepositoryFalso(
             mutableMapOf("Masa" to 20, "Pepperoni" to 800, "Tomate" to 1500)
         ),
-        repartidorRepository = RepartidorRepositoryEnMemoria(
+        repartidorRepository = RepartidorRepositoryFalso(
             listOf(
                 Repartidor(id = 1, nombre = "Matías Rojas", telefono = "+56911111111", disponible = true, distanciaKm = 3.5)
             )

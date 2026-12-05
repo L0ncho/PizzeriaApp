@@ -1,6 +1,6 @@
 package cl.duoc.pmy2201.pizzeria.service
 
-import cl.duoc.pmy2201.pizzeria.data.RepartidorRepository
+import cl.duoc.pmy2201.pizzeria.data.RepartidorRepositoryFalso
 import cl.duoc.pmy2201.pizzeria.model.Repartidor
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -9,13 +9,6 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 
 class AsignacionRepartidorServiceTest {
-
-    private class RepartidorRepositoryEnMemoria(
-        private val repartidores: List<Repartidor>
-    ) : RepartidorRepository {
-        override fun obtenerTodos(): List<Repartidor> = repartidores
-        override fun erroresDeCarga(): List<String> = emptyList()
-    }
 
     private fun crearRepartidores(): List<Repartidor> = listOf(
         Repartidor(id = 1, nombre = "Matías Rojas", telefono = "+56911111111", disponible = true, distanciaKm = 3.5),
@@ -26,7 +19,7 @@ class AsignacionRepartidorServiceTest {
     @Test
     fun asignaAlDisponibleMasCercanoYLoMarcaComoNoDisponible() {
         val repartidores: List<Repartidor> = crearRepartidores()
-        val servicio: AsignacionRepartidorService = AsignacionRepartidorService(RepartidorRepositoryEnMemoria(repartidores))
+        val servicio: AsignacionRepartidorService = AsignacionRepartidorService(RepartidorRepositoryFalso(repartidores))
 
         val asignado: Repartidor? = servicio.asignar()
 
@@ -39,7 +32,7 @@ class AsignacionRepartidorServiceTest {
     @Test
     fun retornaNullSiNoQuedaNingunoDisponible() {
         val repartidores: List<Repartidor> = crearRepartidores()
-        val servicio: AsignacionRepartidorService = AsignacionRepartidorService(RepartidorRepositoryEnMemoria(repartidores))
+        val servicio: AsignacionRepartidorService = AsignacionRepartidorService(RepartidorRepositoryFalso(repartidores))
 
         servicio.asignar()
         servicio.asignar()

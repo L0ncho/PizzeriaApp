@@ -1,7 +1,15 @@
 package cl.duoc.pmy2201.pizzeria.data
 
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+
 /**
  * Repositorio de inventario que lee `inventario.csv` una sola vez y mantiene los datos en memoria.
+ *
+ * La lectura es perezosa: el archivo se lee la primera vez que se usa el repositorio. El stock se guarda
+ * en un [MutableStateFlow] privado, expuesto con [asStateFlow], para que solo este repositorio pueda cambiarlo.
  */
 class InventarioRepositoryCsv(
     private val lectorCsv: LectorCsv = LectorCsv()
@@ -9,7 +17,23 @@ class InventarioRepositoryCsv(
 
     private val carga: CargaInventario by lazy { cargar() }
 
-    override fun obtenerInventario(): MutableMap<String, Int> = carga.inventario
+    private val _inventario: MutableStateFlow<Map<String, Int>> by lazy { MutableStateFlow(carga.inventario) }
+
+    override val inventario: StateFlow<Map<String, Int>> by lazy { _inventario.asStateFlow() }
+
+    override fun descontar(cantidades: Map<String, Int>) {
+        _inventario.update { actual: Map<String, Int> ->
+            actual + cantidades.mapValues { entrada: Map.Entry<String, Int> ->
+                actual.getValue(entrada.key) - entrada.value
+            }
+        }
+    }
+
+    override fun sumar(ingrediente: String, cantidad: Int) {
+        _inventario.update { actual: Map<String, Int> ->
+            actual + (ingrediente to actual.getValue(ingrediente) + cantidad)
+        }
+    }
 
     override fun unidadDe(ingrediente: String): String? = carga.unidades[ingrediente]
 
@@ -35,7 +59,7 @@ class InventarioRepositoryCsv(
             }
         }
 
-        return CargaInventario(inventario = inventario, unidades = unidades.toMap(), errores = errores.toList())
+        return CargaInventario(inventario = inventario.toMap(), unidades = unidades.toMap(), errores = errores.toList())
     }
 
     private fun convertirFila(fila: List<String>): FilaInventario? {
@@ -59,7 +83,7 @@ class InventarioRepositoryCsv(
     )
 
     private data class CargaInventario(
-        val inventario: MutableMap<String, Int>,
+        val inventario: Map<String, Int>,
         val unidades: Map<String, String>,
         val errores: List<String>
     )

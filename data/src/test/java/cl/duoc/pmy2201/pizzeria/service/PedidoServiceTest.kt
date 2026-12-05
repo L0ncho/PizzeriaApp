@@ -1,8 +1,8 @@
 package cl.duoc.pmy2201.pizzeria.service
 
-import cl.duoc.pmy2201.pizzeria.data.InventarioRepository
+import cl.duoc.pmy2201.pizzeria.data.InventarioRepositoryFalso
 import cl.duoc.pmy2201.pizzeria.data.PedidoRepositoryEnMemoria
-import cl.duoc.pmy2201.pizzeria.data.RepartidorRepository
+import cl.duoc.pmy2201.pizzeria.data.RepartidorRepositoryFalso
 import cl.duoc.pmy2201.pizzeria.model.Cliente
 import cl.duoc.pmy2201.pizzeria.model.ItemPedido
 import cl.duoc.pmy2201.pizzeria.model.Pedido
@@ -14,21 +14,6 @@ import kotlin.test.assertIs
 import kotlin.test.assertSame
 
 class PedidoServiceTest {
-
-    private class InventarioRepositoryEnMemoria(
-        private val inventario: MutableMap<String, Int>
-    ) : InventarioRepository {
-        override fun obtenerInventario(): MutableMap<String, Int> = inventario
-        override fun unidadDe(ingrediente: String): String? = if (inventario.containsKey(ingrediente)) "g" else null
-        override fun erroresDeCarga(): List<String> = emptyList()
-    }
-
-    private class RepartidorRepositoryEnMemoria(
-        private val repartidores: List<Repartidor>
-    ) : RepartidorRepository {
-        override fun obtenerTodos(): List<Repartidor> = repartidores
-        override fun erroresDeCarga(): List<String> = emptyList()
-    }
 
     private val pepperoni: PizzaClasica = PizzaClasica(
         nombre = "Pepperoni",
@@ -56,9 +41,9 @@ class PedidoServiceTest {
      * ya no hay repartidores disponibles y el pedido igual se registra, por lo que no se necesitan más.
      */
     private fun crearServicio(): PedidoService = PedidoService(
-        inventarioService = InventarioService(InventarioRepositoryEnMemoria(inventario)),
+        inventarioService = InventarioService(InventarioRepositoryFalso(inventario)),
         asignacionRepartidorService = AsignacionRepartidorService(
-            RepartidorRepositoryEnMemoria(
+            RepartidorRepositoryFalso(
                 listOf(
                     Repartidor(id = 1, nombre = "Matías Rojas", telefono = "+56911111111", disponible = true, distanciaKm = 3.5)
                 )

@@ -1,6 +1,6 @@
 package cl.duoc.pmy2201.pizzeria.service
 
-import cl.duoc.pmy2201.pizzeria.data.InventarioRepository
+import cl.duoc.pmy2201.pizzeria.data.InventarioRepositoryFalso
 import cl.duoc.pmy2201.pizzeria.model.Categoria
 import cl.duoc.pmy2201.pizzeria.model.ItemPedido
 import cl.duoc.pmy2201.pizzeria.model.Producto
@@ -12,14 +12,6 @@ import kotlin.test.assertIs
 import kotlin.test.assertTrue
 
 class InventarioServiceTest {
-
-    private class InventarioRepositoryEnMemoria(
-        private val inventario: MutableMap<String, Int>
-    ) : InventarioRepository {
-        override fun obtenerInventario(): MutableMap<String, Int> = inventario
-        override fun unidadDe(ingrediente: String): String? = if (inventario.containsKey(ingrediente)) "g" else null
-        override fun erroresDeCarga(): List<String> = emptyList()
-    }
 
     private val cuatroQuesos: Producto = Producto(
         nombre = "Cuatro Quesos",
@@ -33,7 +25,7 @@ class InventarioServiceTest {
 
     @Test
     fun stockSuficienteRetornaDisponible() {
-        val inventarioService: InventarioService = InventarioService(InventarioRepositoryEnMemoria(crearInventario()))
+        val inventarioService: InventarioService = InventarioService(InventarioRepositoryFalso(crearInventario()))
 
         val resultado: ResultadoVerificacion = inventarioService.verificar(listOf(ItemPedido(producto = cuatroQuesos, cantidad = 2)))
 
@@ -43,7 +35,7 @@ class InventarioServiceTest {
     @Test
     fun quesoAzulInsuficienteRetornaFaltanteSinModificarInventario() {
         val inventario: MutableMap<String, Int> = crearInventario()
-        val inventarioService: InventarioService = InventarioService(InventarioRepositoryEnMemoria(inventario))
+        val inventarioService: InventarioService = InventarioService(InventarioRepositoryFalso(inventario))
 
         val resultado: ResultadoVerificacion = inventarioService.verificar(listOf(ItemPedido(producto = cuatroQuesos, cantidad = 3)))
 
@@ -55,7 +47,7 @@ class InventarioServiceTest {
     @Test
     fun descontarConStockInsuficienteLanzaExcepcionSinModificarIngredientes() {
         val inventario: MutableMap<String, Int> = crearInventario()
-        val inventarioService: InventarioService = InventarioService(InventarioRepositoryEnMemoria(inventario))
+        val inventarioService: InventarioService = InventarioService(InventarioRepositoryFalso(inventario))
 
         assertFailsWith<IllegalArgumentException> {
             inventarioService.descontar(mapOf("Queso mozzarella" to 300, "Queso azul" to 200))
@@ -86,7 +78,7 @@ class InventarioServiceTest {
             "Jamón" to 2000,
             "Piña" to 1500
         )
-        val inventarioService: InventarioService = InventarioService(InventarioRepositoryEnMemoria(inventario))
+        val inventarioService: InventarioService = InventarioService(InventarioRepositoryFalso(inventario))
 
         val descontados: Map<String, Int> = inventarioService.prepararLote(
             listOf(
@@ -122,7 +114,7 @@ class InventarioServiceTest {
     @Test
     fun reabastecerConCantidadQueDesbordaLanzaExcepcionSinCambiarStock() {
         val inventario: MutableMap<String, Int> = crearInventario()
-        val inventarioService: InventarioService = InventarioService(InventarioRepositoryEnMemoria(inventario))
+        val inventarioService: InventarioService = InventarioService(InventarioRepositoryFalso(inventario))
 
         assertFailsWith<ArithmeticException> {
             inventarioService.reabastecer("Queso azul", Int.MAX_VALUE)
@@ -133,7 +125,7 @@ class InventarioServiceTest {
 
     @Test
     fun puedePrepararCuatroQuesosHastaQueSeAgotaElQuesoAzul() {
-        val inventarioService: InventarioService = InventarioService(InventarioRepositoryEnMemoria(crearInventario()))
+        val inventarioService: InventarioService = InventarioService(InventarioRepositoryFalso(crearInventario()))
 
         val antesDelLote: Boolean = inventarioService.puedePreparar(cuatroQuesos)
         inventarioService.prepararLote(listOf(ItemPedido(producto = cuatroQuesos, cantidad = 2)))
@@ -145,7 +137,7 @@ class InventarioServiceTest {
 
     @Test
     fun calcularIngredientesLoteConValoresQueDesbordanLanzaExcepcion() {
-        val inventarioService: InventarioService = InventarioService(InventarioRepositoryEnMemoria(crearInventario()))
+        val inventarioService: InventarioService = InventarioService(InventarioRepositoryFalso(crearInventario()))
 
         assertFailsWith<ArithmeticException> {
             inventarioService.calcularIngredientesLote(mapOf("Queso mozzarella" to Int.MAX_VALUE), 2)

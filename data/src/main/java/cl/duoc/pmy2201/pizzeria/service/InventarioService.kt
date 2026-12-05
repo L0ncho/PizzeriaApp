@@ -6,6 +6,8 @@ import cl.duoc.pmy2201.pizzeria.model.Producto
 
 /**
  * Calcula, verifica, descuenta y reabastece los ingredientes del inventario.
+ * No guarda datos propios: lee el stock en [inventarioRepository] y lo cambia solo a través de él,
+ * después de validar las cantidades.
  */
 class InventarioService(
     private val inventarioRepository: InventarioRepository
@@ -42,7 +44,7 @@ class InventarioService(
      * @throws ArithmeticException si las cantidades necesarias superan el máximo de Int (ver [calcularNecesarios]).
      */
     fun verificar(items: List<ItemPedido>): ResultadoVerificacion {
-        val inventario: Map<String, Int> = inventarioRepository.obtenerInventario()
+        val inventario: Map<String, Int> = inventarioRepository.inventario.value
         val faltantes: MutableMap<String, Int> = mutableMapOf()
 
         calcularNecesarios(items).forEach { (ingrediente: String, cantidadNecesaria: Int) ->
@@ -69,14 +71,14 @@ class InventarioService(
 
     /**
      * Descuenta del inventario las cantidades [necesarios] en una sola operación de todo o nada:
-     * primero valida todos los ingredientes y solo si todos son válidos los descuenta.
-     * Si alguna validación falla, no se modifica ningún ingrediente.
+     * primero valida todos los ingredientes y solo si todos son válidos los descuenta con una sola
+     * llamada al repositorio. Si alguna validación falla, no se modifica ningún ingrediente.
      *
      * @throws IllegalArgumentException si alguna cantidad es menor o igual a 0, si un ingrediente
      * no existe en el inventario o si su stock disponible es menor que la cantidad a descontar.
      */
     fun descontar(necesarios: Map<String, Int>) {
-        val inventario: MutableMap<String, Int> = inventarioRepository.obtenerInventario()
+        val inventario: Map<String, Int> = inventarioRepository.inventario.value
 
         necesarios.forEach { (ingrediente: String, cantidad: Int) ->
             require(cantidad > 0) {
@@ -89,9 +91,7 @@ class InventarioService(
             }
         }
 
-        necesarios.forEach { (ingrediente: String, cantidad: Int) ->
-            inventario[ingrediente] = inventario.getValue(ingrediente) - cantidad
-        }
+        inventarioRepository.descontar(necesarios)
     }
 
     /**
@@ -108,22 +108,24 @@ class InventarioService(
     }
 
     /**
-     * Suma [cantidad] al stock de [ingrediente] usando [Math.addExact].
+     * Suma [cantidad] al stock de [ingrediente]. Antes de pedirle la suma al repositorio comprueba
+     * con [Math.addExact] que el nuevo stock no desborde.
      *
      * @throws IllegalArgumentException si [cantidad] es menor o igual a 0 o si [ingrediente] no existe en el inventario.
      * @throws ArithmeticException si el nuevo stock supera el máximo de Int; en ese caso el stock no cambia.
      */
     fun reabastecer(ingrediente: String, cantidad: Int) {
-        val inventario: MutableMap<String, Int> = inventarioRepository.obtenerInventario()
-        val disponible: Int? = inventario[ingrediente]
+        val disponible: Int? = inventarioRepository.inventario.value[ingrediente]
 
         when {
             cantidad <= 0 ->
                 throw IllegalArgumentException("La cantidad a reabastecer debe ser mayor que 0 (se recibió $cantidad).")
             disponible == null ->
                 throw IllegalArgumentException("El ingrediente '$ingrediente' no existe en el inventario.")
-            else ->
-                inventario[ingrediente] = Math.addExact(disponible, cantidad)
+            else -> {
+                Math.addExact(disponible, cantidad)
+                inventarioRepository.sumar(ingrediente, cantidad)
+            }
         }
     }
 }

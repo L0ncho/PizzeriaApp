@@ -127,7 +127,7 @@ class PedidosViewModel(
         viewModelScope.launch {
             val carga: CargaInicial = conDuracionMinima {
                 val productosCargados: List<Producto> = productoRepository.obtenerTodos()
-                inventarioRepository.obtenerInventario()
+                inventarioRepository.inventario.value
                 repartidorRepository.obtenerTodos()
                 val errores: List<String> = productoRepository.erroresDeCarga() +
                     inventarioRepository.erroresDeCarga() +
