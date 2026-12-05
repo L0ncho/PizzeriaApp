@@ -1,0 +1,198 @@
+package cl.duoc.pmy2201.pizzeria.ui.viewmodel
+
+import androidx.arch.core.executor.testing.InstantTaskExecutorRule
+import androidx.lifecycle.LiveData
+import androidx.lifecycle.Observer
+import cl.duoc.pmy2201.pizzeria.data.ClienteRepositoryEnMemoria
+import cl.duoc.pmy2201.pizzeria.data.PedidoRepositoryEnMemoria
+import cl.duoc.pmy2201.pizzeria.model.Cliente
+import cl.duoc.pmy2201.pizzeria.model.PizzaClasica
+import cl.duoc.pmy2201.pizzeria.model.Producto
+import cl.duoc.pmy2201.pizzeria.model.Repartidor
+import cl.duoc.pmy2201.pizzeria.service.AsignacionRepartidorService
+import cl.duoc.pmy2201.pizzeria.service.CampoPedido
+import cl.duoc.pmy2201.pizzeria.service.ClienteService
+import cl.duoc.pmy2201.pizzeria.service.InventarioService
+import cl.duoc.pmy2201.pizzeria.service.PedidoService
+import cl.duoc.pmy2201.pizzeria.service.RegistroPedidoService
+import cl.duoc.pmy2201.pizzeria.service.ResultadoSolicitud
+import cl.duoc.pmy2201.pizzeria.service.SolicitudPedido
+import cl.duoc.pmy2201.pizzeria.ui.InventarioRepositoryFalso
+import cl.duoc.pmy2201.pizzeria.ui.ProductoRepositoryFalso
+import cl.duoc.pmy2201.pizzeria.ui.RepartidorRepositoryFalso
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestDispatcher
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
+import org.junit.Rule
+import kotlin.test.AfterTest
+import kotlin.test.BeforeTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertIs
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class RegistroViewModelTest {
+
+    @get:Rule
+    val instantTaskExecutorRule: InstantTaskExecutorRule = InstantTaskExecutorRule()
+
+    private val dispatcher: TestDispatcher = StandardTestDispatcher()
+
+    private val pepperoni: PizzaClasica = PizzaClasica(
+        nombre = "Pepperoni",
+        precio = 11990.0,
+        ingredientes = mapOf("Masa" to 1, "Pepperoni" to 80)
+    )
+
+    private val napolitana: PizzaClasica = PizzaClasica(
+        nombre = "Napolitana",
+        precio = 10990.0,
+        ingredientes = mapOf("Masa" to 1, "Tomate" to 150)
+    )
+
+    private val solicitudValida: SolicitudPedido = SolicitudPedido(
+        nombre = "Ana Pérez",
+        telefono = "+56931717552",
+        correo = "ana@example.com",
+        direccion = "Av. Siempre Viva 123",
+        cantidades = mapOf(pepperoni to 1),
+        notas = ""
+    )
+
+    private val clienteRepository: ClienteRepositoryEnMemoria = ClienteRepositoryEnMemoria()
+
+    private val pedidoRepository: PedidoRepositoryEnMemoria =
+        PedidoRepositoryEnMemoria(capacidad = PedidoService.CAPACIDAD_PEDIDOS_DIA)
+
+    /** Quita los observadores registrados con [observar]; se ejecutan al terminar cada prueba. */
+    private val quitarObservadores: MutableList<() -> Unit> = mutableListOf()
+
+    @BeforeTest
+    fun configurarDispatcherPrincipal() {
+        Dispatchers.setMain(dispatcher)
+    }
+
+    @AfterTest
+    fun restaurarDispatcherPrincipal() {
+        quitarObservadores.forEach { quitar: () -> Unit -> quitar() }
+        Dispatchers.resetMain()
+    }
+
+    private fun crearViewModel(): RegistroViewModel {
+        val inventarioRepository: InventarioRepositoryFalso = InventarioRepositoryFalso(
+            mutableMapOf("Masa" to 20, "Pepperoni" to 800, "Tomate" to 1500)
+        )
+        val inventarioService: InventarioService = InventarioService(inventarioRepository)
+        val pedidoService: PedidoService = PedidoService(
+            inventarioService = inventarioService,
+            asignacionRepartidorService = AsignacionRepartidorService(
+                RepartidorRepositoryFalso(
+                    listOf(
+                        Repartidor(id = 1, nombre = "Matías Rojas", telefono = "+56911111111", disponible = true, distanciaKm = 3.5)
+                    )
+                )
+            ),
+            pedidoRepository = pedidoRepository
+        )
+        return RegistroViewModel(
+            productoRepository = ProductoRepositoryFalso(listOf(pepperoni, napolitana)),
+            inventarioRepository = inventarioRepository,
+            inventarioService = inventarioService,
+            registroPedidoService = RegistroPedidoService(
+                clienteService = ClienteService(clienteRepository),
+                pedidoService = pedidoService
+            )
+        )
+    }
+
+    /** Los `LiveData` que vienen de flujos solo emiten con un observador activo. */
+    private fun <T> observar(liveData: LiveData<T>) {
+        val observador: Observer<T> = Observer { _: T -> }
+        liveData.observeForever(observador)
+        quitarObservadores.add { liveData.removeObserver(observador) }
+    }
+
+    private fun nombresDeClientes(): List<String> =
+        clienteRepository.clientes.value.map { cliente: Cliente -> cliente.nombre }
+
+    @Test
+    fun validarClienteRetornaLosCamposInvalidosSinRegistrarNada() = runTest(dispatcher) {
+        val viewModel: RegistroViewModel = crearViewModel()
+
+        val camposInvalidos: Set<CampoPedido> = viewModel.validarCliente(
+            nombre = "A",
+            telefono = "123",
+            correo = "correo-malo",
+            direccion = "x"
+        )
+
+        assertEquals(
+            setOf(CampoPedido.NOMBRE, CampoPedido.TELEFONO, CampoPedido.CORREO, CampoPedido.DIRECCION),
+            camposInvalidos
+        )
+        assertTrue(clienteRepository.clientes.value.isEmpty())
+        assertTrue(pedidoRepository.pedidos.value.isEmpty())
+        assertNull(viewModel.ultimoResultado.value)
+    }
+
+    @Test
+    fun pedidoValidoQuedaRegistradoConSuClienteEnLosRepositorios() = runTest(dispatcher) {
+        val viewModel: RegistroViewModel = crearViewModel()
+
+        viewModel.registrarPedido(solicitudValida)
+
+        val registrado: ResultadoSolicitud.Registrado =
+            assertIs<ResultadoSolicitud.Registrado>(viewModel.ultimoResultado.value)
+        assertEquals(listOf(registrado.pedido), pedidoRepository.pedidos.value)
+        assertEquals(listOf("Ana Pérez"), nombresDeClientes())
+    }
+
+    @Test
+    fun datosInvalidosNoAgreganClienteNiPedido() = runTest(dispatcher) {
+        val viewModel: RegistroViewModel = crearViewModel()
+
+        viewModel.registrarPedido(solicitudValida.copy(nombre = "A", cantidades = emptyMap()))
+
+        assertIs<ResultadoSolicitud.DatosInvalidos>(viewModel.ultimoResultado.value)
+        assertTrue(clienteRepository.clientes.value.isEmpty())
+        assertTrue(pedidoRepository.pedidos.value.isEmpty())
+    }
+
+    @Test
+    fun clienteNuevoSinStockQuedaEnElRepositorioDeClientes() = runTest(dispatcher) {
+        val viewModel: RegistroViewModel = crearViewModel()
+
+        viewModel.registrarPedido(
+            solicitudValida.copy(
+                nombre = "Bruno Soto",
+                correo = "bruno@example.com",
+                cantidades = mapOf(pepperoni to 11)
+            )
+        )
+
+        assertIs<ResultadoSolicitud.SinStock>(viewModel.ultimoResultado.value)
+        assertEquals(listOf("Bruno Soto"), nombresDeClientes())
+        assertTrue(pedidoRepository.pedidos.value.isEmpty())
+    }
+
+    @Test
+    fun pedidoQueAgotaUnIngredienteDejaSuProductoNoDisponible() = runTest(dispatcher) {
+        val viewModel: RegistroViewModel = crearViewModel()
+        observar(viewModel.disponibilidad)
+        runCurrent()
+        assertEquals(mapOf<Producto, Boolean>(pepperoni to true, napolitana to true), viewModel.disponibilidad.value)
+
+        viewModel.registrarPedido(solicitudValida.copy(cantidades = mapOf(pepperoni to 10)))
+        runCurrent()
+
+        assertIs<ResultadoSolicitud.Registrado>(viewModel.ultimoResultado.value)
+        assertEquals(mapOf<Producto, Boolean>(pepperoni to false, napolitana to true), viewModel.disponibilidad.value)
+    }
+}
