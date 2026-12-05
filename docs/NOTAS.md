@@ -1,8 +1,8 @@
 # Notas del proyecto
 
-Detalles de PizzeriaApp que no caben en el README: dependencias, decisiones, manejo de errores, reglas de negocio, la navegación y la carga de la semana 6, la arquitectura MVVM de la semana 7 (capas, flujo de datos, decisiones, SOLID, KISS y DRY, y pruebas), el estado de la semana 4, limitaciones y mejoras futuras.
+Detalles técnicos de PizzeriaApp tal como está hoy, que no caben en el README: dependencias, arquitectura MVVM (capas, flujo de datos, decisiones, SOLID, KISS y DRY, y pruebas), decisiones técnicas, carga, navegación y animaciones, manejo de errores, reglas de negocio, adaptaciones para Android, limitaciones y mejoras futuras. Lo que se hizo en cada semana está en `docs/HISTORIAL.md`.
 
-## Dependencias agregadas en las semanas 5 a 7
+## Dependencias
 
 Declaramos las dependencias en `gradle/libs.versions.toml` y las usamos como `libs.*` en cada `build.gradle.kts`. Es lo mismo que escribir `implementation "grupo:artefacto:versión"`, pero con las versiones en un solo archivo. La columna Módulo indica dónde están hoy.
 
@@ -12,77 +12,20 @@ Declaramos las dependencias en `gradle/libs.versions.toml` y las usamos como `li
 | `androidx.lifecycle:lifecycle-viewmodel-ktx` | 2.11.0 | `:ui`, `:app` | En `:ui`, `ViewModel` y `viewModelScope`; en `:app`, `viewModelFactory` e `initializer`, para crear los ViewModels con sus dependencias. |
 | `androidx.lifecycle:lifecycle-livedata-ktx` | 2.11.0 | `:ui` | `LiveData`, `MutableLiveData` y `asLiveData`, para convertir los flujos de los repositorios. |
 | `androidx.compose.runtime:runtime-livedata` | BOM de Compose | `:ui` | `observeAsState`, para observar los `LiveData` desde `AppPizzeria`. |
-| `org.jetbrains.kotlinx:kotlinx-coroutines-core` (semana 7) | 1.11.0 | `:data` (con `api`) | `StateFlow` y `MutableStateFlow` en los repositorios. Va con `api` porque las interfaces de los repositorios exponen `StateFlow`: así `:ui` y `:app` ven ese tipo sin declararlo. |
+| `org.jetbrains.kotlinx:kotlinx-coroutines-core` | 1.11.0 | `:data` (con `api`) | `StateFlow` y `MutableStateFlow` en los repositorios. Va con `api` porque las interfaces de los repositorios exponen `StateFlow`: así `:ui` y `:app` ven ese tipo sin declararlo. |
 | `org.jetbrains.kotlinx:kotlinx-coroutines-android` | 1.11.0 | `:ui` | El dispatcher principal de Android, que usa `viewModelScope`. La carga corre en `Dispatchers.IO`. |
 | `org.jetbrains.kotlinx:kotlinx-coroutines-test` | 1.11.0 | `:ui` (pruebas) | `StandardTestDispatcher`, `runTest`, `advanceTimeBy` y `Dispatchers.setMain`. |
 | `androidx.arch.core:core-testing` | 2.2.0 | `:ui` (pruebas) | `InstantTaskExecutorRule`, para que los `LiveData` se actualicen al instante en las pruebas. |
 | Plugin `org.jetbrains.kotlin.jvm` | Versión de Kotlin (2.2.10) | `:data`, `:util` | Compilar estos módulos como librerías Kotlin JVM, sin Android. |
-| `androidx.compose.material:material-icons-core` (semana 6) | BOM de Compose | `:ui` | Íconos del menú, de los accesos directos y de la flecha atrás. |
-| `androidx.activity:activity-compose` (semana 6, en `:ui`) | 1.8.0 | `:app`, `:ui` | En `:app`, `ComponentActivity`, `setContent` y `viewModels`; en `:ui`, `BackHandler`. |
-| Plugin `com.android.library` (semana 6) | Versión de AGP (9.5.1) | `:ui` | Compilar `:ui` como librería Android. |
-| `androidx.compose.ui:ui-test-junit4` (semana 7) | BOM de Compose | `:ui` (pruebas de interfaz) | `createComposeRule`, buscar nodos, hacer clic, escribir y desplazar en las pruebas de `ui/src/androidTest`. |
-| `androidx.compose.ui:ui-test-manifest` (semana 7) | BOM de Compose | `:ui` (solo debug) | Declara la Activity vacía donde `createComposeRule` dibuja cada prueba. |
-| `androidx.test.espresso:espresso-core` (semana 7) | 3.7.0 | `:app`, `:ui` (pruebas de interfaz) | Base de las pruebas en el emulador. La subimos porque las versiones anteriores fallaban en Android 15 o superior al buscar `InputManager.getInstance`. |
-| `androidx.test.ext:junit` (semana 7) | 1.3.0 | `:app`, `:ui` (pruebas de interfaz) | Correr pruebas JUnit 4 en el emulador. La subimos junto con espresso-core por el mismo problema. |
+| `androidx.compose.material:material-icons-core` | BOM de Compose | `:ui` | Íconos del menú, de los accesos directos y de la flecha atrás. |
+| `androidx.activity:activity-compose` | 1.8.0 | `:app`, `:ui` | En `:app`, `ComponentActivity`, `setContent` y `viewModels`; en `:ui`, `BackHandler`. |
+| Plugin `com.android.library` | Versión de AGP (9.5.1) | `:ui` | Compilar `:ui` como librería Android. |
+| `androidx.compose.ui:ui-test-junit4` | BOM de Compose | `:ui` (pruebas de interfaz) | `createComposeRule`, buscar nodos, hacer clic, escribir y desplazar en las pruebas de `ui/src/androidTest`. |
+| `androidx.compose.ui:ui-test-manifest` | BOM de Compose | `:ui` (solo debug) | Declara la Activity vacía donde `createComposeRule` dibuja cada prueba. |
+| `androidx.test.espresso:espresso-core` | 3.7.0 | `:app`, `:ui` (pruebas de interfaz) | Base de las pruebas en el emulador. La subimos porque las versiones anteriores fallaban en Android 15 o superior al buscar `InputManager.getInstance`. |
+| `androidx.test.ext:junit` | 1.3.0 | `:app`, `:ui` (pruebas de interfaz) | Correr pruebas JUnit 4 en el emulador. La subimos junto con espresso-core por el mismo problema. |
 
-## Decisiones técnicas
-
-- Separamos el proyecto en `:app`, `:data` y `:util`. `:data` y `:util` son librerías Kotlin JVM sin nada de Android. Así la lógica no depende de la pantalla, se puede reutilizar (por ejemplo, en el proyecto de consola) y sus pruebas corren rápido en el computador. Mantuvimos los nombres de paquete al mover los archivos.
-- Usamos coroutines solo para la carga. Leer los CSV es entrada/salida y puede tardar, así que `MainViewModel` lo hace en `Dispatchers.IO` sin bloquear la pantalla. El dispatcher se recibe por parámetro para poder cambiarlo en las pruebas.
-- Registrar un pedido trabaja con datos en memoria, así que lo hacemos en el hilo principal. Así tampoco puede haber dos registros al mismo tiempo sobre el mismo inventario.
-- Los ViewModels exponen `LiveData` de solo lectura (con `MutableLiveData` privados o convertidos desde los repositorios con `asLiveData`), y Compose los observa con `observeAsState`. Cuando un valor cambia, la pantalla se vuelve a dibujar.
-- Los ViewModels sobreviven a la rotación, así que la pantalla actual y el último resultado del formulario no se pierden al girar. Los clientes, pedidos e inventario del día tampoco, porque están en repositorios que viven en la Application (ver semana 7).
-- Los CSV se leen desde los assets en `ContenedorDependencias`, que `PizzeriaApplication` crea con `applicationContext.assets`. El `LectorCsv` queda guardado dentro de los repositorios, que viven tanto como la app; si usáramos los assets de la Activity, quedaría retenida la Activity anterior después de una rotación.
-- Usamos un tema propio, la paleta "albahaca y masa", sin color dinámico ni modo oscuro. Así la app y sus estados (disponible, no disponible, seleccionada) se ven igual en todos los equipos, sin depender del fondo de pantalla ni del modo del sistema.
-- El formulario tiene dos pasos: primero validamos los datos del cliente y después se eligen las pizzas. Lo escrito, las pizzas elegidas y el paso actual se guardan con `rememberSaveable`, así que se conservan al girar la pantalla.
-
-## Semana 6: carga, navegación y animaciones
-
-### Carga en dos etapas
-
-- La carga inicial pasa por las etapas de `EtapaCarga`: `CARGANDO_DATOS` (lectura de productos, inventario y repartidores), `GENERANDO_RESUMEN` y `LISTA`. `MainViewModel` la expone en `etapaCarga`, e `IndicadorCarga` muestra el mensaje de cada etapa con `mensajeDe`.
-- Hoy `GENERANDO_RESUMEN` solo mantiene su duración mínima: el resumen y la disponibilidad ya no se calculan en la carga, sino que salen solos de los repositorios (ver semana 7).
-- Cada etapa queda visible al menos `duracionMinimaEtapaMillis` (1 segundo por defecto). Con CSV chicos la carga termina casi al instante, y sin ese mínimo el indicador aparecería y desaparecería como un parpadeo.
-- La espera no se suma al trabajo, sino que corre en paralelo: el trabajo se lanza con `async` en el dispatcher de carga, se espera con `delay` en el scope del ViewModel y después se hace `await`. Si el trabajo tarda más que el mínimo, no se agrega espera.
-- La duración es un parámetro del constructor para que las pruebas la controlen. `MainViewModelTest` usa `advanceTimeBy` y `runCurrent` para comprobar cada cambio de etapa sin esperar tiempo real.
-- Mientras la etapa no es `LISTA`, se muestra el indicador en vez de las pantallas y el menú queda deshabilitado. La interfaz usa solo `etapaCarga`; no hay otro indicador de "cargando".
-
-### Navegación
-
-- La pantalla actual es el enum `Pantalla` (`INICIO`, `NUEVO_PEDIDO`, `PEDIDOS`, `CLIENTES`, `PRODUCTOS`) y se guarda en `MainViewModel` (`pantallaActual` y `navegarA`). Así sobrevive a la rotación. No sobrevive a que Android cierre el proceso en segundo plano, porque no usa `SavedStateHandle`: en ese caso la app vuelve a Inicio.
-- Fuera de Inicio, la barra muestra una flecha atrás que vuelve a Inicio. El botón Atrás del sistema hace lo mismo con `BackHandler`. En Inicio, Atrás cierra la app como siempre.
-- No usamos Navigation Compose: con cinco pantallas fijas y sin argumentos, un enum en el ViewModel alcanza y es fácil de probar.
-
-### Menú y accesos directos
-
-- El menú ⋮ de la barra es un `DropdownMenu` con un `DropdownMenuItem` por sección, cada uno con su ícono (`leadingIcon`). Al elegir una opción, el menú se cierra y se navega.
-- `opcionesMenu` (`OpcionesMenu.kt`) es la única fuente de títulos e íconos: la usan el menú, el título de la barra (`tituloDe`) y los accesos directos de Inicio (`accesosDirectos`, que excluye Inicio). Así no se repiten textos ni íconos.
-- Los accesos directos se arman con filas de 2 tarjetas, no con una grilla perezosa, porque van dentro del `LazyColumn` de Inicio. El ícono de cada tarjeta es decorativo (sin descripción), porque el título ya está escrito al lado.
-
-### Animaciones y estado de las pantallas
-
-- `PantallaPrincipal` apila en un `Box` el indicador y las cinco pantallas, cada una en su propio `AnimatedVisibility` con `fadeIn` y `fadeOut` de 400 ms (`DURACION_FADE_MILLIS`).
-- La entrada espera a que termine la salida: `fadeIn` usa `delayMillis = DURACION_FADE_MILLIS`. Al terminar la carga, primero se desvanece el indicador y después aparece Inicio; al navegar, primero se desvanece la pantalla anterior y después aparece la nueva. Así nunca se ven dos vistas superpuestas.
-- Elegimos 400 ms porque es lo bastante largo para que se note la transición y lo bastante corto para no demorar al operador.
-- Cuando una pantalla deja de verse, sale de la composición y perdería su estado de `rememberSaveable` (por ejemplo, lo escrito en el formulario). Por eso cada pantalla va dentro de `rememberSaveableStateHolder().SaveableStateProvider(key = pantalla.name)`, que guarda ese estado y lo restaura al volver.
-- Durante el fade-out del indicador la etapa ya es `LISTA` y `mensajeDe` retorna `null`. Por eso `IndicadorCarga` recuerda el último mensaje y lo sigue mostrando, para que el texto se desvanezca junto con la rueda.
-
-### Módulo :ui
-
-- Es una librería Android (`com.android.library`) con Compose. Tiene tres paquetes:
-  - `cl.duoc.pmy2201.pizzeria.ui.view`: pantallas, `AppPizzeria`, `opcionesMenu` e `IndicadorCarga`.
-  - `cl.duoc.pmy2201.pizzeria.ui.viewmodel`: los tres ViewModels, `EtapaCarga` y `Pantalla`.
-  - `cl.duoc.pmy2201.pizzeria.ui.theme`: el tema.
-- `strings.xml` tiene todos los textos de la interfaz. Sus pruebas unitarias están en `ui/src/test` y las de interfaz en `ui/src/androidTest`.
-- Su namespace es `cl.duoc.pmy2201.pizzeria.ui`, así que su clase de recursos es `cl.duoc.pmy2201.pizzeria.ui.R`. Como las pantallas están en el subpaquete `view`, sus archivos importan `cl.duoc.pmy2201.pizzeria.ui.R`.
-- `:app` quedó con `PizzeriaApplication`, `ContenedorDependencias`, `MainActivity`, el manifest, los CSV en `assets`, los íconos y los recursos XML que usa el manifest: `strings.xml` con `app_name`, `themes.xml` con el tema de la ventana, y `backup_rules.xml` y `data_extraction_rules.xml` con las reglas de respaldo.
-- `:ui` declara sus dependencias con `implementation`, que no las expone a quien usa el módulo. Por eso `:app` conserva solo lo que usa directamente:
-  - activity-compose: `ComponentActivity`, `setContent` y `viewModels`.
-  - lifecycle-viewmodel-ktx: `ViewModel`, `viewModelFactory` e `initializer`.
-  - El BOM de Compose y compose-ui: `:app` aplica el plugin de Compose y `setContent` recibe un contenido `@Composable`.
-- Desde la semana 7, `:app` ya no observa `LiveData`, así que dejó de declarar lifecycle-livedata-ktx y runtime-livedata.
-
-## Semana 7: arquitectura MVVM
+## Arquitectura MVVM
 
 ### Capas
 
@@ -208,6 +151,63 @@ Las pruebas que tenía `PedidosViewModelTest` (semana 6) quedaron así:
 - **La causa:** la app usa `enableEdgeToEdge()`, y con edge-to-edge la ventana ya no se achica al abrir el teclado: `adjustResize` no cambia el tamaño del contenido.
 - **El ajuste:** en `PantallaPrincipal`, el contenido del `Scaffold` aplica `consumeWindowInsets(innerPadding)` y después `imePadding()`. Así reserva el espacio del teclado sin contar dos veces el borde que ya cubre el `Scaffold`, y el `LazyColumn` del formulario puede mostrar el campo activo.
 
+## Decisiones técnicas
+
+- Separamos el proyecto en `:app`, `:data` y `:util`. `:data` y `:util` son librerías Kotlin JVM sin nada de Android. Así la lógica no depende de la pantalla, se puede reutilizar (por ejemplo, en el proyecto de consola) y sus pruebas corren rápido en el computador. Mantuvimos los nombres de paquete al mover los archivos.
+- Usamos coroutines solo para la carga. Leer los CSV es entrada/salida y puede tardar, así que `MainViewModel` lo hace en `Dispatchers.IO` sin bloquear la pantalla. El dispatcher se recibe por parámetro para poder cambiarlo en las pruebas.
+- Registrar un pedido trabaja con datos en memoria, así que lo hacemos en el hilo principal. Así tampoco puede haber dos registros al mismo tiempo sobre el mismo inventario.
+- Los ViewModels exponen `LiveData` de solo lectura (con `MutableLiveData` privados o convertidos desde los repositorios con `asLiveData`), y Compose los observa con `observeAsState`. Cuando un valor cambia, la pantalla se vuelve a dibujar.
+- Los ViewModels sobreviven a la rotación, así que la pantalla actual y el último resultado del formulario no se pierden al girar. Los clientes, pedidos e inventario del día tampoco, porque están en repositorios que viven en la Application (ver Arquitectura MVVM).
+- Los CSV se leen desde los assets en `ContenedorDependencias`, que `PizzeriaApplication` crea con `applicationContext.assets`. El `LectorCsv` queda guardado dentro de los repositorios, que viven tanto como la app; si usáramos los assets de la Activity, quedaría retenida la Activity anterior después de una rotación.
+- Usamos un tema propio, la paleta "albahaca y masa", sin color dinámico ni modo oscuro. Así la app y sus estados (disponible, no disponible, seleccionada) se ven igual en todos los equipos, sin depender del fondo de pantalla ni del modo del sistema.
+- El formulario tiene dos pasos: primero validamos los datos del cliente y después se eligen las pizzas. Lo escrito, las pizzas elegidas y el paso actual se guardan con `rememberSaveable`, así que se conservan al girar la pantalla.
+
+## Carga, navegación y animaciones
+
+### Carga en dos etapas
+
+- La carga inicial pasa por las etapas de `EtapaCarga`: `CARGANDO_DATOS` (lectura de productos, inventario y repartidores), `GENERANDO_RESUMEN` y `LISTA`. `MainViewModel` la expone en `etapaCarga`, e `IndicadorCarga` muestra el mensaje de cada etapa con `mensajeDe`.
+- Hoy `GENERANDO_RESUMEN` solo mantiene su duración mínima: el resumen y la disponibilidad ya no se calculan en la carga, sino que salen solos de los repositorios (ver Arquitectura MVVM).
+- Cada etapa queda visible al menos `duracionMinimaEtapaMillis` (1 segundo por defecto). Con CSV chicos la carga termina casi al instante, y sin ese mínimo el indicador aparecería y desaparecería como un parpadeo.
+- La espera no se suma al trabajo, sino que corre en paralelo: el trabajo se lanza con `async` en el dispatcher de carga, se espera con `delay` en el scope del ViewModel y después se hace `await`. Si el trabajo tarda más que el mínimo, no se agrega espera.
+- La duración es un parámetro del constructor para que las pruebas la controlen. `MainViewModelTest` usa `advanceTimeBy` y `runCurrent` para comprobar cada cambio de etapa sin esperar tiempo real.
+- Mientras la etapa no es `LISTA`, se muestra el indicador en vez de las pantallas y el menú queda deshabilitado. La interfaz usa solo `etapaCarga`; no hay otro indicador de "cargando".
+
+### Navegación
+
+- La pantalla actual es el enum `Pantalla` (`INICIO`, `NUEVO_PEDIDO`, `PEDIDOS`, `CLIENTES`, `PRODUCTOS`) y se guarda en `MainViewModel` (`pantallaActual` y `navegarA`). Así sobrevive a la rotación. No sobrevive a que Android cierre el proceso en segundo plano, porque no usa `SavedStateHandle`: en ese caso la app vuelve a Inicio.
+- Fuera de Inicio, la barra muestra una flecha atrás que vuelve a Inicio. El botón Atrás del sistema hace lo mismo con `BackHandler`. En Inicio, Atrás cierra la app como siempre.
+- No usamos Navigation Compose: con cinco pantallas fijas y sin argumentos, un enum en el ViewModel alcanza y es fácil de probar.
+
+### Menú y accesos directos
+
+- El menú ⋮ de la barra es un `DropdownMenu` con un `DropdownMenuItem` por sección, cada uno con su ícono (`leadingIcon`). Al elegir una opción, el menú se cierra y se navega.
+- `opcionesMenu` (`OpcionesMenu.kt`) es la única fuente de títulos e íconos: la usan el menú, el título de la barra (`tituloDe`) y los accesos directos de Inicio (`accesosDirectos`, que excluye Inicio). Así no se repiten textos ni íconos.
+- Los accesos directos se arman con filas de 2 tarjetas, no con una grilla perezosa, porque van dentro del `LazyColumn` de Inicio. El ícono de cada tarjeta es decorativo (sin descripción), porque el título ya está escrito al lado.
+
+### Animaciones y estado de las pantallas
+
+- `PantallaPrincipal` apila en un `Box` el indicador y las cinco pantallas, cada una en su propio `AnimatedVisibility` con `fadeIn` y `fadeOut` de 400 ms (`DURACION_FADE_MILLIS`).
+- La entrada espera a que termine la salida: `fadeIn` usa `delayMillis = DURACION_FADE_MILLIS`. Al terminar la carga, primero se desvanece el indicador y después aparece Inicio; al navegar, primero se desvanece la pantalla anterior y después aparece la nueva. Así nunca se ven dos vistas superpuestas.
+- Elegimos 400 ms porque es lo bastante largo para que se note la transición y lo bastante corto para no demorar al operador.
+- Cuando una pantalla deja de verse, sale de la composición y perdería su estado de `rememberSaveable` (por ejemplo, lo escrito en el formulario). Por eso cada pantalla va dentro de `rememberSaveableStateHolder().SaveableStateProvider(key = pantalla.name)`, que guarda ese estado y lo restaura al volver.
+- Durante el fade-out del indicador la etapa ya es `LISTA` y `mensajeDe` retorna `null`. Por eso `IndicadorCarga` recuerda el último mensaje y lo sigue mostrando, para que el texto se desvanezca junto con la rueda.
+
+### Módulo :ui
+
+- Es una librería Android (`com.android.library`) con Compose. Tiene tres paquetes:
+  - `cl.duoc.pmy2201.pizzeria.ui.view`: pantallas, `AppPizzeria`, `opcionesMenu` e `IndicadorCarga`.
+  - `cl.duoc.pmy2201.pizzeria.ui.viewmodel`: los tres ViewModels, `EtapaCarga` y `Pantalla`.
+  - `cl.duoc.pmy2201.pizzeria.ui.theme`: el tema.
+- `strings.xml` tiene todos los textos de la interfaz. Sus pruebas unitarias están en `ui/src/test` y las de interfaz en `ui/src/androidTest`.
+- Su namespace es `cl.duoc.pmy2201.pizzeria.ui`, así que su clase de recursos es `cl.duoc.pmy2201.pizzeria.ui.R`. Como las pantallas están en el subpaquete `view`, sus archivos importan `cl.duoc.pmy2201.pizzeria.ui.R`.
+- `:app` quedó con `PizzeriaApplication`, `ContenedorDependencias`, `MainActivity`, el manifest, los CSV en `assets`, los íconos y los recursos XML que usa el manifest: `strings.xml` con `app_name`, `themes.xml` con el tema de la ventana, y `backup_rules.xml` y `data_extraction_rules.xml` con las reglas de respaldo.
+- `:ui` declara sus dependencias con `implementation`, que no las expone a quien usa el módulo. Por eso `:app` conserva solo lo que usa directamente:
+  - activity-compose: `ComponentActivity`, `setContent` y `viewModels`.
+  - lifecycle-viewmodel-ktx: `ViewModel`, `viewModelFactory` e `initializer`.
+  - El BOM de Compose y compose-ui: `:app` aplica el plugin de Compose y `setContent` recibe un contenido `@Composable`.
+- `:app` no observa `LiveData`, así que no declara lifecycle-livedata-ktx ni runtime-livedata.
+
 ## Manejo de errores
 
 Evitamos que un dato mal escrito o un CSV con problemas cierre la app. Para eso usamos tres formas:
@@ -232,20 +232,6 @@ Estas reglas no vienen de la pauta. Las agregamos para que el flujo de la pantal
 - Una pizza está disponible si el inventario alcanza para preparar al menos 1 unidad. Lo recalculamos cada vez que cambia el inventario.
 - Un pedido puede tener varias pizzas. Cada pizza lleva de 1 a 100 unidades, y el total del pedido también debe estar entre 1 y 100.
 
-## Requisitos de la semana 4
-
-Esta sección describe el estado del tag `semana-4`. Desde la semana 5 la pantalla y la estructura del proyecto cambiaron.
-
-| Paso | Qué se hizo | Dónde verlo |
-|------|-------------|-------------|
-| Instalación de Android Studio (SDK, emulador y controladores) | Android Studio 2026.2.2 | Capturas de la entrega |
-| Configuración inicial y SDK API 31 o superior | API 37 instalada | Capturas de la entrega |
-| Proyecto Empty Activity, Kotlin, nombre PizzeriaApp, SDK mínimo | Proyecto creado desde la plantilla, `minSdk = 23` | `app/build.gradle.kts` |
-| AVD Pixel 4 con imagen API 31 o superior | Imagen API 37 | Capturas de la entrega |
-| Integración de la lógica en paquetes (Producto, Pedido, Usuario y el resto) | Capas del proyecto de consola copiadas y adaptadas | `model`, `data`, `service`, `util` |
-| Greeting con "Bienvenidos a la mejor pizzería de la ciudad" | Greeting muestra el texto desde recursos | `MainActivity.kt` (Greeting) y `res/values/strings.xml` (`mensaje_bienvenida`) |
-| Ejecución en el emulador con interfaz básica y funcionalidades importadas | Pantalla con bienvenida y carta leída desde los CSV | `MainActivity.kt` y `ui/CartaDisponible.kt` |
-
 ## Adaptaciones para Android
 
 - SDK mínimo API 23: la versión de Android Studio que usamos no ofrece API 21 en la plantilla Empty Activity (la lista empieza en API 23). Las instrucciones permiten "API 21 o superior", así que elegimos la mínima disponible.
@@ -253,7 +239,7 @@ Esta sección describe el estado del tag `semana-4`. Desde la semana 5 la pantal
 - CSV en assets: `LectorCsv` recibe por parámetro cómo abrir cada archivo. La app lee desde assets, las pruebas de `:data` desde el classpath y `AppPizzeriaTest` desde texto escrito en la prueba. Los recursos de prueba de `:data` se configuran en `data/build.gradle.kts`, apuntando a `app/src/main/assets`.
 - FormatoMoneda: usamos `Locale.forLanguageTag("es-CL")` en lugar de `Locale.of`, que solo existe desde API 36.
 - Dependencias agregadas: `kotlin-reflect` (anotación `@Promocionable` y análisis de clases) y `kotlin-test-junit` (pruebas).
-- Textos de la pantalla: están en `res/values/strings.xml` del módulo `:ui` (desde la semana 6).
+- Textos de la pantalla: están en `res/values/strings.xml` del módulo `:ui`.
 
 ## Limitaciones
 

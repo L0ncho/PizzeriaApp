@@ -60,10 +60,6 @@ Los datos están en memoria: al cerrar la app todo vuelve a 0.
 
 | Qué probamos | Qué pasó | Ajuste |
 |--------------|----------|--------|
-| Escribir en Nuevo pedido, ir a otra pantalla y volver | El formulario quedaba vacío | Cada pantalla guarda su estado con `SaveableStateProvider`; ahora lo escrito se conserva |
-| Fin de la carga | El texto del indicador desaparecía de golpe mientras la rueda se desvanecía | El indicador recuerda el último mensaje, y el texto se desvanece junto con la rueda |
-| Compilar después de separar `:ui` | Faltaba la dependencia `activity-compose`, que se necesita para el botón Atrás (`BackHandler`) | Se agregó a `ui/build.gradle.kts` |
-| Pantalla de Inicio | Quedaba mucho espacio vacío | Se agregaron accesos directos a las demás secciones |
 | Escribir en el formulario en el Small Phone | El teclado tapaba el campo que se estaba escribiendo | La pantalla principal reserva el espacio del teclado |
 
 | Dispositivo | Android | Orientación | Resultado |
@@ -83,12 +79,7 @@ Los datos están en memoria: al cerrar la app todo vuelve a 0.
 | Vistas simples | `ui/.../ui/view` (por ejemplo `PantallaPedidos.kt`); `ui/.../ui/view/AppPizzeria.kt` conecta cada pantalla con su ViewModel | Abrir una pantalla: solo recibe datos y avisa eventos |
 | SOLID y KISS | `app/.../ContenedorDependencias.kt` y `app/.../MainActivity.kt`: cada clase recibe sus dependencias por constructor | Abrir `ContenedorDependencias.kt`: se crea una sola instancia de cada repositorio y servicio |
 | Pruebas de integración | `ui/src/test/.../ui/viewmodel/IntegracionViewModelsTest.kt` y `ui/src/androidTest/.../ui/view/AppPizzeriaTest.kt` | Correr `IntegracionViewModelsTest` sin emulador y `AppPizzeriaTest` con el emulador abierto |
-| Documentación y entrega | `README.md` y `docs/NOTAS.md`; tag `semana-7` del repositorio y ZIP con el documento de evidencias | Repositorio y ZIP |
-
-## Semanas anteriores
-
-- Semana 4: proyecto creado en Android Studio con la lógica del proyecto de consola y la bienvenida en pantalla.
-- Semana 5: separación en módulos, ViewModel con LiveData y coroutines, formulario de pedido en dos pasos y resumen del día.
-- Semana 6: varias pantallas, menú con íconos, animaciones al cambiar de pantalla, indicador de carga y módulo `:ui`.
+| Documentación y entrega | `README.md`, `docs/NOTAS.md` y `docs/HISTORIAL.md`; tag `semana-7` del repositorio y ZIP con el documento de evidencias | Repositorio y ZIP |
 
 Limitaciones, mejoras futuras y detalles técnicos en `docs/NOTAS.md`.
+El historial de las semanas anteriores está en `docs/HISTORIAL.md`.
