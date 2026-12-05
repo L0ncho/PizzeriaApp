@@ -7,6 +7,7 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import cl.duoc.pmy2201.pizzeria.data.ClienteRepositoryEnMemoria
 import cl.duoc.pmy2201.pizzeria.data.InventarioRepository
 import cl.duoc.pmy2201.pizzeria.data.InventarioRepositoryCsv
 import cl.duoc.pmy2201.pizzeria.data.LectorCsv
@@ -58,7 +59,7 @@ class PedidosViewModel(
     private val duracionMinimaEtapaMillis: Long = 1000L
 ) : ViewModel() {
 
-    private val clienteService: ClienteService = ClienteService()
+    private val clienteService: ClienteService = ClienteService(ClienteRepositoryEnMemoria())
     private val inventarioService: InventarioService = InventarioService(inventarioRepository)
     private val pedidoService: PedidoService = PedidoService(
         inventarioService = inventarioService,

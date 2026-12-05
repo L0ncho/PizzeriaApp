@@ -24,6 +24,7 @@ sourceSets {
 dependencies {
     implementation(project(":util"))
     implementation(libs.kotlin.reflect)
+    api(libs.kotlinx.coroutines.core)
     testImplementation(libs.junit)
     testImplementation(libs.kotlin.test.junit)
 }

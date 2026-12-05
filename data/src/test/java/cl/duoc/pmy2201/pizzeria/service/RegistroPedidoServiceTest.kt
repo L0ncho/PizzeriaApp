@@ -1,5 +1,6 @@
 package cl.duoc.pmy2201.pizzeria.service
 
+import cl.duoc.pmy2201.pizzeria.data.ClienteRepositoryEnMemoria
 import cl.duoc.pmy2201.pizzeria.data.InventarioRepository
 import cl.duoc.pmy2201.pizzeria.data.RepartidorRepository
 import cl.duoc.pmy2201.pizzeria.model.Categoria
@@ -66,7 +67,10 @@ class RegistroPedidoServiceTest {
             inventarioService = InventarioService(InventarioRepositoryEnMemoria(inventario)),
             asignacionRepartidorService = AsignacionRepartidorService(RepartidorRepositoryEnMemoria(repartidores))
         )
-        return RegistroPedidoService(clienteService = ClienteService(), pedidoService = pedidoService)
+        return RegistroPedidoService(
+            clienteService = ClienteService(ClienteRepositoryEnMemoria()),
+            pedidoService = pedidoService
+        )
     }
 
     private fun solicitudDeAna(

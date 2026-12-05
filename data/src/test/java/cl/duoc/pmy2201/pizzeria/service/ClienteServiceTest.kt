@@ -1,5 +1,6 @@
 package cl.duoc.pmy2201.pizzeria.service
 
+import cl.duoc.pmy2201.pizzeria.data.ClienteRepositoryEnMemoria
 import cl.duoc.pmy2201.pizzeria.model.Cliente
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -19,7 +20,7 @@ class ClienteServiceTest {
 
     @Test
     fun registrarDosVecesElMismoClienteSoloLoAgregaUnaVez() {
-        val clienteService: ClienteService = ClienteService()
+        val clienteService: ClienteService = ClienteService(ClienteRepositoryEnMemoria())
 
         val primerRegistro: Boolean = clienteService.registrar(ana)
         val segundoRegistro: Boolean = clienteService.registrar(ana)
@@ -31,7 +32,7 @@ class ClienteServiceTest {
 
     @Test
     fun buscarEncuentraAlClienteRegistrado() {
-        val clienteService: ClienteService = ClienteService()
+        val clienteService: ClienteService = ClienteService(ClienteRepositoryEnMemoria())
         clienteService.registrar(ana)
 
         val encontrado: Cliente? = clienteService.buscar(
@@ -45,7 +46,7 @@ class ClienteServiceTest {
 
     @Test
     fun buscarClienteSinCorreoPorNombreYTelefonoLoEncuentra() {
-        val clienteService: ClienteService = ClienteService()
+        val clienteService: ClienteService = ClienteService(ClienteRepositoryEnMemoria())
         val pedroSinCorreo: Cliente = Cliente(
             nombre = "Pedro Soto",
             telefono = "+56987654321",
@@ -61,7 +62,7 @@ class ClienteServiceTest {
 
     @Test
     fun buscarClienteSinCorreoConOtroTelefonoRetornaNull() {
-        val clienteService: ClienteService = ClienteService()
+        val clienteService: ClienteService = ClienteService(ClienteRepositoryEnMemoria())
         val pedroSinCorreo: Cliente = Cliente(
             nombre = "Pedro Soto",
             telefono = "+56987654321",
@@ -77,7 +78,7 @@ class ClienteServiceTest {
 
     @Test
     fun ultimoRegistradoEsNullSinClientes() {
-        val clienteService: ClienteService = ClienteService()
+        val clienteService: ClienteService = ClienteService(ClienteRepositoryEnMemoria())
 
         val ultimo: Cliente? = clienteService.ultimoRegistrado()
 
@@ -86,7 +87,7 @@ class ClienteServiceTest {
 
     @Test
     fun ultimoRegistradoEsElSegundoTrasRegistrarDos() {
-        val clienteService: ClienteService = ClienteService()
+        val clienteService: ClienteService = ClienteService(ClienteRepositoryEnMemoria())
         val pedro: Cliente = Cliente(
             nombre = "Pedro Soto",
             telefono = "+56987654321",
@@ -103,7 +104,7 @@ class ClienteServiceTest {
 
     @Test
     fun registrarOtraVezAlPrimeroNoCambiaElUltimoRegistrado() {
-        val clienteService: ClienteService = ClienteService()
+        val clienteService: ClienteService = ClienteService(ClienteRepositoryEnMemoria())
         val pedro: Cliente = Cliente(
             nombre = "Pedro Soto",
             telefono = "+56987654321",
