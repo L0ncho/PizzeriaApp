@@ -70,6 +70,13 @@ class InventarioService(
         verificar(listOf(ItemPedido(producto = producto, cantidad = 1))) == ResultadoVerificacion.Disponible
 
     /**
+     * Indica, para cada producto de [productos], si el inventario alcanza para preparar al menos una unidad
+     * (ver [puedePreparar]); no modifica el inventario.
+     */
+    fun disponibilidad(productos: List<Producto>): Map<Producto, Boolean> =
+        productos.associateWith { producto: Producto -> puedePreparar(producto) }
+
+    /**
      * Descuenta del inventario las cantidades [necesarios] en una sola operación de todo o nada:
      * primero valida todos los ingredientes y solo si todos son válidos calcula el stock final de cada uno
      * y lo guarda con una sola llamada al repositorio. Si alguna validación falla, no se modifica ningún ingrediente.

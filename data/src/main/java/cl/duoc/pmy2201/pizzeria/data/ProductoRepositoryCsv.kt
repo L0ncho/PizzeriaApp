@@ -4,21 +4,42 @@ import cl.duoc.pmy2201.pizzeria.model.PizzaClasica
 import cl.duoc.pmy2201.pizzeria.model.PizzaDeLaCasa
 import cl.duoc.pmy2201.pizzeria.model.PizzaEspecial
 import cl.duoc.pmy2201.pizzeria.model.Producto
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 
 /**
- * Repositorio de productos que lee `pizzas.csv` y `recetas.csv` una sola vez y mantiene los datos en memoria.
+ * Repositorio de productos que lee `pizzas.csv` y `recetas.csv` una sola vez, al llamar a [cargar],
+ * y mantiene los datos en memoria. Publica los productos en un [MutableStateFlow] privado, expuesto
+ * con [asStateFlow].
  */
 class ProductoRepositoryCsv(
     private val lectorCsv: LectorCsv = LectorCsv()
 ) : ProductoRepository {
 
-    private val carga: CargaProductos by lazy { cargar() }
+    private var cargado: Boolean = false
+    private var errores: List<String> = emptyList()
 
-    override fun obtenerTodos(): List<Producto> = carga.productos
+    private val _productos: MutableStateFlow<List<Producto>> = MutableStateFlow(emptyList())
 
-    override fun erroresDeCarga(): List<String> = carga.errores
+    override val productos: StateFlow<List<Producto>> = _productos.asStateFlow()
 
-    private fun cargar(): CargaProductos {
+    /**
+     * Lee los archivos la primera vez y publica los productos. Es sincronizada porque se llama desde un hilo
+     * de fondo y más de un ViewModel puede pedir la carga; así los archivos nunca se leen dos veces.
+     */
+    @Synchronized
+    override fun cargar() {
+        if (cargado) return
+        val carga: CargaProductos = leerArchivos()
+        errores = carga.errores
+        _productos.value = carga.productos
+        cargado = true
+    }
+
+    override fun erroresDeCarga(): List<String> = errores
+
+    private fun leerArchivos(): CargaProductos {
         val errores: MutableList<String> = mutableListOf()
         val recetasPorPizza: Map<String, Map<String, Int>> = cargarRecetas(errores)
 

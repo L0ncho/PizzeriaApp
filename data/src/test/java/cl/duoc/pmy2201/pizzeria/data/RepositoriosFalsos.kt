@@ -19,6 +19,9 @@ class InventarioRepositoryFalso(
 
     override val inventario: StateFlow<Map<String, Int>> = _inventario.asStateFlow()
 
+    /** No hace nada: el inventario ya viene listo en [existencias]. */
+    override fun cargar() {}
+
     override fun actualizar(nuevasCantidades: Map<String, Int>) {
         existencias.putAll(nuevasCantidades)
         _inventario.value = existencias.toMap()
@@ -33,6 +36,9 @@ class InventarioRepositoryFalso(
 class RepartidorRepositoryFalso(
     private val repartidores: List<Repartidor>
 ) : RepartidorRepository {
+
+    /** No hace nada: los repartidores ya vienen listos en [repartidores]. */
+    override fun cargar() {}
 
     override fun obtenerTodos(): List<Repartidor> = repartidores
 

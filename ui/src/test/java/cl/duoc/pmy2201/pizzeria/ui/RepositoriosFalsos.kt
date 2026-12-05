@@ -9,12 +9,17 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
-/** [ProductoRepository] falso para pruebas, con los [productos] que recibe y sin errores de carga. */
+/** [ProductoRepository] falso para pruebas, con los [productosIniciales] que recibe y sin errores de carga. */
 class ProductoRepositoryFalso(
-    private val productos: List<Producto>
+    productosIniciales: List<Producto>
 ) : ProductoRepository {
 
-    override fun obtenerTodos(): List<Producto> = productos
+    private val _productos: MutableStateFlow<List<Producto>> = MutableStateFlow(productosIniciales)
+
+    override val productos: StateFlow<List<Producto>> = _productos.asStateFlow()
+
+    /** No hace nada: los productos ya vienen listos desde el constructor. */
+    override fun cargar() {}
 
     override fun erroresDeCarga(): List<String> = emptyList()
 }
@@ -32,6 +37,9 @@ class InventarioRepositoryFalso(
 
     override val inventario: StateFlow<Map<String, Int>> = _inventario.asStateFlow()
 
+    /** No hace nada: el inventario ya viene listo en [existencias]. */
+    override fun cargar() {}
+
     override fun actualizar(nuevasCantidades: Map<String, Int>) {
         existencias.putAll(nuevasCantidades)
         _inventario.value = existencias.toMap()
@@ -46,6 +54,9 @@ class InventarioRepositoryFalso(
 class RepartidorRepositoryFalso(
     private val repartidores: List<Repartidor>
 ) : RepartidorRepository {
+
+    /** No hace nada: los repartidores ya vienen listos en [repartidores]. */
+    override fun cargar() {}
 
     override fun obtenerTodos(): List<Repartidor> = repartidores
 

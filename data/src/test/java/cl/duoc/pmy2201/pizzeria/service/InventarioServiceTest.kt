@@ -136,6 +136,22 @@ class InventarioServiceTest {
     }
 
     @Test
+    fun disponibilidadMarcaTrueElProductoQueAlcanzaYFalseElQueNo() {
+        val inventarioService: InventarioService = InventarioService(InventarioRepositoryFalso(crearInventario()))
+        val conIngredienteFaltante: Producto = Producto(
+            nombre = "Hawaiana",
+            precio = 11990.0,
+            ingredientes = mapOf("Queso mozzarella" to 250, "Piña" to 120),
+            categoria = Categoria.PIZZA
+        )
+
+        val disponibilidad: Map<Producto, Boolean> =
+            inventarioService.disponibilidad(listOf(cuatroQuesos, conIngredienteFaltante))
+
+        assertEquals(mapOf(cuatroQuesos to true, conIngredienteFaltante to false), disponibilidad)
+    }
+
+    @Test
     fun calcularIngredientesLoteConValoresQueDesbordanLanzaExcepcion() {
         val inventarioService: InventarioService = InventarioService(InventarioRepositoryFalso(crearInventario()))
 

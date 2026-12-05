@@ -9,11 +9,19 @@ import kotlinx.coroutines.flow.StateFlow
  * Solo guarda cantidades: no valida ni calcula. Las reglas (cantidades mayores que 0, ingrediente existente,
  * stock suficiente y desborde) y el cálculo del nuevo stock los hace el servicio de inventario antes de llamar
  * a este repositorio.
+ *
+ * Los datos se leen al llamar a [cargar]; antes de eso [inventario] y [erroresDeCarga] están vacíos.
  */
 interface InventarioRepository {
 
-    /** Inventario actual: nombre del ingrediente → cantidad disponible. */
+    /** Inventario actual: nombre del ingrediente → cantidad disponible; vacío hasta llamar a [cargar]. */
     val inventario: StateFlow<Map<String, Int>>
+
+    /**
+     * Lee el inventario y lo publica en [inventario].
+     * Llamarla más de una vez no vuelve a leer los datos ni descarta los cambios hechos con [actualizar].
+     */
+    fun cargar()
 
     /**
      * Deja cada ingrediente de [nuevasCantidades] con la cantidad indicada, en una sola actualización
@@ -24,6 +32,6 @@ interface InventarioRepository {
     /** Devuelve la unidad del [ingrediente], o `null` si no está en el inventario. */
     fun unidadDe(ingrediente: String): String?
 
-    /** Devuelve los errores encontrados al cargar el inventario. */
+    /** Devuelve los errores encontrados al cargar el inventario; vacío hasta llamar a [cargar]. */
     fun erroresDeCarga(): List<String>
 }

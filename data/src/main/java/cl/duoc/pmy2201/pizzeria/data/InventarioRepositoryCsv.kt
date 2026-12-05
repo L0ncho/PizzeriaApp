@@ -6,30 +6,47 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 
 /**
- * Repositorio de inventario que lee `inventario.csv` una sola vez y mantiene los datos en memoria.
+ * Repositorio de inventario que lee `inventario.csv` una sola vez, al llamar a [cargar], y mantiene
+ * los datos en memoria.
  *
- * La lectura es perezosa: el archivo se lee la primera vez que se usa el repositorio. El stock se guarda
- * en un [MutableStateFlow] privado, expuesto con [asStateFlow], para que solo este repositorio pueda cambiarlo.
+ * El stock se guarda en un [MutableStateFlow] privado, expuesto con [asStateFlow], para que solo este
+ * repositorio pueda cambiarlo.
  */
 class InventarioRepositoryCsv(
     private val lectorCsv: LectorCsv = LectorCsv()
 ) : InventarioRepository {
 
-    private val carga: CargaInventario by lazy { cargar() }
+    private var cargado: Boolean = false
+    private var unidades: Map<String, String> = emptyMap()
+    private var errores: List<String> = emptyList()
 
-    private val _inventario: MutableStateFlow<Map<String, Int>> by lazy { MutableStateFlow(carga.inventario) }
+    private val _inventario: MutableStateFlow<Map<String, Int>> = MutableStateFlow(emptyMap())
 
-    override val inventario: StateFlow<Map<String, Int>> by lazy { _inventario.asStateFlow() }
+    override val inventario: StateFlow<Map<String, Int>> = _inventario.asStateFlow()
+
+    /**
+     * Lee el archivo la primera vez y publica el stock. Es sincronizada porque se llama desde un hilo de fondo
+     * y más de un ViewModel puede pedir la carga; así el archivo nunca se lee dos veces.
+     */
+    @Synchronized
+    override fun cargar() {
+        if (cargado) return
+        val carga: CargaInventario = leerArchivo()
+        unidades = carga.unidades
+        errores = carga.errores
+        _inventario.value = carga.inventario
+        cargado = true
+    }
 
     override fun actualizar(nuevasCantidades: Map<String, Int>) {
         _inventario.update { actual: Map<String, Int> -> actual + nuevasCantidades }
     }
 
-    override fun unidadDe(ingrediente: String): String? = carga.unidades[ingrediente]
+    override fun unidadDe(ingrediente: String): String? = unidades[ingrediente]
 
-    override fun erroresDeCarga(): List<String> = carga.errores
+    override fun erroresDeCarga(): List<String> = errores
 
-    private fun cargar(): CargaInventario {
+    private fun leerArchivo(): CargaInventario {
         val resultado: ResultadoLectura = lectorCsv.leer(NOMBRE_ARCHIVO)
         val inventario: MutableMap<String, Int> = mutableMapOf()
         val unidades: MutableMap<String, String> = mutableMapOf()

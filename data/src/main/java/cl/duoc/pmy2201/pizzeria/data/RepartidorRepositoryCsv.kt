@@ -4,19 +4,35 @@ import cl.duoc.pmy2201.pizzeria.model.Repartidor
 import cl.duoc.pmy2201.pizzeria.util.normalizarTelefono
 
 /**
- * Repositorio de repartidores que lee `repartidores.csv` una sola vez y mantiene los datos en memoria.
+ * Repositorio de repartidores que lee `repartidores.csv` una sola vez, al llamar a [cargar],
+ * y mantiene los datos en memoria.
  */
 class RepartidorRepositoryCsv(
     private val lectorCsv: LectorCsv = LectorCsv()
 ) : RepartidorRepository {
 
-    private val carga: CargaRepartidores by lazy { cargar() }
+    private var cargado: Boolean = false
+    private var repartidores: List<Repartidor> = emptyList()
+    private var errores: List<String> = emptyList()
 
-    override fun obtenerTodos(): List<Repartidor> = carga.repartidores
+    /**
+     * Lee el archivo la primera vez. Es sincronizada porque se llama desde un hilo de fondo
+     * y más de un ViewModel puede pedir la carga; así el archivo nunca se lee dos veces.
+     */
+    @Synchronized
+    override fun cargar() {
+        if (cargado) return
+        val carga: CargaRepartidores = leerArchivo()
+        repartidores = carga.repartidores
+        errores = carga.errores
+        cargado = true
+    }
 
-    override fun erroresDeCarga(): List<String> = carga.errores
+    override fun obtenerTodos(): List<Repartidor> = repartidores
 
-    private fun cargar(): CargaRepartidores {
+    override fun erroresDeCarga(): List<String> = errores
+
+    private fun leerArchivo(): CargaRepartidores {
         val resultado: ResultadoLectura = lectorCsv.leer(NOMBRE_ARCHIVO)
         val repartidores: MutableList<Repartidor> = mutableListOf()
         val errores: MutableList<String> = resultado.errores.toMutableList()

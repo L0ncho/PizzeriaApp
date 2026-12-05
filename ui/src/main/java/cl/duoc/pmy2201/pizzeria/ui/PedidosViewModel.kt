@@ -30,14 +30,13 @@ import kotlinx.coroutines.launch
  * Estado de la app: carta, errores de carga, etapa de la carga, pedidos y clientes del día, su resumen
  * y la pantalla actual.
  *
- * Los repositorios CSV leen sus archivos de forma perezosa la primera vez que se consultan. Esa lectura
- * es de entrada/salida y puede tardar, por eso se fuerza en [dispatcherCarga] (de fondo) y no bloquea
- * el hilo principal. La carga inicial pasa por las etapas de [EtapaCarga]: primero se leen los datos,
+ * Los repositorios leen sus datos cuando se les llama `cargar()`. Esa lectura es de entrada/salida
+ * y puede tardar, por eso se hace en [dispatcherCarga] (de fondo) y no bloquea el hilo principal. La carga inicial pasa por las etapas de [EtapaCarga]: primero se leen los datos,
  * luego se calculan la disponibilidad y el resumen, y al final se publica todo. El registro de pedidos,
  * en cambio, trabaja solo con datos ya cargados en memoria, así que se hace directamente en el hilo principal.
  *
  * No crea repositorios ni servicios: los recibe por constructor, ya conectados entre sí, para que todos
- * los ViewModels compartan las mismas instancias. Los repositorios se usan solo para forzar la carga inicial
+ * los ViewModels compartan las mismas instancias. Los repositorios se usan solo para pedir la carga inicial
  * y leer sus errores; las reglas de negocio las aplican los servicios.
  *
  * @param dispatcherCarga Dispatcher donde se cargan los repositorios; por defecto [Dispatchers.IO].
@@ -112,9 +111,10 @@ class PedidosViewModel(
     init {
         viewModelScope.launch {
             val carga: CargaInicial = conDuracionMinima {
-                val productosCargados: List<Producto> = productoRepository.obtenerTodos()
-                inventarioRepository.inventario.value
-                repartidorRepository.obtenerTodos()
+                productoRepository.cargar()
+                inventarioRepository.cargar()
+                repartidorRepository.cargar()
+                val productosCargados: List<Producto> = productoRepository.productos.value
                 val errores: List<String> = productoRepository.erroresDeCarga() +
                     inventarioRepository.erroresDeCarga() +
                     repartidorRepository.erroresDeCarga()
@@ -124,7 +124,7 @@ class PedidosViewModel(
             _etapaCarga.value = EtapaCarga.GENERANDO_RESUMEN
             val resumenInicial: ResumenInicial = conDuracionMinima {
                 ResumenInicial(
-                    disponibilidad = calcularDisponibilidad(carga.productos),
+                    disponibilidad = inventarioService.disponibilidad(carga.productos),
                     resumen = registroPedidoService.resumen()
                 )
             }
@@ -164,7 +164,7 @@ class PedidosViewModel(
         _resumen.value = registroPedidoService.resumen()
         _pedidos.value = pedidoService.pedidosDelDia().toList()
         _clientes.value = clienteService.clientesDelDia().toList()
-        _disponibilidad.value = calcularDisponibilidad(_productos.value ?: emptyList())
+        _disponibilidad.value = inventarioService.disponibilidad(_productos.value ?: emptyList())
     }
 
     /**
@@ -177,10 +177,6 @@ class PedidosViewModel(
         delay(duracionMinimaEtapaMillis)
         resultado.await()
     }
-
-    /** Calcula con [InventarioService.puedePreparar] si cada producto de [productos] se puede preparar. */
-    private fun calcularDisponibilidad(productos: List<Producto>): Map<Producto, Boolean> =
-        productos.associateWith { producto: Producto -> inventarioService.puedePreparar(producto) }
 
     /** Datos leídos en la etapa [EtapaCarga.CARGANDO_DATOS], que luego se publican en el hilo principal. */
     private data class CargaInicial(
