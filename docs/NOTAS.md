@@ -8,6 +8,16 @@ Declaramos las dependencias en `gradle/libs.versions.toml` y las usamos como `li
 
 | Artefacto | Versión | Módulo | Para qué la usamos |
 |-----------|---------|--------|--------------------|
+| `androidx.compose:compose-bom` | 2026.02.01 | `:app`, `:ui` (también en las pruebas de interfaz) | Fija las versiones de todas las librerías de Compose que dicen "BOM de Compose". |
+| `androidx.compose.ui:ui` | BOM de Compose | `:app`, `:ui` | Base de Compose: `Modifier`, diseño y dibujo. En `:app`, para el contenido `@Composable` de `setContent`. |
+| `androidx.compose.ui:ui-graphics` | BOM de Compose | `:ui` | `Color` y lo relacionado con el dibujo. |
+| `androidx.compose.ui:ui-tooling-preview` | BOM de Compose | `:ui` | La anotación `@Preview` de las vistas previas. |
+| `androidx.compose.ui:ui-tooling` | BOM de Compose | `:ui` (solo debug) | Mostrar las vistas previas en Android Studio. |
+| `androidx.compose.material3:material3` | BOM de Compose | `:ui` | Componentes de Material 3: `Scaffold`, `TopAppBar`, `Card`, `Button`, `OutlinedTextField` y el resto. |
+| `com.android.tools:desugar_jdk_libs` | 2.1.5 | `:app`, `:ui` | Core library desugaring, para usar `java.time.LocalDate` con `minSdk` 23 (ver Adaptaciones para Android). |
+| `org.jetbrains.kotlin:kotlin-reflect` | Versión de Kotlin (2.2.10) | `:data`, `:util` | La anotación `@Promocionable` y `AnalizadorClases`. |
+| `junit:junit` | 4.13.2 | `:app`, `:ui`, `:data`, `:util` (pruebas) | JUnit 4, base de las pruebas unitarias. |
+| `org.jetbrains.kotlin:kotlin-test-junit` | Versión de Kotlin (2.2.10) | `:ui`, `:data`, `:util` (pruebas) | `kotlin.test` sobre JUnit 4. |
 | `androidx.lifecycle:lifecycle-runtime-ktx` | 2.11.0 | `:ui` | Ciclo de vida. Ya existía; solo unificamos su versión con el resto de lifecycle. |
 | `androidx.lifecycle:lifecycle-viewmodel-ktx` | 2.11.0 | `:ui`, `:app` | En `:ui`, `ViewModel` y `viewModelScope`; en `:app`, `viewModelFactory` e `initializer`, para crear los ViewModels con sus dependencias. |
 | `androidx.lifecycle:lifecycle-livedata-ktx` | 2.11.0 | `:ui` | `LiveData`, `MutableLiveData` y `asLiveData`, para convertir los flujos de los repositorios. |
@@ -20,6 +30,8 @@ Declaramos las dependencias en `gradle/libs.versions.toml` y las usamos como `li
 | `androidx.compose.material:material-icons-core` | BOM de Compose | `:ui` | Íconos del menú, de los accesos directos y de la flecha atrás. |
 | `androidx.activity:activity-compose` | 1.8.0 | `:app`, `:ui` | En `:app`, `ComponentActivity`, `setContent` y `viewModels`; en `:ui`, `BackHandler`. |
 | Plugin `com.android.library` | Versión de AGP (9.5.1) | `:ui` | Compilar `:ui` como librería Android. |
+| Plugin `com.android.application` | Versión de AGP (9.5.1) | `:app` | Compilar `:app` como aplicación Android. |
+| Plugin `org.jetbrains.kotlin.plugin.compose` | Versión de Kotlin (2.2.10) | `:app`, `:ui` | Compilador de Compose para las funciones `@Composable`. |
 | `androidx.compose.ui:ui-test-junit4` | BOM de Compose | `:ui` (pruebas de interfaz) | `createComposeRule`, buscar nodos, hacer clic, escribir y desplazar en las pruebas de `ui/src/androidTest`. |
 | `androidx.compose.ui:ui-test-manifest` | BOM de Compose | `:ui` (solo debug) | Declara la Activity vacía donde `createComposeRule` dibuja cada prueba. |
 | `androidx.test.espresso:espresso-core` | 3.7.0 | `:app`, `:ui` (pruebas de interfaz) | Base de las pruebas en el emulador. La subimos porque las versiones anteriores fallaban en Android 15 o superior al buscar `InputManager.getInstance`. |

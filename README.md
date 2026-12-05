@@ -47,8 +47,8 @@ Con la app recién abierta, en orden:
 1. Se ve "Cargando datos..." y luego "Generando resumen...", con el menú ⋮ deshabilitado. Después aparece Inicio con el resumen en 0 y los accesos directos.
 2. Tocar ⋮: aparecen las cinco secciones con su ícono. Elegir Productos para ver la carta con precios y si cada pizza está disponible.
 3. Volver con la flecha de la barra o con el botón Atrás del teléfono: siempre se vuelve a Inicio.
-4. Entrar a Nuevo pedido desde los accesos directos. Escribir nombre `A`, teléfono `123` y dirección `Av 1`, y tocar Continuar: aparece un error bajo cada campo.
-5. Escribir `Ana Pérez`, `+56 9 3171 7552`, correo vacío y `Av. Siempre Viva 123`, continuar, tocar + una vez en Pepperoni y registrar: aparece "Pedido #1 registrado para Ana Pérez. Total: $11.990".
+4. Entrar a Nuevo pedido desde los accesos directos. Escribir nombre `A`, teléfono `123` y dirección `Av 1`, y dejar el correo vacío, que es válido. Al tocar Continuar aparece un error bajo nombre, teléfono y dirección.
+5. Escribir `Ana Pérez`, `+56 9 3171 7552`, correo vacío y `Av. Siempre Viva 123`, continuar, tocar + una vez en Pepperoni y registrar: aparece "Pedido #1 registrado para Ana Pérez. Total: $11.990". Ese total vale fuera de la promoción del 03-11 al 17-11-2026. Dentro de ese período es menor, porque se aplica un 15% sobre las pizzas promocionables.
 6. Revisar el resultado en las demás pantallas: el pedido en Pedidos, Ana Pérez en Clientes, la disponibilidad en Productos, y 1 cliente, 1 pedido y "Ana Pérez" en Inicio.
 7. En Nuevo pedido, escribir algunos datos sin registrar, ir a otra pantalla y volver: lo escrito sigue ahí. Al continuar, "Cambiar datos" vuelve al paso 1 para corregir. Cuando un pedido se registra bien, el formulario se limpia.
 8. Registrar a `Pedro Soto`, `+56 9 8765 4321`, `Calle Falsa 456`, con 3 Cuatro Quesos: aparece "Cliente agregado, sin pedido: faltan ingredientes (Queso azul)" y Pedro Soto igual aparece en Clientes.
