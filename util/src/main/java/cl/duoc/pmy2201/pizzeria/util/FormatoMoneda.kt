@@ -14,5 +14,11 @@ object FormatoMoneda {
         roundingMode = RoundingMode.HALF_UP
     }
 
+    /**
+     * Formatea [monto], en pesos, como `$` seguido de la parte entera con punto como separador de miles
+     * y sin decimales; por ejemplo, `11990.0` → `"$11.990"`.
+     * Los decimales se redondean al entero más cercano y un `.5` exacto sube ([RoundingMode.HALF_UP]);
+     * por ejemplo, `11990.5` → `"$11.991"`.
+     */
     fun formatear(monto: Double): String = "\$${formato.format(monto)}"
 }
