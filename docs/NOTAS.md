@@ -11,7 +11,6 @@ Declaramos las dependencias en `gradle/libs.versions.toml` y las usamos como `li
 | `androidx.lifecycle:lifecycle-runtime-ktx` | 2.11.0 | `:ui` | Ciclo de vida. Ya existía; solo unificamos su versión con el resto de lifecycle. |
 | `androidx.lifecycle:lifecycle-viewmodel-ktx` | 2.11.0 | `:ui`, `:app` | En `:ui`, `ViewModel` y `viewModelScope`; en `:app`, `viewModelFactory` e `initializer`, para crear los ViewModels con sus dependencias. |
 | `androidx.lifecycle:lifecycle-livedata-ktx` | 2.11.0 | `:ui` | `LiveData`, `MutableLiveData` y `asLiveData`, para convertir los flujos de los repositorios. |
-| `androidx.lifecycle:lifecycle-viewmodel-compose` | 2.11.0 | `:ui` | Se agregó para `viewModelFactory` e `initializer`. Hoy los ViewModels se crean en `MainActivity` y ningún archivo de `:ui` la usa directamente. |
 | `androidx.compose.runtime:runtime-livedata` | BOM de Compose | `:ui` | `observeAsState`, para observar los `LiveData` desde `AppPizzeria`. |
 | `org.jetbrains.kotlinx:kotlinx-coroutines-core` (semana 7) | 1.11.0 | `:data` (con `api`) | `StateFlow` y `MutableStateFlow` en los repositorios. Va con `api` porque las interfaces de los repositorios exponen `StateFlow`: así `:ui` y `:app` ven ese tipo sin declararlo. |
 | `org.jetbrains.kotlinx:kotlinx-coroutines-android` | 1.11.0 | `:ui` | El dispatcher principal de Android, que usa `viewModelScope`. La carga corre en `Dispatchers.IO`. |
