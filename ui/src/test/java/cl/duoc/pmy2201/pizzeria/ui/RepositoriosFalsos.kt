@@ -32,15 +32,8 @@ class InventarioRepositoryFalso(
 
     override val inventario: StateFlow<Map<String, Int>> = _inventario.asStateFlow()
 
-    override fun descontar(cantidades: Map<String, Int>) {
-        cantidades.forEach { (ingrediente: String, cantidad: Int) ->
-            existencias[ingrediente] = existencias.getValue(ingrediente) - cantidad
-        }
-        _inventario.value = existencias.toMap()
-    }
-
-    override fun sumar(ingrediente: String, cantidad: Int) {
-        existencias[ingrediente] = existencias.getValue(ingrediente) + cantidad
+    override fun actualizar(nuevasCantidades: Map<String, Int>) {
+        existencias.putAll(nuevasCantidades)
         _inventario.value = existencias.toMap()
     }
 

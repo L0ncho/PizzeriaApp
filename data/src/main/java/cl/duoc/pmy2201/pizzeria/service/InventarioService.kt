@@ -71,8 +71,8 @@ class InventarioService(
 
     /**
      * Descuenta del inventario las cantidades [necesarios] en una sola operación de todo o nada:
-     * primero valida todos los ingredientes y solo si todos son válidos los descuenta con una sola
-     * llamada al repositorio. Si alguna validación falla, no se modifica ningún ingrediente.
+     * primero valida todos los ingredientes y solo si todos son válidos calcula el stock final de cada uno
+     * y lo guarda con una sola llamada al repositorio. Si alguna validación falla, no se modifica ningún ingrediente.
      *
      * @throws IllegalArgumentException si alguna cantidad es menor o igual a 0, si un ingrediente
      * no existe en el inventario o si su stock disponible es menor que la cantidad a descontar.
@@ -91,7 +91,10 @@ class InventarioService(
             }
         }
 
-        inventarioRepository.descontar(necesarios)
+        val stockFinal: Map<String, Int> = necesarios.mapValues { entrada: Map.Entry<String, Int> ->
+            inventario.getValue(entrada.key) - entrada.value
+        }
+        inventarioRepository.actualizar(stockFinal)
     }
 
     /**
@@ -108,8 +111,8 @@ class InventarioService(
     }
 
     /**
-     * Suma [cantidad] al stock de [ingrediente]. Antes de pedirle la suma al repositorio comprueba
-     * con [Math.addExact] que el nuevo stock no desborde.
+     * Suma [cantidad] al stock de [ingrediente]: calcula el nuevo stock con [Math.addExact]
+     * y lo guarda en el repositorio.
      *
      * @throws IllegalArgumentException si [cantidad] es menor o igual a 0 o si [ingrediente] no existe en el inventario.
      * @throws ArithmeticException si el nuevo stock supera el máximo de Int; en ese caso el stock no cambia.
@@ -123,8 +126,8 @@ class InventarioService(
             disponible == null ->
                 throw IllegalArgumentException("El ingrediente '$ingrediente' no existe en el inventario.")
             else -> {
-                Math.addExact(disponible, cantidad)
-                inventarioRepository.sumar(ingrediente, cantidad)
+                val nuevoStock: Int = Math.addExact(disponible, cantidad)
+                inventarioRepository.actualizar(mapOf(ingrediente to nuevoStock))
             }
         }
     }

@@ -21,18 +21,8 @@ class InventarioRepositoryCsv(
 
     override val inventario: StateFlow<Map<String, Int>> by lazy { _inventario.asStateFlow() }
 
-    override fun descontar(cantidades: Map<String, Int>) {
-        _inventario.update { actual: Map<String, Int> ->
-            actual + cantidades.mapValues { entrada: Map.Entry<String, Int> ->
-                actual.getValue(entrada.key) - entrada.value
-            }
-        }
-    }
-
-    override fun sumar(ingrediente: String, cantidad: Int) {
-        _inventario.update { actual: Map<String, Int> ->
-            actual + (ingrediente to actual.getValue(ingrediente) + cantidad)
-        }
+    override fun actualizar(nuevasCantidades: Map<String, Int>) {
+        _inventario.update { actual: Map<String, Int> -> actual + nuevasCantidades }
     }
 
     override fun unidadDe(ingrediente: String): String? = carga.unidades[ingrediente]

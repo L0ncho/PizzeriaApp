@@ -18,33 +18,26 @@ class InventarioRepositoryCsvTest {
     }
 
     @Test
-    fun descontarRestaDeTodosLosIngredientesIndicados() {
-        inventarioRepository.descontar(mapOf("Masa" to 2, "Queso azul" to 50))
+    fun actualizarCambiaSoloLosIngredientesIndicados() {
+        val antes: Map<String, Int> = inventarioRepository.inventario.value
 
-        val inventario: Map<String, Int> = inventarioRepository.inventario.value
-        assertEquals(38, inventario["Masa"])
-        assertEquals(100, inventario["Queso azul"])
-        assertEquals(2500, inventario["Pepperoni"])
+        inventarioRepository.actualizar(mapOf("Masa" to 38, "Queso azul" to 100))
+
+        val despues: Map<String, Int> = inventarioRepository.inventario.value
+        assertEquals(antes + mapOf("Masa" to 38, "Queso azul" to 100), despues)
+        assertEquals(2500, despues["Pepperoni"])
     }
 
     @Test
-    fun sumarAumentaElStock() {
-        inventarioRepository.sumar("Orégano", 50)
-
-        val inventario: Map<String, Int> = inventarioRepository.inventario.value
-        assertEquals(250, inventario["Orégano"])
-    }
-
-    @Test
-    fun inventarioReflejaCadaCambio() {
+    fun inventarioReflejaCadaActualizacion() {
         val alCargar: Int? = inventarioRepository.inventario.value["Masa"]
-        inventarioRepository.descontar(mapOf("Masa" to 5))
-        val trasDescontar: Int? = inventarioRepository.inventario.value["Masa"]
-        inventarioRepository.sumar("Masa", 3)
-        val trasSumar: Int? = inventarioRepository.inventario.value["Masa"]
+        inventarioRepository.actualizar(mapOf("Masa" to 35))
+        val trasPrimeraActualizacion: Int? = inventarioRepository.inventario.value["Masa"]
+        inventarioRepository.actualizar(mapOf("Masa" to 38))
+        val trasSegundaActualizacion: Int? = inventarioRepository.inventario.value["Masa"]
 
         assertEquals(40, alCargar)
-        assertEquals(35, trasDescontar)
-        assertEquals(38, trasSumar)
+        assertEquals(35, trasPrimeraActualizacion)
+        assertEquals(38, trasSegundaActualizacion)
     }
 }
