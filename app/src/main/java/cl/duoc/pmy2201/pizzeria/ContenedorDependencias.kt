@@ -47,9 +47,11 @@ class ContenedorDependencias(assetManager: AssetManager) {
     /** Repartidores leídos desde `repartidores.csv`. */
     val repartidorRepository: RepartidorRepository = RepartidorRepositoryCsv(lectorCsv)
 
-    private val clienteRepository: ClienteRepository = ClienteRepositoryEnMemoria()
+    /** Clientes registrados en el día, solo en memoria. */
+    val clienteRepository: ClienteRepository = ClienteRepositoryEnMemoria()
 
-    private val pedidoRepository: PedidoRepository =
+    /** Pedidos registrados en el día, solo en memoria y con capacidad [PedidoService.CAPACIDAD_PEDIDOS_DIA]. */
+    val pedidoRepository: PedidoRepository =
         PedidoRepositoryEnMemoria(capacidad = PedidoService.CAPACIDAD_PEDIDOS_DIA)
 
     /** Reglas sobre los clientes del día. */

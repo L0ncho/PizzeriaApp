@@ -33,13 +33,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
-import cl.duoc.pmy2201.pizzeria.model.Cliente
-import cl.duoc.pmy2201.pizzeria.model.Pedido
-import cl.duoc.pmy2201.pizzeria.model.Producto
 import cl.duoc.pmy2201.pizzeria.model.ResumenDia
-import cl.duoc.pmy2201.pizzeria.service.CampoPedido
-import cl.duoc.pmy2201.pizzeria.service.ResultadoSolicitud
-import cl.duoc.pmy2201.pizzeria.service.SolicitudPedido
 import cl.duoc.pmy2201.pizzeria.ui.theme.PizzeriaAppTheme
 
 /**
@@ -66,6 +60,10 @@ private const val DURACION_FADE_MILLIS: Int = 400
  * empezar. Al terminar la carga, primero se desvanece el indicador y después aparece Inicio; al navegar,
  * primero se desvanece la pantalla anterior y después aparece la nueva.
  *
+ * Lo que se muestra en cada pantalla lo entrega quien llama en [contenido], que recibe la [Pantalla] a mostrar
+ * y debe ocupar todo el espacio disponible. Así este composable no conoce los datos de las pantallas:
+ * solo arma la estructura común y decide cuál se ve.
+ *
  * Cada pantalla se muestra dentro de un `SaveableStateProvider` con el nombre de la pantalla como clave.
  * Al navegar, la pantalla anterior sale de la composición y su estado de `rememberSaveable` se perdería.
  * El [SaveableStateHolder] lo guarda con esa clave y lo restaura al volver. Así, el formulario de
@@ -80,16 +78,8 @@ fun PantallaPrincipal(
     pantallaActual: Pantalla,
     onNavegar: (Pantalla) -> Unit,
     etapaCarga: EtapaCarga,
-    resumen: ResumenDia,
-    productos: List<Producto>,
-    disponibilidad: Map<Producto, Boolean>,
-    pedidos: List<Pedido>,
-    clientes: List<Cliente>,
-    erroresCarga: List<String>,
-    ultimoResultado: ResultadoSolicitud?,
-    onValidarCliente: (nombre: String, telefono: String, correo: String, direccion: String) -> Set<CampoPedido>,
-    onRegistrar: (SolicitudPedido) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    contenido: @Composable (Pantalla) -> Unit
 ) {
     var menuAbierto: Boolean by remember { mutableStateOf(false) }
     val enInicio: Boolean = pantallaActual == Pantalla.INICIO
@@ -173,19 +163,7 @@ fun PantallaPrincipal(
                     exit = fadeOut(animationSpec = tween(durationMillis = DURACION_FADE_MILLIS))
                 ) {
                     estadosPantallas.SaveableStateProvider(key = pantalla.name) {
-                        ContenidoPantalla(
-                            pantalla = pantalla,
-                            onNavegar = onNavegar,
-                            resumen = resumen,
-                            productos = productos,
-                            disponibilidad = disponibilidad,
-                            pedidos = pedidos,
-                            clientes = clientes,
-                            erroresCarga = erroresCarga,
-                            ultimoResultado = ultimoResultado,
-                            onValidarCliente = onValidarCliente,
-                            onRegistrar = onRegistrar
-                        )
+                        contenido(pantalla)
                     }
                 }
             }
@@ -193,48 +171,10 @@ fun PantallaPrincipal(
     }
 }
 
-/** Muestra la pantalla que corresponde a [pantalla], ocupando todo el espacio disponible. */
-@Composable
-private fun ContenidoPantalla(
-    pantalla: Pantalla,
-    onNavegar: (Pantalla) -> Unit,
-    resumen: ResumenDia,
-    productos: List<Producto>,
-    disponibilidad: Map<Producto, Boolean>,
-    pedidos: List<Pedido>,
-    clientes: List<Cliente>,
-    erroresCarga: List<String>,
-    ultimoResultado: ResultadoSolicitud?,
-    onValidarCliente: (nombre: String, telefono: String, correo: String, direccion: String) -> Set<CampoPedido>,
-    onRegistrar: (SolicitudPedido) -> Unit
-) {
-    val modificador: Modifier = Modifier.fillMaxSize()
-    when (pantalla) {
-        Pantalla.INICIO -> PantallaInicio(
-            resumen = resumen,
-            erroresCarga = erroresCarga,
-            onNavegar = onNavegar,
-            modifier = modificador
-        )
-        Pantalla.NUEVO_PEDIDO -> PantallaNuevoPedido(
-            productos = productos,
-            disponibilidad = disponibilidad,
-            ultimoResultado = ultimoResultado,
-            onValidarCliente = onValidarCliente,
-            onRegistrar = onRegistrar,
-            modifier = modificador
-        )
-        Pantalla.PEDIDOS -> PantallaPedidos(pedidos = pedidos, modifier = modificador)
-        Pantalla.CLIENTES -> PantallaClientes(clientes = clientes, modifier = modificador)
-        Pantalla.PRODUCTOS -> PantallaProductos(
-            productos = productos,
-            disponibilidad = disponibilidad,
-            modifier = modificador
-        )
-    }
-}
-
-/** Vista previa de [PantallaPrincipal] en el inicio, con la carga terminada, sin datos y con el resumen en 0. */
+/**
+ * Vista previa de [PantallaPrincipal] en el inicio, con la carga terminada; el contenido es [PantallaInicio]
+ * sin errores y con el resumen en 0.
+ */
 @Preview(showBackground = true)
 @Composable
 fun PantallaPrincipalPreview() {
@@ -242,16 +182,14 @@ fun PantallaPrincipalPreview() {
         PantallaPrincipal(
             pantallaActual = Pantalla.INICIO,
             onNavegar = { _: Pantalla -> },
-            etapaCarga = EtapaCarga.LISTA,
-            resumen = ResumenDia(totalClientes = 0, totalPedidos = 0, nombreUltimoCliente = null),
-            productos = emptyList(),
-            disponibilidad = emptyMap(),
-            pedidos = emptyList(),
-            clientes = emptyList(),
-            erroresCarga = emptyList(),
-            ultimoResultado = null,
-            onValidarCliente = { _: String, _: String, _: String, _: String -> emptySet() },
-            onRegistrar = { _: SolicitudPedido -> }
-        )
+            etapaCarga = EtapaCarga.LISTA
+        ) { _: Pantalla ->
+            PantallaInicio(
+                resumen = ResumenDia(totalClientes = 0, totalPedidos = 0, nombreUltimoCliente = null),
+                erroresCarga = emptyList(),
+                onNavegar = { _: Pantalla -> },
+                modifier = Modifier.fillMaxSize()
+            )
+        }
     }
 }
