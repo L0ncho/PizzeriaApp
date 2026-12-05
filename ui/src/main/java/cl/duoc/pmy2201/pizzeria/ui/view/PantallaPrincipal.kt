@@ -7,7 +7,9 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -57,6 +59,9 @@ private const val DURACION_FADE_MILLIS: Int = 400
  * - El botón de menú abre un [DropdownMenu] con las [opcionesMenu]; al elegir una se cierra y se llama a [onNavegar].
  *   Queda deshabilitado mientras [etapaCarga] no es [EtapaCarga.LISTA].
  * - Mientras [etapaCarga] no es [EtapaCarga.LISTA] se muestra [IndicadorCarga] en vez de las pantallas.
+ * - El contenido reserva el espacio del teclado (`imePadding`, tras descontar con `consumeWindowInsets` lo que
+ *   ya cubre el padding del [Scaffold]): con edge-to-edge la ventana no se achica al abrir el teclado, y sin esto
+ *   el teclado taparía el campo que se está escribiendo.
  *
  * El indicador y cada pantalla están en su propio [AnimatedVisibility], apilados, con Fade In y Fade Out
  * de [DURACION_FADE_MILLIS]. La transición es secuencial: el Fade In espera [DURACION_FADE_MILLIS] antes de
@@ -146,6 +151,8 @@ fun PantallaPrincipal(
         Box(
             modifier = Modifier
                 .padding(innerPadding)
+                .consumeWindowInsets(innerPadding)
+                .imePadding()
                 .fillMaxSize()
         ) {
             AnimatedVisibility(
