@@ -1,0 +1,339 @@
+package cl.duoc.pmy2201.pizzeria.ui.viewmodel
+
+import androidx.arch.core.executor.testing.InstantTaskExecutorRule
+import androidx.lifecycle.LiveData
+import androidx.lifecycle.Observer
+import cl.duoc.pmy2201.pizzeria.data.ClienteRepository
+import cl.duoc.pmy2201.pizzeria.data.ClienteRepositoryEnMemoria
+import cl.duoc.pmy2201.pizzeria.data.InventarioRepository
+import cl.duoc.pmy2201.pizzeria.data.PedidoRepository
+import cl.duoc.pmy2201.pizzeria.data.PedidoRepositoryEnMemoria
+import cl.duoc.pmy2201.pizzeria.data.ProductoRepository
+import cl.duoc.pmy2201.pizzeria.data.RepartidorRepository
+import cl.duoc.pmy2201.pizzeria.model.Cliente
+import cl.duoc.pmy2201.pizzeria.model.Pedido
+import cl.duoc.pmy2201.pizzeria.model.PizzaClasica
+import cl.duoc.pmy2201.pizzeria.model.Producto
+import cl.duoc.pmy2201.pizzeria.model.Repartidor
+import cl.duoc.pmy2201.pizzeria.model.ResumenDia
+import cl.duoc.pmy2201.pizzeria.service.AsignacionRepartidorService
+import cl.duoc.pmy2201.pizzeria.service.ClienteService
+import cl.duoc.pmy2201.pizzeria.service.InventarioService
+import cl.duoc.pmy2201.pizzeria.service.PedidoService
+import cl.duoc.pmy2201.pizzeria.service.RegistroPedidoService
+import cl.duoc.pmy2201.pizzeria.service.ResultadoSolicitud
+import cl.duoc.pmy2201.pizzeria.service.SolicitudPedido
+import cl.duoc.pmy2201.pizzeria.ui.EtapaCarga
+import cl.duoc.pmy2201.pizzeria.ui.InventarioRepositoryFalso
+import cl.duoc.pmy2201.pizzeria.ui.ProductoRepositoryFalso
+import cl.duoc.pmy2201.pizzeria.ui.RepartidorRepositoryFalso
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestDispatcher
+import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
+import org.junit.Rule
+import kotlin.test.AfterTest
+import kotlin.test.BeforeTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertIs
+import kotlin.test.assertTrue
+
+/**
+ * Pruebas de integración: los tres ViewModels comparten los mismos repositorios y servicios, armados igual
+ * que en el contenedor de la app, para comprobar que un cambio hecho desde uno se refleja en los otros.
+ */
+@OptIn(ExperimentalCoroutinesApi::class)
+class IntegracionViewModelsTest {
+
+    @get:Rule
+    val instantTaskExecutorRule: InstantTaskExecutorRule = InstantTaskExecutorRule()
+
+    private val dispatcher: TestDispatcher = StandardTestDispatcher()
+
+    private val duracionEtapa: Long = 1000L
+
+    private val pepperoni: PizzaClasica = PizzaClasica(
+        nombre = "Pepperoni",
+        precio = 11990.0,
+        ingredientes = mapOf("Masa" to 1, "Pepperoni" to 80)
+    )
+
+    private val napolitana: PizzaClasica = PizzaClasica(
+        nombre = "Napolitana",
+        precio = 10990.0,
+        ingredientes = mapOf("Masa" to 1, "Tomate" to 150)
+    )
+
+    private val solicitudValida: SolicitudPedido = SolicitudPedido(
+        nombre = "Ana Pérez",
+        telefono = "+56931717552",
+        correo = "ana@example.com",
+        direccion = "Av. Siempre Viva 123",
+        cantidades = mapOf(pepperoni to 1),
+        notas = ""
+    )
+
+    /** Quita los observadores registrados con [observar]; se ejecutan al terminar cada prueba. */
+    private val quitarObservadores: MutableList<() -> Unit> = mutableListOf()
+
+    /** Repositorios y servicios compartidos, armados igual que en el contenedor de la app. */
+    private class Grafo(
+        val productoRepository: ProductoRepository,
+        val inventarioRepository: InventarioRepository,
+        val repartidorRepository: RepartidorRepository,
+        val clienteRepository: ClienteRepository,
+        val pedidoRepository: PedidoRepository,
+        val inventarioService: InventarioService,
+        val registroPedidoService: RegistroPedidoService
+    )
+
+    /** Los tres ViewModels de la app, creados sobre el mismo [Grafo]. */
+    private class App(
+        val main: MainViewModel,
+        val registro: RegistroViewModel,
+        val consulta: ConsultaViewModel
+    )
+
+    @BeforeTest
+    fun configurarDispatcherPrincipal() {
+        Dispatchers.setMain(dispatcher)
+    }
+
+    @AfterTest
+    fun restaurarDispatcherPrincipal() {
+        quitarObservadores.forEach { quitar: () -> Unit -> quitar() }
+        Dispatchers.resetMain()
+    }
+
+    private fun crearGrafo(
+        existencias: MutableMap<String, Int> = mutableMapOf("Masa" to 20, "Pepperoni" to 800, "Tomate" to 1500)
+    ): Grafo {
+        val inventarioRepository: InventarioRepository = InventarioRepositoryFalso(existencias)
+        val repartidorRepository: RepartidorRepository = RepartidorRepositoryFalso(
+            listOf(
+                Repartidor(id = 1, nombre = "Matías Rojas", telefono = "+56911111111", disponible = true, distanciaKm = 3.5)
+            )
+        )
+        val clienteRepository: ClienteRepository = ClienteRepositoryEnMemoria()
+        val pedidoRepository: PedidoRepository =
+            PedidoRepositoryEnMemoria(capacidad = PedidoService.CAPACIDAD_PEDIDOS_DIA)
+        val inventarioService: InventarioService = InventarioService(inventarioRepository)
+        val pedidoService: PedidoService = PedidoService(
+            inventarioService = inventarioService,
+            asignacionRepartidorService = AsignacionRepartidorService(repartidorRepository),
+            pedidoRepository = pedidoRepository
+        )
+        return Grafo(
+            productoRepository = ProductoRepositoryFalso(listOf(pepperoni, napolitana), vacioHastaCargar = true),
+            inventarioRepository = inventarioRepository,
+            repartidorRepository = repartidorRepository,
+            clienteRepository = clienteRepository,
+            pedidoRepository = pedidoRepository,
+            inventarioService = inventarioService,
+            registroPedidoService = RegistroPedidoService(
+                clienteService = ClienteService(clienteRepository),
+                pedidoService = pedidoService
+            )
+        )
+    }
+
+    private fun crearMain(grafo: Grafo): MainViewModel = MainViewModel(
+        productoRepository = grafo.productoRepository,
+        inventarioRepository = grafo.inventarioRepository,
+        repartidorRepository = grafo.repartidorRepository,
+        clienteRepository = grafo.clienteRepository,
+        pedidoRepository = grafo.pedidoRepository,
+        registroPedidoService = grafo.registroPedidoService,
+        dispatcherCarga = dispatcher,
+        duracionMinimaEtapaMillis = duracionEtapa
+    )
+
+    private fun crearRegistro(grafo: Grafo): RegistroViewModel = RegistroViewModel(
+        productoRepository = grafo.productoRepository,
+        inventarioRepository = grafo.inventarioRepository,
+        inventarioService = grafo.inventarioService,
+        registroPedidoService = grafo.registroPedidoService
+    )
+
+    private fun crearConsulta(grafo: Grafo): ConsultaViewModel = ConsultaViewModel(
+        productoRepository = grafo.productoRepository,
+        inventarioRepository = grafo.inventarioRepository,
+        clienteRepository = grafo.clienteRepository,
+        pedidoRepository = grafo.pedidoRepository,
+        inventarioService = grafo.inventarioService
+    )
+
+    /** Crea los tres ViewModels sobre un grafo nuevo y observa todos sus datos; la carga queda en curso. */
+    private fun crearApp(grafo: Grafo = crearGrafo()): App {
+        val app: App = App(main = crearMain(grafo), registro = crearRegistro(grafo), consulta = crearConsulta(grafo))
+        observar(app.main.resumen)
+        observar(app.registro.productos)
+        observar(app.registro.disponibilidad)
+        observar(app.consulta.productos)
+        observar(app.consulta.disponibilidad)
+        observar(app.consulta.pedidos)
+        observar(app.consulta.clientes)
+        return app
+    }
+
+    /** Los `LiveData` que vienen de flujos solo emiten con un observador activo. */
+    private fun <T> observar(liveData: LiveData<T>) {
+        val observador: Observer<T> = Observer { _: T -> }
+        liveData.observeForever(observador)
+        quitarObservadores.add { liveData.removeObserver(observador) }
+    }
+
+    private fun nombresDeClientes(app: App): List<String>? =
+        app.consulta.clientes.value?.map { cliente: Cliente -> cliente.nombre }
+
+    @Test
+    fun cargaDeMainDejaLaCartaYLaDisponibilidadEnConsultaYRegistro() = runTest(dispatcher) {
+        val grafo: Grafo = crearGrafo()
+        val registro: RegistroViewModel = crearRegistro(grafo)
+        val consulta: ConsultaViewModel = crearConsulta(grafo)
+        observar(registro.productos)
+        observar(registro.disponibilidad)
+        observar(consulta.productos)
+        observar(consulta.disponibilidad)
+        runCurrent()
+
+        assertEquals(emptyList<Producto>(), consulta.productos.value)
+        assertEquals(emptyList<Producto>(), registro.productos.value)
+        assertEquals(emptyMap<Producto, Boolean>(), consulta.disponibilidad.value)
+        assertEquals(emptyMap<Producto, Boolean>(), registro.disponibilidad.value)
+
+        val main: MainViewModel = crearMain(grafo)
+        advanceUntilIdle()
+
+        val carta: List<Producto> = listOf(pepperoni, napolitana)
+        val disponibilidadEsperada: Map<Producto, Boolean> = mapOf(pepperoni to true, napolitana to true)
+        assertEquals(EtapaCarga.LISTA, main.etapaCarga.value)
+        assertEquals(carta, consulta.productos.value)
+        assertEquals(carta, registro.productos.value)
+        assertEquals(disponibilidadEsperada, consulta.disponibilidad.value)
+        assertEquals(disponibilidadEsperada, registro.disponibilidad.value)
+    }
+
+    @Test
+    fun pedidoRegistradoSeReflejaEnMainYEnConsulta() = runTest(dispatcher) {
+        val app: App = crearApp()
+        advanceUntilIdle()
+
+        app.registro.registrarPedido(solicitudValida.copy(cantidades = mapOf(pepperoni to 10)))
+        runCurrent()
+
+        val registrado: ResultadoSolicitud.Registrado =
+            assertIs<ResultadoSolicitud.Registrado>(app.registro.ultimoResultado.value)
+        assertEquals(
+            ResumenDia(totalClientes = 1, totalPedidos = 1, nombreUltimoCliente = "Ana Pérez"),
+            app.main.resumen.value
+        )
+        assertEquals(listOf(registrado.pedido), app.consulta.pedidos.value)
+        assertEquals(listOf("Ana Pérez"), nombresDeClientes(app))
+        assertEquals(
+            mapOf<Producto, Boolean>(pepperoni to false, napolitana to true),
+            app.consulta.disponibilidad.value
+        )
+    }
+
+    @Test
+    fun segundoPedidoDelMismoClienteLoDejaComoFrecuente() = runTest(dispatcher) {
+        val app: App = crearApp()
+        advanceUntilIdle()
+
+        app.registro.registrarPedido(solicitudValida)
+        val primero: ResultadoSolicitud.Registrado =
+            assertIs<ResultadoSolicitud.Registrado>(app.registro.ultimoResultado.value)
+        app.registro.registrarPedido(solicitudValida)
+        val segundo: ResultadoSolicitud.Registrado =
+            assertIs<ResultadoSolicitud.Registrado>(app.registro.ultimoResultado.value)
+        runCurrent()
+
+        assertFalse(primero.clienteRecurrente)
+        assertTrue(segundo.clienteRecurrente)
+        assertEquals(
+            ResumenDia(totalClientes = 1, totalPedidos = 2, nombreUltimoCliente = "Ana Pérez"),
+            app.main.resumen.value
+        )
+        assertEquals(listOf(primero.pedido, segundo.pedido), app.consulta.pedidos.value)
+        assertEquals(listOf("Ana Pérez"), nombresDeClientes(app))
+    }
+
+    @Test
+    fun clienteNuevoSinStockApareceEnClientesYEnElResumenSinPedido() = runTest(dispatcher) {
+        val app: App = crearApp()
+        advanceUntilIdle()
+
+        app.registro.registrarPedido(
+            solicitudValida.copy(
+                nombre = "Bruno Soto",
+                correo = "bruno@example.com",
+                cantidades = mapOf(pepperoni to 11)
+            )
+        )
+        runCurrent()
+
+        val sinStock: ResultadoSolicitud.SinStock =
+            assertIs<ResultadoSolicitud.SinStock>(app.registro.ultimoResultado.value)
+        assertTrue(sinStock.clienteAgregado)
+        assertEquals(
+            ResumenDia(totalClientes = 1, totalPedidos = 0, nombreUltimoCliente = "Bruno Soto"),
+            app.main.resumen.value
+        )
+        assertEquals(listOf("Bruno Soto"), nombresDeClientes(app))
+        assertEquals(emptyList<Pedido>(), app.consulta.pedidos.value)
+    }
+
+    @Test
+    fun datosInvalidosNoCambianNadaEnMainNiEnConsulta() = runTest(dispatcher) {
+        val app: App = crearApp()
+        advanceUntilIdle()
+        val resumenAntes: ResumenDia? = app.main.resumen.value
+        val pedidosAntes: List<Pedido>? = app.consulta.pedidos.value
+        val clientesAntes: List<Cliente>? = app.consulta.clientes.value
+        val disponibilidadAntes: Map<Producto, Boolean>? = app.consulta.disponibilidad.value
+
+        app.registro.registrarPedido(solicitudValida.copy(nombre = "A", cantidades = emptyMap()))
+        runCurrent()
+
+        assertIs<ResultadoSolicitud.DatosInvalidos>(app.registro.ultimoResultado.value)
+        assertEquals(resumenAntes, app.main.resumen.value)
+        assertEquals(pedidosAntes, app.consulta.pedidos.value)
+        assertEquals(clientesAntes, app.consulta.clientes.value)
+        assertEquals(disponibilidadAntes, app.consulta.disponibilidad.value)
+    }
+
+    @Test
+    fun alLlegarALaCapacidadDelDiaElSiguienteRegistroEsSinCapacidad() = runTest(dispatcher) {
+        val app: App = crearApp(
+            crearGrafo(existencias = mutableMapOf("Masa" to 1000, "Pepperoni" to 10000, "Tomate" to 1500))
+        )
+        advanceUntilIdle()
+
+        repeat(PedidoService.CAPACIDAD_PEDIDOS_DIA) {
+            app.registro.registrarPedido(solicitudValida)
+            assertIs<ResultadoSolicitud.Registrado>(app.registro.ultimoResultado.value)
+        }
+        runCurrent()
+        val resumenEnCapacidad: ResumenDia = ResumenDia(
+            totalClientes = 1,
+            totalPedidos = PedidoService.CAPACIDAD_PEDIDOS_DIA,
+            nombreUltimoCliente = "Ana Pérez"
+        )
+        assertEquals(resumenEnCapacidad, app.main.resumen.value)
+
+        app.registro.registrarPedido(solicitudValida)
+        runCurrent()
+
+        assertEquals(ResultadoSolicitud.SinCapacidad(clienteAgregado = false), app.registro.ultimoResultado.value)
+        assertEquals(resumenEnCapacidad, app.main.resumen.value)
+        assertEquals(PedidoService.CAPACIDAD_PEDIDOS_DIA, app.consulta.pedidos.value?.size)
+    }
+}

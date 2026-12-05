@@ -9,17 +9,28 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
-/** [ProductoRepository] falso para pruebas, con los [productosIniciales] que recibe y sin errores de carga. */
+/**
+ * [ProductoRepository] falso para pruebas, con los [productosIniciales] que recibe y sin errores de carga.
+ *
+ * @param vacioHastaCargar Si es true, [productos] parte vacío y recibe [productosIniciales] al llamar a [cargar],
+ * como `ProductoRepositoryCsv`. Por defecto es false y los productos están listos desde el constructor.
+ */
 class ProductoRepositoryFalso(
-    productosIniciales: List<Producto>
+    private val productosIniciales: List<Producto>,
+    private val vacioHastaCargar: Boolean = false
 ) : ProductoRepository {
 
-    private val _productos: MutableStateFlow<List<Producto>> = MutableStateFlow(productosIniciales)
+    private val _productos: MutableStateFlow<List<Producto>> =
+        MutableStateFlow(if (vacioHastaCargar) emptyList() else productosIniciales)
 
     override val productos: StateFlow<List<Producto>> = _productos.asStateFlow()
 
-    /** No hace nada: los productos ya vienen listos desde el constructor. */
-    override fun cargar() {}
+    /** Publica [productosIniciales] si [vacioHastaCargar] es true; si no, no hace nada porque ya están listos. */
+    override fun cargar() {
+        if (vacioHastaCargar) {
+            _productos.value = productosIniciales
+        }
+    }
 
     override fun erroresDeCarga(): List<String> = emptyList()
 }
