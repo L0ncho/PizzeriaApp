@@ -1,20 +1,30 @@
 package cl.duoc.pmy2201.pizzeria.ui.view
 
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.livedata.observeAsState
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import cl.duoc.pmy2201.pizzeria.model.Cliente
 import cl.duoc.pmy2201.pizzeria.model.Pedido
 import cl.duoc.pmy2201.pizzeria.model.Producto
 import cl.duoc.pmy2201.pizzeria.model.ResumenDia
+import cl.duoc.pmy2201.pizzeria.service.ResultadoCambioEstado
 import cl.duoc.pmy2201.pizzeria.service.ResultadoSolicitud
+import cl.duoc.pmy2201.pizzeria.ui.R
 import cl.duoc.pmy2201.pizzeria.ui.viewmodel.ConsultaViewModel
 import cl.duoc.pmy2201.pizzeria.ui.viewmodel.EtapaCarga
 import cl.duoc.pmy2201.pizzeria.ui.viewmodel.MainViewModel
 import cl.duoc.pmy2201.pizzeria.ui.viewmodel.Pantalla
+import cl.duoc.pmy2201.pizzeria.ui.viewmodel.PedidosViewModel
 import cl.duoc.pmy2201.pizzeria.ui.viewmodel.RegistroViewModel
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.launch
 
 /*
  * Rutas de la interfaz: una por sección. Cada ruta conecta el ViewModel de su sección con su pantalla
@@ -94,26 +104,58 @@ fun RutaNuevoPedido(
 }
 
 /**
- * Sección Pedidos: observa los pedidos de [consultaViewModel] y muestra [PantallaPedidos].
+ * Sección Pedidos: observa [pedidosViewModel], muestra [PantallaPedidos] y le pasa avanzar y cancelar.
+ *
+ * Si el último cambio de estado no se aplicó (no es [ResultadoCambioEstado.Actualizado]), muestra su mensaje
+ * en un Snackbar y llama a [PedidosViewModel.mensajeMostrado] para no repetirlo. El Snackbar se lanza en un
+ * scope recordado y no en el `LaunchedEffect`, porque al limpiar el resultado el efecto se reinicia y
+ * cancelaría el Snackbar que se está mostrando.
  *
  * @param onNavegar Se llama con la sección elegida en el menú.
  * @param onAtras Se llama con la flecha o el botón Atrás del sistema.
  */
 @Composable
 fun RutaPedidos(
-    consultaViewModel: ConsultaViewModel,
+    pedidosViewModel: PedidosViewModel,
     onNavegar: (Pantalla) -> Unit,
     onAtras: () -> Unit
 ) {
-    val pedidos: List<Pedido> by consultaViewModel.pedidos.observeAsState(emptyList())
+    val pedidos: List<Pedido> by pedidosViewModel.pedidos.observeAsState(emptyList())
+    val hayRepartidorDisponible: Boolean by pedidosViewModel.hayRepartidorDisponible.observeAsState(false)
+    val ultimoResultado: ResultadoCambioEstado? by pedidosViewModel.ultimoResultado.observeAsState()
+    val snackbarHostState: SnackbarHostState = remember { SnackbarHostState() }
+    val scope: CoroutineScope = rememberCoroutineScope()
+
+    val resultado: ResultadoCambioEstado? = ultimoResultado
+    val idMensaje: Int? = when (resultado) {
+        ResultadoCambioEstado.SinRepartidor -> R.string.mensaje_sin_repartidor
+        ResultadoCambioEstado.NoPermitido -> R.string.mensaje_no_permitido
+        ResultadoCambioEstado.NoEncontrado -> R.string.mensaje_pedido_no_encontrado
+        is ResultadoCambioEstado.Actualizado, null -> null
+    }
+    val mensaje: String? = idMensaje?.let { id: Int -> stringResource(id) }
+
+    LaunchedEffect(resultado) {
+        if (mensaje != null) {
+            pedidosViewModel.mensajeMostrado()
+            scope.launch { snackbarHostState.showSnackbar(mensaje) }
+        }
+    }
 
     MarcoPantalla(
         pantalla = Pantalla.PEDIDOS,
         etapaCarga = EtapaCarga.LISTA,
         onNavegar = onNavegar,
-        onAtras = onAtras
+        onAtras = onAtras,
+        snackbarHostState = snackbarHostState
     ) {
-        PantallaPedidos(pedidos = pedidos, modifier = Modifier.fillMaxSize())
+        PantallaPedidos(
+            pedidos = pedidos,
+            hayRepartidorDisponible = hayRepartidorDisponible,
+            onAvanzar = pedidosViewModel::avanzar,
+            onCancelar = pedidosViewModel::cancelar,
+            modifier = Modifier.fillMaxSize()
+        )
     }
 }
 

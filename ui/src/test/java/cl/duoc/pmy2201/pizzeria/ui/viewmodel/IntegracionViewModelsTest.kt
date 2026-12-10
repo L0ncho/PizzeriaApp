@@ -11,6 +11,7 @@ import cl.duoc.pmy2201.pizzeria.data.PedidoRepositoryEnMemoria
 import cl.duoc.pmy2201.pizzeria.data.ProductoRepository
 import cl.duoc.pmy2201.pizzeria.data.RepartidorRepository
 import cl.duoc.pmy2201.pizzeria.model.Cliente
+import cl.duoc.pmy2201.pizzeria.model.EstadoPedido
 import cl.duoc.pmy2201.pizzeria.model.Pedido
 import cl.duoc.pmy2201.pizzeria.model.PizzaClasica
 import cl.duoc.pmy2201.pizzeria.model.Producto
@@ -21,6 +22,7 @@ import cl.duoc.pmy2201.pizzeria.service.ClienteService
 import cl.duoc.pmy2201.pizzeria.service.InventarioService
 import cl.duoc.pmy2201.pizzeria.service.PedidoService
 import cl.duoc.pmy2201.pizzeria.service.RegistroPedidoService
+import cl.duoc.pmy2201.pizzeria.service.ResultadoCambioEstado
 import cl.duoc.pmy2201.pizzeria.service.ResultadoSolicitud
 import cl.duoc.pmy2201.pizzeria.service.SolicitudPedido
 import cl.duoc.pmy2201.pizzeria.ui.InventarioRepositoryFalso
@@ -90,14 +92,16 @@ class IntegracionViewModelsTest {
         val clienteRepository: ClienteRepository,
         val pedidoRepository: PedidoRepository,
         val inventarioService: InventarioService,
+        val pedidoService: PedidoService,
         val registroPedidoService: RegistroPedidoService
     )
 
-    /** Los tres ViewModels de la app, creados sobre el mismo [Grafo]. */
+    /** Los ViewModels de la app, creados sobre el mismo [Grafo]. */
     private class App(
         val main: MainViewModel,
         val registro: RegistroViewModel,
-        val consulta: ConsultaViewModel
+        val consulta: ConsultaViewModel,
+        val pedidos: PedidosViewModel
     )
 
     @BeforeTest
@@ -136,6 +140,7 @@ class IntegracionViewModelsTest {
             clienteRepository = clienteRepository,
             pedidoRepository = pedidoRepository,
             inventarioService = inventarioService,
+            pedidoService = pedidoService,
             registroPedidoService = RegistroPedidoService(
                 clienteService = ClienteService(clienteRepository),
                 pedidoService = pedidoService
@@ -169,9 +174,20 @@ class IntegracionViewModelsTest {
         inventarioService = grafo.inventarioService
     )
 
-    /** Crea los tres ViewModels sobre un grafo nuevo y observa todos sus datos; la carga queda en curso. */
+    private fun crearPedidos(grafo: Grafo): PedidosViewModel = PedidosViewModel(
+        pedidoRepository = grafo.pedidoRepository,
+        repartidorRepository = grafo.repartidorRepository,
+        pedidoService = grafo.pedidoService
+    )
+
+    /** Crea los ViewModels sobre un grafo nuevo y observa todos sus datos; la carga queda en curso. */
     private fun crearApp(grafo: Grafo = crearGrafo()): App {
-        val app: App = App(main = crearMain(grafo), registro = crearRegistro(grafo), consulta = crearConsulta(grafo))
+        val app: App = App(
+            main = crearMain(grafo),
+            registro = crearRegistro(grafo),
+            consulta = crearConsulta(grafo),
+            pedidos = crearPedidos(grafo)
+        )
         observar(app.main.resumen)
         observar(app.registro.productos)
         observar(app.registro.disponibilidad)
@@ -179,6 +195,8 @@ class IntegracionViewModelsTest {
         observar(app.consulta.disponibilidad)
         observar(app.consulta.pedidos)
         observar(app.consulta.clientes)
+        observar(app.pedidos.pedidos)
+        observar(app.pedidos.hayRepartidorDisponible)
         return app
     }
 
@@ -240,6 +258,31 @@ class IntegracionViewModelsTest {
             mapOf<Producto, Boolean>(pepperoni to false, napolitana to true),
             app.consulta.disponibilidad.value
         )
+    }
+
+    @Test
+    fun pedidoRegistradoApareceEnPedidosYAlCancelarloVuelveLaDisponibilidad() = runTest(dispatcher) {
+        val app: App = crearApp()
+        advanceUntilIdle()
+        val disponibilidadAntes: Map<Producto, Boolean>? = app.registro.disponibilidad.value
+
+        app.registro.registrarPedido(solicitudValida.copy(cantidades = mapOf(pepperoni to 10)))
+        runCurrent()
+
+        val registrado: ResultadoSolicitud.Registrado =
+            assertIs<ResultadoSolicitud.Registrado>(app.registro.ultimoResultado.value)
+        assertEquals(listOf(registrado.pedido), app.pedidos.pedidos.value)
+        assertEquals(
+            mapOf<Producto, Boolean>(pepperoni to false, napolitana to true),
+            app.registro.disponibilidad.value
+        )
+
+        app.pedidos.cancelar(registrado.pedido.idPedido)
+        runCurrent()
+
+        assertIs<ResultadoCambioEstado.Actualizado>(app.pedidos.ultimoResultado.value)
+        assertEquals(EstadoPedido.CANCELADO_EN_RECEPCION, app.pedidos.pedidos.value?.single()?.estado)
+        assertEquals(disponibilidadAntes, app.registro.disponibilidad.value)
     }
 
     @Test

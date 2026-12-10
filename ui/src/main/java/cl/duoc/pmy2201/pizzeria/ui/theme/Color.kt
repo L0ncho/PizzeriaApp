@@ -15,3 +15,6 @@ val CortezaClaro: Color = Color(0xFFFBE5CC)
 val Tinta: Color = Color(0xFF1E1B16)
 val Borde: Color = Color(0xFFCFC6B3)
 val TextoSecundario: Color = Color(0xFF4D4639)
+
+/** Rojo del logo de La Nonna; se usa como color de error del tema. */
+val RojoNonna: Color = Color(0xFFC62828)

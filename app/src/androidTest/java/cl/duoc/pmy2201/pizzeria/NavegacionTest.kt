@@ -11,6 +11,7 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.test.core.app.ActivityScenario
 import androidx.test.espresso.intent.Intents
 import androidx.test.espresso.intent.Intents.intended
@@ -79,7 +80,8 @@ class NavegacionTest {
         abrirCapturandoIntents(MainActivity::class.java)
         esperarCargaDeInicio()
 
-        reglaCompose.onNodeWithText(contexto.getString(seccion)).performClick()
+        // En pantallas chicas los accesos directos pueden quedar bajo el logo y los textos, fuera de la vista.
+        reglaCompose.onNodeWithText(contexto.getString(seccion)).performScrollTo().performClick()
 
         verificarIntentA(destino)
     }

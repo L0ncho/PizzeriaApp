@@ -7,24 +7,24 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import cl.duoc.pmy2201.pizzeria.ui.theme.PizzeriaAppTheme
 import cl.duoc.pmy2201.pizzeria.ui.view.RutaPedidos
-import cl.duoc.pmy2201.pizzeria.ui.viewmodel.ConsultaViewModel
 import cl.duoc.pmy2201.pizzeria.ui.viewmodel.Pantalla
+import cl.duoc.pmy2201.pizzeria.ui.viewmodel.PedidosViewModel
 
 /**
- * Activity de Pedidos. Crea [ConsultaViewModel] con [fabricaConsultaViewModel] y muestra [RutaPedidos].
+ * Activity de Pedidos. Crea [PedidosViewModel] con [fabricaPedidosViewModel] y muestra [RutaPedidos].
  * Atrás vuelve a Inicio con [abrirPantalla].
  */
 class PedidosActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val contenedor: ContenedorDependencias = (application as PizzeriaApplication).contenedor
-        val consultaViewModel: ConsultaViewModel by viewModels { fabricaConsultaViewModel(contenedor) }
+        val pedidosViewModel: PedidosViewModel by viewModels { fabricaPedidosViewModel(contenedor) }
 
         enableEdgeToEdge()
         setContent {
             PizzeriaAppTheme {
                 RutaPedidos(
-                    consultaViewModel = consultaViewModel,
+                    pedidosViewModel = pedidosViewModel,
                     onNavegar = this::abrirPantalla,
                     onAtras = { abrirPantalla(Pantalla.INICIO) }
                 )

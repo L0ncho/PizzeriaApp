@@ -100,15 +100,16 @@ class FlujoEntreActivitiesTest {
 
         ActivityScenario.launch(MainActivity::class.java).use {
             esperarNodo(hasText(contexto.getString(R.string.titulo_resumen)))
-            reglaCompose.onNodeWithText(nombre).assertIsDisplayed()
+            // En pantallas chicas el resumen puede quedar bajo el logo y los textos de Inicio, fuera de la vista.
+            reglaCompose.onNodeWithText(nombre).performScrollTo().assertIsDisplayed()
             reglaCompose.onNode(
                 hasText((resumenAnterior.totalClientes + 1).toString()) and
                     hasAnySibling(hasText(contexto.getString(R.string.etiqueta_clientes)))
-            ).assertIsDisplayed()
+            ).performScrollTo().assertIsDisplayed()
             reglaCompose.onNode(
                 hasText((resumenAnterior.totalPedidos + 1).toString()) and
                     hasAnySibling(hasText(contexto.getString(R.string.etiqueta_pedidos)))
-            ).assertIsDisplayed()
+            ).performScrollTo().assertIsDisplayed()
         }
     }
 

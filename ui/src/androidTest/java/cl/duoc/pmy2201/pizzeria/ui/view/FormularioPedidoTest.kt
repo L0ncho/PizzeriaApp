@@ -46,7 +46,8 @@ class FormularioPedidoTest {
             }
         }
 
-        reglaCompose.onNodeWithText(contexto.getString(R.string.boton_continuar)).performClick()
+        // En horizontal el botón queda bajo los campos, fuera de la vista: performClick no desplaza la lista.
+        reglaCompose.onNodeWithText(contexto.getString(R.string.boton_continuar)).performScrollTo().performClick()
 
         // En pantallas pequeñas los campos de más abajo pueden quedar fuera de la vista: se desplaza hasta cada uno.
         reglaCompose.onNodeWithText(contexto.getString(R.string.error_nombre)).performScrollTo().assertIsDisplayed()

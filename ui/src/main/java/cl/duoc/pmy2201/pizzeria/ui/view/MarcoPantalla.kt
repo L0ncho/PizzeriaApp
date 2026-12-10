@@ -21,6 +21,8 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
@@ -63,6 +65,7 @@ private const val DURACION_FADE_MILLIS: Int = 400
  * - El contenido reserva el espacio del teclado (`imePadding`, tras descontar con `consumeWindowInsets` lo que
  *   ya cubre el padding del [Scaffold]): con edge-to-edge la ventana no se achica al abrir el teclado, y sin esto
  *   el teclado taparía el campo que se está escribiendo.
+ * - Si se entrega [snackbarHostState], el [Scaffold] muestra sus Snackbars; quien llama decide cuándo mostrarlos.
  *
  * El indicador y el contenido están en su propio [AnimatedVisibility], apilados, con Fade In y Fade Out
  * de [DURACION_FADE_MILLIS]. La transición es secuencial: el Fade In espera [DURACION_FADE_MILLIS] antes de
@@ -80,6 +83,7 @@ fun MarcoPantalla(
     onNavegar: (Pantalla) -> Unit,
     onAtras: () -> Unit,
     modifier: Modifier = Modifier,
+    snackbarHostState: SnackbarHostState? = null,
     contenido: @Composable () -> Unit
 ) {
     var menuAbierto: Boolean by remember { mutableStateOf(false) }
@@ -138,6 +142,11 @@ fun MarcoPantalla(
                     actionIconContentColor = MaterialTheme.colorScheme.onPrimary
                 )
             )
+        },
+        snackbarHost = {
+            if (snackbarHostState != null) {
+                SnackbarHost(hostState = snackbarHostState)
+            }
         }
     ) { innerPadding: PaddingValues ->
         Box(

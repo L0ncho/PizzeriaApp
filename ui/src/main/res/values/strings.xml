@@ -1,5 +1,8 @@
 <resources>
     <string name="mensaje_bienvenida">Bienvenidos a la mejor pizzería de la ciudad</string>
+    <string name="texto_lema">Somos una pizzería familiar que mantiene viva una de las recetas más antiguas de Italia, con siglos de tradición, dedicación y amor en cada pizza, preparada con ingredientes 100% naturales.</string>
+    <string name="texto_descripcion_app">Desde aquí gestionas los pedidos, clientes, repartidores y la carta del día.</string>
+    <string name="descripcion_logo">Logo de Pizzería La Nonna</string>
     <string name="leyenda_promocionable">★: Participa en promociones</string>
 
     <string name="seccion_inicio">Inicio</string>
@@ -53,9 +56,34 @@
 
     <string name="titulo_pedidos">Pedidos registrados</string>
     <string name="pedidos_vacio">Aún no hay pedidos</string>
-    <string name="pedido_linea">#%1$d · %2$s · %3$s</string>
+    <string name="pedido_numero_total">Pedido #%1$d · %2$s</string>
     <string name="pedido_pizzas">%1$s</string>
     <string name="pedido_entrega">Entrega: %1$s</string>
+    <string name="pedido_repartidor">Repartidor: R%1$d · %2$s</string>
+
+    <string name="estado_recepcionado">Recepcionado</string>
+    <string name="estado_en_preparacion">En preparación</string>
+    <string name="estado_en_camino">En camino</string>
+    <string name="estado_entregado">Entregado</string>
+    <string name="estado_cancelado_en_recepcion">Cancelado en recepción</string>
+    <string name="estado_cancelado_en_preparacion">Cancelado en preparación</string>
+
+    <string name="boton_pasar_preparacion">Pasar a preparación</string>
+    <string name="boton_enviar_reparto">Enviar a reparto</string>
+    <string name="boton_esperando_repartidor">Esperando repartidor</string>
+    <string name="boton_en_reparto">En reparto…</string>
+    <string name="boton_cancelar_pedido">Cancelar pedido</string>
+    <string name="boton_ya_salio">Ya salió a reparto</string>
+
+    <string name="dialogo_cancelar_titulo">¿Cancelar el pedido #%1$d?</string>
+    <string name="dialogo_cancelar_devuelve">Los ingredientes vuelven al inventario.</string>
+    <string name="dialogo_cancelar_no_devuelve">Los ingredientes ya se usaron y no vuelven al inventario.</string>
+    <string name="dialogo_si_cancelar">Sí, cancelar</string>
+    <string name="dialogo_no">No</string>
+
+    <string name="mensaje_sin_repartidor">No hay repartidores disponibles</string>
+    <string name="mensaje_no_permitido">El pedido ya no admite ese cambio</string>
+    <string name="mensaje_pedido_no_encontrado">Pedido no encontrado</string>
 
     <string name="clientes_vacio">Aún no hay clientes</string>
 

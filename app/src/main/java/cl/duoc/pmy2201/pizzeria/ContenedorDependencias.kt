@@ -62,7 +62,8 @@ class ContenedorDependencias(assetManager: AssetManager) {
     private val asignacionRepartidorService: AsignacionRepartidorService =
         AsignacionRepartidorService(repartidorRepository)
 
-    private val pedidoService: PedidoService = PedidoService(
+    /** Registro de pedidos y cambios de estado: avanzar y cancelar. */
+    val pedidoService: PedidoService = PedidoService(
         inventarioService = inventarioService,
         asignacionRepartidorService = asignacionRepartidorService,
         pedidoRepository = pedidoRepository

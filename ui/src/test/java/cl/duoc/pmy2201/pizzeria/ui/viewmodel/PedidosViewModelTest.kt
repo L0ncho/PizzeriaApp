@@ -1,0 +1,211 @@
+package cl.duoc.pmy2201.pizzeria.ui.viewmodel
+
+import androidx.arch.core.executor.testing.InstantTaskExecutorRule
+import androidx.lifecycle.LiveData
+import androidx.lifecycle.Observer
+import cl.duoc.pmy2201.pizzeria.data.PedidoRepositoryEnMemoria
+import cl.duoc.pmy2201.pizzeria.model.Cliente
+import cl.duoc.pmy2201.pizzeria.model.EstadoPedido
+import cl.duoc.pmy2201.pizzeria.model.ItemPedido
+import cl.duoc.pmy2201.pizzeria.model.Pedido
+import cl.duoc.pmy2201.pizzeria.model.PizzaClasica
+import cl.duoc.pmy2201.pizzeria.model.Repartidor
+import cl.duoc.pmy2201.pizzeria.service.AsignacionRepartidorService
+import cl.duoc.pmy2201.pizzeria.service.InventarioService
+import cl.duoc.pmy2201.pizzeria.service.PedidoService
+import cl.duoc.pmy2201.pizzeria.service.ResultadoCambioEstado
+import cl.duoc.pmy2201.pizzeria.ui.InventarioRepositoryFalso
+import cl.duoc.pmy2201.pizzeria.ui.RepartidorRepositoryFalso
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestDispatcher
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
+import org.junit.Rule
+import kotlin.test.AfterTest
+import kotlin.test.BeforeTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertIs
+import kotlin.test.assertNull
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class PedidosViewModelTest {
+
+    @get:Rule
+    val instantTaskExecutorRule: InstantTaskExecutorRule = InstantTaskExecutorRule()
+
+    private val dispatcher: TestDispatcher = StandardTestDispatcher()
+
+    private val pepperoni: PizzaClasica = PizzaClasica(
+        nombre = "Pepperoni",
+        precio = 11990.0,
+        ingredientes = mapOf("Masa" to 1, "Pepperoni" to 80)
+    )
+
+    private val ana: Cliente = Cliente(
+        nombre = "Ana Pérez",
+        telefono = "+56931717552",
+        correo = "ana@example.com",
+        direccion = "Av. Siempre Viva 123"
+    )
+
+    private val inventarioRepository: InventarioRepositoryFalso = InventarioRepositoryFalso(
+        mutableMapOf("Masa" to 20, "Pepperoni" to 800)
+    )
+
+    private val pedidoRepository: PedidoRepositoryEnMemoria =
+        PedidoRepositoryEnMemoria(capacidad = PedidoService.CAPACIDAD_PEDIDOS_DIA)
+
+    /** Quita los observadores registrados con [observar]; se ejecutan al terminar cada prueba. */
+    private val quitarObservadores: MutableList<() -> Unit> = mutableListOf()
+
+    @BeforeTest
+    fun configurarDispatcherPrincipal() {
+        Dispatchers.setMain(dispatcher)
+    }
+
+    @AfterTest
+    fun restaurarDispatcherPrincipal() {
+        quitarObservadores.forEach { quitar: () -> Unit -> quitar() }
+        Dispatchers.resetMain()
+    }
+
+    private fun crearRepartidores(disponible: Boolean): RepartidorRepositoryFalso = RepartidorRepositoryFalso(
+        listOf(
+            Repartidor(id = 1, nombre = "Matías Rojas", telefono = "+56911111111", disponible = disponible, distanciaKm = 3.5)
+        )
+    )
+
+    private fun crearPedidoService(repartidorRepository: RepartidorRepositoryFalso): PedidoService = PedidoService(
+        inventarioService = InventarioService(inventarioRepository),
+        asignacionRepartidorService = AsignacionRepartidorService(repartidorRepository),
+        pedidoRepository = pedidoRepository
+    )
+
+    private fun crearViewModel(
+        repartidorRepository: RepartidorRepositoryFalso = crearRepartidores(disponible = true),
+        pedidoService: PedidoService = crearPedidoService(repartidorRepository)
+    ): PedidosViewModel = PedidosViewModel(
+        pedidoRepository = pedidoRepository,
+        repartidorRepository = repartidorRepository,
+        pedidoService = pedidoService
+    )
+
+    /** Los `LiveData` del ViewModel vienen de flujos y solo emiten con un observador activo. */
+    private fun <T> observar(liveData: LiveData<T>) {
+        val observador: Observer<T> = Observer { _: T -> }
+        liveData.observeForever(observador)
+        quitarObservadores.add { liveData.removeObserver(observador) }
+    }
+
+    /** Registra un pedido de un Pepperoni con [pedidoService], así descuenta el inventario como en la app. */
+    private fun registrarPedido(pedidoService: PedidoService): Pedido {
+        val items: List<ItemPedido> = listOf(ItemPedido(producto = pepperoni, cantidad = 1))
+        pedidoService.registrarPedido(cliente = ana, items = items, notas = null)
+        return pedidoRepository.pedidos.value.last()
+    }
+
+    @Test
+    fun pedidosReflejaLosPedidosDelRepositorio() = runTest(dispatcher) {
+        val viewModel: PedidosViewModel = crearViewModel()
+        observar(viewModel.pedidos)
+        runCurrent()
+        val pedido: Pedido = Pedido(
+            idPedido = 1,
+            cliente = ana,
+            items = listOf(ItemPedido(producto = pepperoni, cantidad = 1)),
+            notas = null
+        )
+
+        pedidoRepository.agregar(pedido)
+        runCurrent()
+
+        assertEquals(listOf(pedido), viewModel.pedidos.value)
+    }
+
+    @Test
+    fun avanzarPublicaElPedidoEnSuNuevoEstado() = runTest(dispatcher) {
+        val repartidores: RepartidorRepositoryFalso = crearRepartidores(disponible = true)
+        val pedidoService: PedidoService = crearPedidoService(repartidores)
+        val viewModel: PedidosViewModel = crearViewModel(repartidores, pedidoService)
+        observar(viewModel.pedidos)
+        val pedido: Pedido = registrarPedido(pedidoService)
+
+        viewModel.avanzar(pedido.idPedido)
+        runCurrent()
+
+        val actualizado: ResultadoCambioEstado.Actualizado =
+            assertIs<ResultadoCambioEstado.Actualizado>(viewModel.ultimoResultado.value)
+        assertEquals(EstadoPedido.EN_PREPARACION, actualizado.pedido.estado)
+        assertEquals(EstadoPedido.EN_PREPARACION, viewModel.pedidos.value?.single()?.estado)
+    }
+
+    @Test
+    fun avanzarAEnCaminoSinRepartidorPublicaSinRepartidor() = runTest(dispatcher) {
+        val repartidores: RepartidorRepositoryFalso = crearRepartidores(disponible = false)
+        val pedidoService: PedidoService = crearPedidoService(repartidores)
+        val viewModel: PedidosViewModel = crearViewModel(repartidores, pedidoService)
+        observar(viewModel.pedidos)
+        val pedido: Pedido = registrarPedido(pedidoService)
+        viewModel.avanzar(pedido.idPedido)
+
+        viewModel.avanzar(pedido.idPedido)
+        runCurrent()
+
+        assertEquals(ResultadoCambioEstado.SinRepartidor, viewModel.ultimoResultado.value)
+        assertEquals(EstadoPedido.EN_PREPARACION, viewModel.pedidos.value?.single()?.estado)
+    }
+
+    @Test
+    fun cancelarEnRecepcionPublicaActualizado() = runTest(dispatcher) {
+        val repartidores: RepartidorRepositoryFalso = crearRepartidores(disponible = true)
+        val pedidoService: PedidoService = crearPedidoService(repartidores)
+        val viewModel: PedidosViewModel = crearViewModel(repartidores, pedidoService)
+        val pedido: Pedido = registrarPedido(pedidoService)
+
+        viewModel.cancelar(pedido.idPedido)
+
+        val actualizado: ResultadoCambioEstado.Actualizado =
+            assertIs<ResultadoCambioEstado.Actualizado>(viewModel.ultimoResultado.value)
+        assertEquals(EstadoPedido.CANCELADO_EN_RECEPCION, actualizado.pedido.estado)
+        assertEquals(mapOf("Masa" to 20, "Pepperoni" to 800), inventarioRepository.inventario.value)
+    }
+
+    @Test
+    fun hayRepartidorDisponibleCambiaAlAsignarYAlLiberar() = runTest(dispatcher) {
+        val repartidores: RepartidorRepositoryFalso = crearRepartidores(disponible = true)
+        val pedidoService: PedidoService = crearPedidoService(repartidores)
+        val viewModel: PedidosViewModel = crearViewModel(repartidores, pedidoService)
+        observar(viewModel.hayRepartidorDisponible)
+        runCurrent()
+        assertEquals(true, viewModel.hayRepartidorDisponible.value)
+        val pedido: Pedido = registrarPedido(pedidoService)
+        viewModel.avanzar(pedido.idPedido)
+
+        viewModel.avanzar(pedido.idPedido)
+        runCurrent()
+        val alAsignar: Boolean? = viewModel.hayRepartidorDisponible.value
+
+        viewModel.avanzar(pedido.idPedido)
+        runCurrent()
+        val alLiberar: Boolean? = viewModel.hayRepartidorDisponible.value
+
+        assertEquals(false, alAsignar)
+        assertEquals(true, alLiberar)
+    }
+
+    @Test
+    fun mensajeMostradoDejaElResultadoEnNull() = runTest(dispatcher) {
+        val viewModel: PedidosViewModel = crearViewModel()
+        viewModel.avanzar(idPedido = 99)
+        assertEquals(ResultadoCambioEstado.NoEncontrado, viewModel.ultimoResultado.value)
+
+        viewModel.mensajeMostrado()
+
+        assertNull(viewModel.ultimoResultado.value)
+    }
+}

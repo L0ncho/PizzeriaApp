@@ -1,19 +1,105 @@
 package cl.duoc.pmy2201.pizzeria.ui.view
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import cl.duoc.pmy2201.pizzeria.model.EstadoPedido
 import cl.duoc.pmy2201.pizzeria.model.Pedido
+import cl.duoc.pmy2201.pizzeria.ui.R
 import cl.duoc.pmy2201.pizzeria.ui.theme.PizzeriaAppTheme
 
-/** Pantalla con los pedidos registrados en el día ([ListaPedidos]), con desplazamiento vertical. */
+/**
+ * Pantalla con los pedidos registrados en el día, con desplazamiento vertical: el título, un aviso si no hay
+ * pedidos y una [TarjetaPedido] por pedido, con los botones que admite su estado.
+ *
+ * Avanzar llama directo a [onAvanzar]. Cancelar abre antes un diálogo de confirmación que indica si los
+ * ingredientes vuelven al inventario (Recepcionado) o no (En preparación); solo "Sí, cancelar" llama a [onCancelar].
+ * El id del pedido por cancelar se guarda con `rememberSaveable`, así el diálogo sigue abierto al girar la pantalla.
+ * Si ese pedido ya no está en [pedidos], el diálogo no se muestra.
+ *
+ * @param hayRepartidorDisponible Si es false, los pedidos En preparación no pueden enviarse a reparto.
+ * @param onAvanzar Se llama con el id del pedido que se quiere avanzar.
+ * @param onCancelar Se llama con el id del pedido cuya cancelación se confirmó.
+ */
 @Composable
-fun PantallaPedidos(pedidos: List<Pedido>, modifier: Modifier = Modifier) {
-    LazyColumn(modifier = modifier, contentPadding = PaddingValues(16.dp)) {
-        item { ListaPedidos(pedidos = pedidos) }
+fun PantallaPedidos(
+    pedidos: List<Pedido>,
+    hayRepartidorDisponible: Boolean,
+    onAvanzar: (Int) -> Unit,
+    onCancelar: (Int) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    var idPorCancelar: Int? by rememberSaveable { mutableStateOf(null) }
+
+    LazyColumn(
+        modifier = modifier,
+        contentPadding = PaddingValues(16.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        item {
+            Text(text = stringResource(R.string.titulo_pedidos), style = MaterialTheme.typography.titleMedium)
+        }
+        if (pedidos.isEmpty()) {
+            item {
+                Text(text = stringResource(R.string.pedidos_vacio), style = MaterialTheme.typography.bodyLarge)
+            }
+        }
+        items(pedidos, key = { pedido: Pedido -> pedido.idPedido }) { pedido: Pedido ->
+            TarjetaPedido(
+                pedido = pedido,
+                hayRepartidorDisponible = hayRepartidorDisponible,
+                onAvanzar = onAvanzar,
+                onSolicitarCancelar = { idPedido: Int -> idPorCancelar = idPedido }
+            )
+        }
+    }
+
+    val pedidoPorCancelar: Pedido? = pedidos.find { pedido: Pedido -> pedido.idPedido == idPorCancelar }
+    if (pedidoPorCancelar != null) {
+        AlertDialog(
+            onDismissRequest = { idPorCancelar = null },
+            title = { Text(text = stringResource(R.string.dialogo_cancelar_titulo, pedidoPorCancelar.idPedido)) },
+            text = {
+                Text(
+                    text = stringResource(
+                        if (pedidoPorCancelar.estado == EstadoPedido.RECEPCIONADO) {
+                            R.string.dialogo_cancelar_devuelve
+                        } else {
+                            R.string.dialogo_cancelar_no_devuelve
+                        }
+                    )
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        idPorCancelar = null
+                        onCancelar(pedidoPorCancelar.idPedido)
+                    }
+                ) {
+                    Text(text = stringResource(R.string.dialogo_si_cancelar))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { idPorCancelar = null }) {
+                    Text(text = stringResource(R.string.dialogo_no))
+                }
+            }
+        )
     }
 }
 
@@ -22,6 +108,11 @@ fun PantallaPedidos(pedidos: List<Pedido>, modifier: Modifier = Modifier) {
 @Composable
 fun PantallaPedidosPreview() {
     PizzeriaAppTheme {
-        PantallaPedidos(pedidos = emptyList())
+        PantallaPedidos(
+            pedidos = emptyList(),
+            hayRepartidorDisponible = true,
+            onAvanzar = { _: Int -> },
+            onCancelar = { _: Int -> }
+        )
     }
 }
