@@ -22,9 +22,6 @@ import org.junit.Test
 /** Margen, en milisegundos, que se suma a las esperas para absorber la lentitud del emulador. */
 private const val MARGEN_MILLIS: Long = 10_000L
 
-/** Intervalo, en milisegundos, entre cada revisión de una condición que se espera. */
-private const val INTERVALO_MILLIS: Long = 250L
-
 /**
  * Prueba de [EntregaService] con el [ContenedorDependencias] real de [PizzeriaApplication]: inicia el reparto
  * de un pedido En camino, comprueba sus notificaciones y que se entrega tras [EntregaService.DURACION_REPARTO_MILLIS].
@@ -42,16 +39,6 @@ class EntregaServiceTest {
     @Before
     fun prepararPermisos() {
         concederNotificaciones()
-    }
-
-    /** Revisa [condicion] cada [INTERVALO_MILLIS] hasta que se cumpla o pasen [timeoutMillis]; retorna si se cumplió. */
-    private fun esperarHasta(timeoutMillis: Long, condicion: () -> Boolean): Boolean {
-        val limite: Long = System.currentTimeMillis() + timeoutMillis
-        while (System.currentTimeMillis() < limite) {
-            if (condicion()) return true
-            Thread.sleep(INTERVALO_MILLIS)
-        }
-        return condicion()
     }
 
     /** Indica si la app tiene una notificación activa con el texto [texto]. */

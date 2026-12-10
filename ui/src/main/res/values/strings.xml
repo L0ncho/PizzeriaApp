@@ -111,4 +111,11 @@
     <string name="notificacion_entregado">Pedido #%1$d de %2$s: entregado</string>
     <string name="notificacion_servicio">Repartos en curso: %1$d</string>
     <string name="aviso_notificaciones_desactivadas">Las notificaciones están desactivadas</string>
+
+    <plurals name="conexion_wifi">
+        <item quantity="one">Conectado a Wi-Fi: %1$d pedido del día al día</item>
+        <item quantity="other">Conectado a Wi-Fi: %1$d pedidos del día al día</item>
+    </plurals>
+    <string name="conexion_datos_moviles">Wi-Fi desconectado: usando datos móviles</string>
+    <string name="conexion_sin_internet">Sin conexión a internet</string>
 </resources>

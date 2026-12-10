@@ -16,6 +16,23 @@ import org.junit.Assert.assertTrue
  * [PizzeriaApplication], que vive mientras viva el proceso y se comparte entre todas las pruebas.
  */
 
+/** Intervalo, en milisegundos, entre cada revisión de una condición que se espera con [esperarHasta]. */
+private const val INTERVALO_MILLIS: Long = 250L
+
+/**
+ * Revisa [condicion] cada [INTERVALO_MILLIS] hasta que se cumpla o pasen [timeoutMillis]; retorna si se cumplió.
+ * Sirve para esperar cambios que ocurren en otro hilo o en el sistema (un servicio, un cambio de red) sin
+ * depender de una espera fija.
+ */
+fun esperarHasta(timeoutMillis: Long, condicion: () -> Boolean): Boolean {
+    val limite: Long = System.currentTimeMillis() + timeoutMillis
+    while (System.currentTimeMillis() < limite) {
+        if (condicion()) return true
+        Thread.sleep(INTERVALO_MILLIS)
+    }
+    return condicion()
+}
+
 /**
  * En API 33+ concede a la app el permiso de notificaciones, para que el diálogo con que Inicio lo pide no tape
  * la pantalla durante las pruebas y para que [EntregaService] publique sus notificaciones.

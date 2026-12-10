@@ -23,6 +23,9 @@ import kotlinx.coroutines.launch
  * También crea el canal de notificaciones de repartos ([EntregaService.CANAL_REPARTOS]). Desde API 26 toda
  * notificación necesita un canal; crearlo aquí asegura que exista antes de la primera, y crearlo de nuevo
  * no cambia nada. En versiones anteriores [NotificationManagerCompat] lo ignora.
+ *
+ * Además crea el [MonitorConexion] y lo registra como callback del ciclo de vida de las Activities, para que
+ * cada Activity visible escuche los cambios de red sin que cada una tenga que registrarlo por su cuenta.
  */
 class PizzeriaApplication : Application() {
 
@@ -36,9 +39,15 @@ class PizzeriaApplication : Application() {
     lateinit var contenedor: ContenedorDependencias
         private set
 
+    /** Monitor de los cambios de red con el último tipo de conexión; disponible desde [onCreate]. */
+    lateinit var monitorConexion: MonitorConexion
+        private set
+
     override fun onCreate() {
         super.onCreate()
         contenedor = ContenedorDependencias(applicationContext.assets)
+        monitorConexion = MonitorConexion(contenedor.pedidoRepository)
+        registerActivityLifecycleCallbacks(monitorConexion)
         crearCanalRepartos()
         alcanceAplicacion.launch {
             contenedor.productoRepository.cargar()
