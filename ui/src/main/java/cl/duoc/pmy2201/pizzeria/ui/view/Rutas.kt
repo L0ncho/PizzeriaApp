@@ -105,7 +105,8 @@ fun RutaNuevoPedido(
 }
 
 /**
- * Sección Pedidos: observa [pedidosViewModel], muestra [PantallaPedidos] y le pasa avanzar, cancelar y compartir.
+ * Sección Pedidos: observa [pedidosViewModel], muestra [PantallaPedidos] con el pedido destacado y le pasa
+ * avanzar, cancelar y compartir.
  *
  * Si el último cambio de estado no se aplicó (no es [ResultadoCambioEstado.Actualizado]), muestra su mensaje
  * en un Snackbar y llama a [PedidosViewModel.mensajeMostrado] para no repetirlo. El Snackbar se lanza en un
@@ -126,6 +127,7 @@ fun RutaPedidos(
     val pedidos: List<Pedido> by pedidosViewModel.pedidos.observeAsState(emptyList())
     val hayRepartidorDisponible: Boolean by pedidosViewModel.hayRepartidorDisponible.observeAsState(false)
     val ultimoResultado: ResultadoCambioEstado? by pedidosViewModel.ultimoResultado.observeAsState()
+    val pedidoDestacado: Int? by pedidosViewModel.pedidoDestacado.observeAsState(null)
     val snackbarHostState: SnackbarHostState = remember { SnackbarHostState() }
     val scope: CoroutineScope = rememberCoroutineScope()
 
@@ -155,6 +157,7 @@ fun RutaPedidos(
         PantallaPedidos(
             pedidos = pedidos,
             hayRepartidorDisponible = hayRepartidorDisponible,
+            idDestacado = pedidoDestacado,
             onAvanzar = pedidosViewModel::avanzar,
             onCancelar = pedidosViewModel::cancelar,
             onCompartir = onCompartir,

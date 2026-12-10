@@ -1,9 +1,16 @@
 package cl.duoc.pmy2201.pizzeria.ui.view
 
 import android.content.Context
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsNotSelected
+import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.hasAnyChild
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isSelected
 import androidx.compose.ui.test.junit4.ComposeContentTestRule
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
@@ -18,6 +25,7 @@ import cl.duoc.pmy2201.pizzeria.model.PizzaClasica
 import cl.duoc.pmy2201.pizzeria.model.Repartidor
 import cl.duoc.pmy2201.pizzeria.ui.R
 import cl.duoc.pmy2201.pizzeria.ui.theme.PizzeriaAppTheme
+import cl.duoc.pmy2201.pizzeria.util.FormatoMoneda
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -57,8 +65,8 @@ class PantallaPedidosTest {
     /** Textos recibidos por `onCompartir` en cada prueba. */
     private val compartidos: MutableList<String> = mutableListOf()
 
-    private fun crearPedido(estado: EstadoPedido, repartidor: Repartidor? = null): Pedido = Pedido(
-        idPedido = 7,
+    private fun crearPedido(estado: EstadoPedido, repartidor: Repartidor? = null, idPedido: Int = 7): Pedido = Pedido(
+        idPedido = idPedido,
         cliente = ana,
         items = listOf(ItemPedido(producto = pepperoni, cantidad = 2)),
         notas = null,
@@ -67,11 +75,20 @@ class PantallaPedidosTest {
     )
 
     private fun mostrar(pedido: Pedido, hayRepartidorDisponible: Boolean = true) {
+        mostrarPedidos(pedidos = listOf(pedido), hayRepartidorDisponible = hayRepartidorDisponible)
+    }
+
+    private fun mostrarPedidos(
+        pedidos: List<Pedido>,
+        hayRepartidorDisponible: Boolean = true,
+        idDestacado: Int? = null
+    ) {
         reglaCompose.setContent {
             PizzeriaAppTheme {
                 PantallaPedidos(
-                    pedidos = listOf(pedido),
+                    pedidos = pedidos,
                     hayRepartidorDisponible = hayRepartidorDisponible,
+                    idDestacado = idDestacado,
                     onAvanzar = { idPedido: Int -> avanzados.add(idPedido) },
                     onCancelar = { idPedido: Int -> cancelados.add(idPedido) },
                     onCompartir = { texto: String -> compartidos.add(texto) }
@@ -193,5 +210,26 @@ class PantallaPedidosTest {
         reglaCompose.onNodeWithText(texto(R.string.boton_compartir)).performScrollTo().performClick()
 
         assertEquals(listOf(textoCompartirPedido(pedido, contexto)), compartidos)
+    }
+
+    /** Tarjeta del pedido [pedido], reconocida por su texto de número y total. */
+    private fun tarjetaDe(pedido: Pedido): SemanticsMatcher = hasAnyChild(
+        hasText(
+            contexto.getString(
+                R.string.pedido_numero_total,
+                pedido.idPedido,
+                FormatoMoneda.formatear(pedido.calcularTotal().total)
+            )
+        )
+    )
+
+    @Test
+    fun conIdDestacadoEnUnaListaLargaSuTarjetaQuedaVisibleYSeleccionada() {
+        val pedidos: List<Pedido> = (1..20).map { id: Int -> crearPedido(EstadoPedido.RECEPCIONADO, idPedido = id) }
+        mostrarPedidos(pedidos = pedidos, idDestacado = 18)
+
+        reglaCompose.onNode(tarjetaDe(pedidos[17])).assertIsDisplayed().assertIsSelected()
+        reglaCompose.onNode(tarjetaDe(pedidos[18])).assertIsNotSelected()
+        reglaCompose.onAllNodes(isSelected()).assertCountEquals(1)
     }
 }

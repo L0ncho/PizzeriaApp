@@ -5,6 +5,7 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasAnySibling
 import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isEnabled
 import androidx.compose.ui.test.junit4.ComposeTestRule
@@ -12,6 +13,7 @@ import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
@@ -30,7 +32,7 @@ private const val ESPERA_MILLIS: Long = 10_000L
  * [ContenedorDependencias] que comparte [PizzeriaApplication] y con los CSV de `assets/`.
  *
  * El contenedor vive mientras viva el proceso y se comparte con las demás pruebas, por eso se usan nombres
- * de cliente únicos y los totales se comparan contra los que había antes de la prueba.
+ * de cliente únicos ([nombreUnico]) y los totales se comparan contra los que había antes de la prueba.
  */
 class FlujoEntreActivitiesTest {
 
@@ -38,13 +40,6 @@ class FlujoEntreActivitiesTest {
     val reglaCompose: ComposeTestRule = createEmptyComposeRule()
 
     private val contexto: Context = InstrumentationRegistry.getInstrumentation().targetContext
-
-    /**
-     * Retorna un nombre de cliente que no se repite entre pruebas. El nombre solo admite letras,
-     * así que los dígitos de [System.nanoTime] se convierten en letras de la "a" a la "j".
-     */
-    private fun nombreUnico(): String =
-        "Cliente " + System.nanoTime().toString().map { digito: Char -> 'a' + (digito - '0') }.joinToString("")
 
     /** Espera hasta que exista al menos un nodo que cumpla [condicion]. */
     private fun esperarNodo(condicion: SemanticsMatcher) {
@@ -94,8 +89,10 @@ class FlujoEntreActivitiesTest {
         }
 
         ActivityScenario.launch(PedidosActivity::class.java).use {
-            esperarNodo(hasText(nombre, substring = true))
-            reglaCompose.onNodeWithText(nombre, substring = true).performScrollTo().assertIsDisplayed()
+            // Otras pruebas del proceso también registran pedidos y este queda al final de la lista perezosa:
+            // fuera de la vista su tarjeta no está compuesta, así que primero se desplaza la lista hasta ella.
+            reglaCompose.onNode(hasScrollAction()).performScrollToNode(hasText(nombre, substring = true))
+            reglaCompose.onNodeWithText(nombre, substring = true).assertIsDisplayed()
         }
 
         ActivityScenario.launch(MainActivity::class.java).use {

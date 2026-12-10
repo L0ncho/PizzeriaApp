@@ -29,10 +29,23 @@
             android:exported="false"
             android:theme="@style/Theme.PizzeriaApp"
             android:windowSoftInputMode="adjustResize" />
+        <!-- Exportada porque recibe el enlace pizzeria://pedido/{id} desde otras apps;
+             las demás secciones solo se abren con intents explícitos de la propia app. -->
         <activity
             android:name=".PedidosActivity"
-            android:exported="false"
-            android:theme="@style/Theme.PizzeriaApp" />
+            android:exported="true"
+            android:theme="@style/Theme.PizzeriaApp">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+
+                <data
+                    android:scheme="pizzeria"
+                    android:host="pedido" />
+            </intent-filter>
+        </activity>
         <activity
             android:name=".ClientesActivity"
             android:exported="false"

@@ -4,12 +4,15 @@ import android.content.Context
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -24,6 +27,9 @@ import cl.duoc.pmy2201.pizzeria.model.Pedido
 import cl.duoc.pmy2201.pizzeria.ui.R
 import cl.duoc.pmy2201.pizzeria.ui.theme.PizzeriaAppTheme
 
+/** Items de la lista antes de la primera tarjeta: solo el título, porque el aviso aparece solo sin pedidos. */
+private const val ITEMS_ANTES_DE_LOS_PEDIDOS: Int = 1
+
 /**
  * Pantalla con los pedidos registrados en el día, con desplazamiento vertical: el título, un aviso si no hay
  * pedidos y una [TarjetaPedido] por pedido, con los botones que admite su estado y el de compartir.
@@ -33,7 +39,13 @@ import cl.duoc.pmy2201.pizzeria.ui.theme.PizzeriaAppTheme
  * El id del pedido por cancelar se guarda con `rememberSaveable`, así el diálogo sigue abierto al girar la pantalla.
  * Si ese pedido ya no está en [pedidos], el diálogo no se muestra.
  *
+ * Cuando cambia [idDestacado] y ese pedido está en [pedidos], la lista se desplaza con animación hasta su tarjeta,
+ * que se muestra destacada. El índice del pedido también es clave del efecto, así el desplazamiento ocurre aunque
+ * los pedidos lleguen después que el id. Antes de las tarjetas solo está el título: el aviso de lista vacía
+ * nunca aparece junto a una tarjeta.
+ *
  * @param hayRepartidorDisponible Si es false, los pedidos En preparación no pueden enviarse a reparto.
+ * @param idDestacado Id del pedido que se muestra destacado, o null si no hay ninguno.
  * @param onAvanzar Se llama con el id del pedido que se quiere avanzar.
  * @param onCancelar Se llama con el id del pedido cuya cancelación se confirmó.
  * @param onCompartir Se llama con el texto del pedido que se quiere compartir, armado con [textoCompartirPedido].
@@ -42,6 +54,7 @@ import cl.duoc.pmy2201.pizzeria.ui.theme.PizzeriaAppTheme
 fun PantallaPedidos(
     pedidos: List<Pedido>,
     hayRepartidorDisponible: Boolean,
+    idDestacado: Int?,
     onAvanzar: (Int) -> Unit,
     onCancelar: (Int) -> Unit,
     onCompartir: (String) -> Unit,
@@ -49,9 +62,18 @@ fun PantallaPedidos(
 ) {
     var idPorCancelar: Int? by rememberSaveable { mutableStateOf(null) }
     val contexto: Context = LocalContext.current
+    val estadoLista: LazyListState = rememberLazyListState()
+    val indiceDestacado: Int = pedidos.indexOfFirst { pedido: Pedido -> pedido.idPedido == idDestacado }
+
+    LaunchedEffect(idDestacado, indiceDestacado) {
+        if (indiceDestacado >= 0) {
+            estadoLista.animateScrollToItem(indiceDestacado + ITEMS_ANTES_DE_LOS_PEDIDOS)
+        }
+    }
 
     LazyColumn(
         modifier = modifier,
+        state = estadoLista,
         contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
@@ -67,6 +89,7 @@ fun PantallaPedidos(
             TarjetaPedido(
                 pedido = pedido,
                 hayRepartidorDisponible = hayRepartidorDisponible,
+                destacada = pedido.idPedido == idDestacado,
                 onAvanzar = onAvanzar,
                 onSolicitarCancelar = { idPedido: Int -> idPorCancelar = idPedido },
                 onCompartir = { pedidoCompartido: Pedido ->
@@ -119,6 +142,7 @@ fun PantallaPedidosPreview() {
         PantallaPedidos(
             pedidos = emptyList(),
             hayRepartidorDisponible = true,
+            idDestacado = null,
             onAvanzar = { _: Int -> },
             onCancelar = { _: Int -> },
             onCompartir = { _: String -> }

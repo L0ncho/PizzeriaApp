@@ -24,6 +24,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import cl.duoc.pmy2201.pizzeria.model.EstadoPedido
 import cl.duoc.pmy2201.pizzeria.model.ItemPedido
@@ -66,11 +68,16 @@ fun recursoEstado(estado: EstadoPedido): Int = when (estado) {
  *
  * No decide si el cambio procede: solo avisa con [onAvanzar] y [onSolicitarCancelar], que reciben el id del pedido.
  * [onSolicitarCancelar] pide confirmar la cancelación; no cancela directamente.
+ *
+ * Si está [destacada], la tarjeta lleva un borde de 2 dp en el color primario. Además, todas las tarjetas
+ * informan en su semántica si están seleccionadas, así los lectores de pantalla y las pruebas saben cuál
+ * es la destacada.
  */
 @Composable
 fun TarjetaPedido(
     pedido: Pedido,
     hayRepartidorDisponible: Boolean,
+    destacada: Boolean,
     onAvanzar: (Int) -> Unit,
     onSolicitarCancelar: (Int) -> Unit,
     onCompartir: (Pedido) -> Unit,
@@ -83,7 +90,12 @@ fun TarjetaPedido(
     val puedeCancelar: Boolean = pedido.estadoCancelacion() != null
     val enCamino: Boolean = pedido.estado == EstadoPedido.EN_CAMINO
 
-    Card(modifier = modifier.fillMaxWidth()) {
+    Card(
+        modifier = modifier
+            .fillMaxWidth()
+            .semantics { selected = destacada },
+        border = if (destacada) BorderStroke(width = 2.dp, color = MaterialTheme.colorScheme.primary) else null
+    ) {
         Column(
             modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(2.dp)

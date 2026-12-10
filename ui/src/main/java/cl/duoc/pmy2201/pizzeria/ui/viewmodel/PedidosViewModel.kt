@@ -13,8 +13,8 @@ import cl.duoc.pmy2201.pizzeria.service.ResultadoCambioEstado
 import kotlinx.coroutines.flow.map
 
 /**
- * Estado de la pantalla de Pedidos: los pedidos del día, si hay un repartidor disponible y el resultado
- * del último cambio de estado.
+ * Estado de la pantalla de Pedidos: los pedidos del día, si hay un repartidor disponible, el resultado
+ * del último cambio de estado y el pedido destacado.
  *
  * No aplica reglas de negocio: avanza y cancela a través de [PedidoService]. Solo publica [ultimoResultado];
  * los pedidos, el inventario y los repartidores se actualizan solos, aquí y en los otros ViewModels,
@@ -44,6 +44,11 @@ class PedidosViewModel(
     /** Resultado del último intento de avanzar o cancelar un pedido, o null si no hay uno pendiente de mostrar. */
     val ultimoResultado: LiveData<ResultadoCambioEstado?> = _ultimoResultado
 
+    private val _pedidoDestacado: MutableLiveData<Int?> = MutableLiveData(null)
+
+    /** Id del pedido que la pantalla debe mostrar destacado, o null si no hay ninguno. Ver [destacar]. */
+    val pedidoDestacado: LiveData<Int?> = _pedidoDestacado
+
     /** Avanza el pedido [idPedido] con [PedidoService.avanzarEstado] y publica el resultado en [ultimoResultado]. */
     fun avanzar(idPedido: Int) {
         _ultimoResultado.value = pedidoService.avanzarEstado(idPedido)
@@ -52,6 +57,22 @@ class PedidosViewModel(
     /** Cancela el pedido [idPedido] con [PedidoService.cancelar] y publica el resultado en [ultimoResultado]. */
     fun cancelar(idPedido: Int) {
         _ultimoResultado.value = pedidoService.cancelar(idPedido)
+    }
+
+    /**
+     * Destaca el pedido [idPedido], por ejemplo el de un enlace externo. Si existe según [PedidoService.buscarPorId],
+     * publica su id en [pedidoDestacado]. Si [idPedido] es null (enlace inválido) o el pedido no existe, deja
+     * [pedidoDestacado] en null y publica [ResultadoCambioEstado.NoEncontrado] en [ultimoResultado], así la
+     * pantalla muestra el mismo mensaje que al intentar cambiar un pedido inexistente.
+     */
+    fun destacar(idPedido: Int?) {
+        val pedido: Pedido? = idPedido?.let { id: Int -> pedidoService.buscarPorId(id) }
+        if (pedido == null) {
+            _pedidoDestacado.value = null
+            _ultimoResultado.value = ResultadoCambioEstado.NoEncontrado
+        } else {
+            _pedidoDestacado.value = pedido.idPedido
+        }
     }
 
     /** Deja [ultimoResultado] en null después de que la pantalla mostró su mensaje, para no repetirlo. */

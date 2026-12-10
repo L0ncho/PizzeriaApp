@@ -208,4 +208,41 @@ class PedidosViewModelTest {
 
         assertNull(viewModel.ultimoResultado.value)
     }
+
+    @Test
+    fun destacarUnPedidoExistenteLoPublica() = runTest(dispatcher) {
+        val repartidores: RepartidorRepositoryFalso = crearRepartidores(disponible = true)
+        val pedidoService: PedidoService = crearPedidoService(repartidores)
+        val viewModel: PedidosViewModel = crearViewModel(repartidores, pedidoService)
+        val pedido: Pedido = registrarPedido(pedidoService)
+
+        viewModel.destacar(pedido.idPedido)
+
+        assertEquals(pedido.idPedido, viewModel.pedidoDestacado.value)
+        assertNull(viewModel.ultimoResultado.value)
+    }
+
+    @Test
+    fun destacarUnPedidoInexistentePublicaNoEncontradoYDejaNull() = runTest(dispatcher) {
+        val repartidores: RepartidorRepositoryFalso = crearRepartidores(disponible = true)
+        val pedidoService: PedidoService = crearPedidoService(repartidores)
+        val viewModel: PedidosViewModel = crearViewModel(repartidores, pedidoService)
+        val pedido: Pedido = registrarPedido(pedidoService)
+        viewModel.destacar(pedido.idPedido)
+
+        viewModel.destacar(idPedido = 99)
+
+        assertEquals(ResultadoCambioEstado.NoEncontrado, viewModel.ultimoResultado.value)
+        assertNull(viewModel.pedidoDestacado.value)
+    }
+
+    @Test
+    fun destacarNullPublicaNoEncontradoYDejaNull() = runTest(dispatcher) {
+        val viewModel: PedidosViewModel = crearViewModel()
+
+        viewModel.destacar(idPedido = null)
+
+        assertEquals(ResultadoCambioEstado.NoEncontrado, viewModel.ultimoResultado.value)
+        assertNull(viewModel.pedidoDestacado.value)
+    }
 }
