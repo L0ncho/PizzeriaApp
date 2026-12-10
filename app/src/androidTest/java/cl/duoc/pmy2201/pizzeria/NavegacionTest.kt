@@ -102,6 +102,11 @@ class NavegacionTest {
     }
 
     @Test
+    fun accesoDirectoRepartidoresEnviaIntentARepartidoresActivity() {
+        tocarAccesoDirectoYVerificar(R.string.seccion_repartidores, RepartidoresActivity::class.java)
+    }
+
+    @Test
     fun accesoDirectoProductosEnviaIntentAProductosActivity() {
         tocarAccesoDirectoYVerificar(R.string.seccion_productos, ProductosActivity::class.java)
     }

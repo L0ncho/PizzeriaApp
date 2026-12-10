@@ -20,6 +20,7 @@ fun Activity.abrirPantalla(pantalla: Pantalla) {
         Pantalla.NUEVO_PEDIDO -> NuevoPedidoActivity::class.java
         Pantalla.PEDIDOS -> PedidosActivity::class.java
         Pantalla.CLIENTES -> ClientesActivity::class.java
+        Pantalla.REPARTIDORES -> RepartidoresActivity::class.java
         Pantalla.PRODUCTOS -> ProductosActivity::class.java
     }
     val intent: Intent = Intent(this, destino).addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT)

@@ -171,7 +171,9 @@ class IntegracionViewModelsTest {
         inventarioRepository = grafo.inventarioRepository,
         clienteRepository = grafo.clienteRepository,
         pedidoRepository = grafo.pedidoRepository,
-        inventarioService = grafo.inventarioService
+        repartidorRepository = grafo.repartidorRepository,
+        inventarioService = grafo.inventarioService,
+        pedidoService = grafo.pedidoService
     )
 
     private fun crearPedidos(grafo: Grafo): PedidosViewModel = PedidosViewModel(
@@ -195,6 +197,7 @@ class IntegracionViewModelsTest {
         observar(app.consulta.disponibilidad)
         observar(app.consulta.pedidos)
         observar(app.consulta.clientes)
+        observar(app.consulta.repartidores)
         observar(app.pedidos.pedidos)
         observar(app.pedidos.hayRepartidorDisponible)
         return app
@@ -283,6 +286,25 @@ class IntegracionViewModelsTest {
         assertIs<ResultadoCambioEstado.Actualizado>(app.pedidos.ultimoResultado.value)
         assertEquals(EstadoPedido.CANCELADO_EN_RECEPCION, app.pedidos.pedidos.value?.single()?.estado)
         assertEquals(disponibilidadAntes, app.registro.disponibilidad.value)
+    }
+
+    @Test
+    fun enviarARepartoDesdePedidosMuestraAlRepartidorEnRepartoEnConsulta() = runTest(dispatcher) {
+        val app: App = crearApp()
+        advanceUntilIdle()
+        app.registro.registrarPedido(solicitudValida)
+        val idPedido: Int =
+            assertIs<ResultadoSolicitud.Registrado>(app.registro.ultimoResultado.value).pedido.idPedido
+        app.pedidos.avanzar(idPedido)
+
+        app.pedidos.avanzar(idPedido)
+        runCurrent()
+
+        assertIs<ResultadoCambioEstado.Actualizado>(app.pedidos.ultimoResultado.value)
+        val enVista: RepartidorEnVista? = app.consulta.repartidores.value?.single()
+        assertEquals(1, enVista?.repartidor?.id)
+        assertEquals(false, enVista?.repartidor?.disponible)
+        assertEquals(idPedido, enVista?.idPedidoEnReparto)
     }
 
     @Test

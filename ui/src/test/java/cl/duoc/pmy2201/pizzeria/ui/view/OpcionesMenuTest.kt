@@ -25,7 +25,7 @@ class OpcionesMenuTest {
         val pantallasDeAccesos: List<Pantalla> = accesosDirectos().map { opcion: OpcionMenu -> opcion.pantalla }
 
         assertEquals(
-            listOf(Pantalla.NUEVO_PEDIDO, Pantalla.PEDIDOS, Pantalla.CLIENTES, Pantalla.PRODUCTOS),
+            listOf(Pantalla.NUEVO_PEDIDO, Pantalla.PEDIDOS, Pantalla.CLIENTES, Pantalla.REPARTIDORES, Pantalla.PRODUCTOS),
             pantallasDeAccesos
         )
     }

@@ -5,6 +5,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.ShoppingCart
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -33,6 +34,7 @@ val opcionesMenu: List<OpcionMenu> = listOf(
     OpcionMenu(pantalla = Pantalla.NUEVO_PEDIDO, titulo = R.string.seccion_nuevo_pedido, icono = Icons.Default.Add),
     OpcionMenu(pantalla = Pantalla.PEDIDOS, titulo = R.string.seccion_pedidos, icono = Icons.AutoMirrored.Filled.List),
     OpcionMenu(pantalla = Pantalla.CLIENTES, titulo = R.string.seccion_clientes, icono = Icons.Default.Person),
+    OpcionMenu(pantalla = Pantalla.REPARTIDORES, titulo = R.string.seccion_repartidores, icono = Icons.Default.LocationOn),
     OpcionMenu(pantalla = Pantalla.PRODUCTOS, titulo = R.string.seccion_productos, icono = Icons.Default.ShoppingCart)
 )
 

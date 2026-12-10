@@ -23,6 +23,7 @@ import cl.duoc.pmy2201.pizzeria.ui.viewmodel.MainViewModel
 import cl.duoc.pmy2201.pizzeria.ui.viewmodel.Pantalla
 import cl.duoc.pmy2201.pizzeria.ui.viewmodel.PedidosViewModel
 import cl.duoc.pmy2201.pizzeria.ui.viewmodel.RegistroViewModel
+import cl.duoc.pmy2201.pizzeria.ui.viewmodel.RepartidorEnVista
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 
@@ -180,6 +181,30 @@ fun RutaClientes(
         onAtras = onAtras
     ) {
         PantallaClientes(clientes = clientes, modifier = Modifier.fillMaxSize())
+    }
+}
+
+/**
+ * Sección Repartidores: observa los repartidores de [consultaViewModel] y muestra [PantallaRepartidores].
+ *
+ * @param onNavegar Se llama con la sección elegida en el menú.
+ * @param onAtras Se llama con la flecha o el botón Atrás del sistema.
+ */
+@Composable
+fun RutaRepartidores(
+    consultaViewModel: ConsultaViewModel,
+    onNavegar: (Pantalla) -> Unit,
+    onAtras: () -> Unit
+) {
+    val repartidores: List<RepartidorEnVista> by consultaViewModel.repartidores.observeAsState(emptyList())
+
+    MarcoPantalla(
+        pantalla = Pantalla.REPARTIDORES,
+        etapaCarga = EtapaCarga.LISTA,
+        onNavegar = onNavegar,
+        onAtras = onAtras
+    ) {
+        PantallaRepartidores(repartidores = repartidores, modifier = Modifier.fillMaxSize())
     }
 }
 

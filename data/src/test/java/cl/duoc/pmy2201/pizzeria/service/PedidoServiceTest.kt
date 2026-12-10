@@ -367,4 +367,35 @@ class PedidoServiceTest {
         assertSame(ResultadoRegistro.SinCapacidad, resultado)
         assertEquals(100, servicio.pedidosDelDia().size)
     }
+
+    @Test
+    fun pedidoEnRepartoDeDevuelveElPedidoEnCaminoDeEseRepartidor() {
+        val servicio: PedidoService = crearServicio()
+        registrarPedido(servicio)
+        val enCamino: Pedido = registrarPedidoEnEstado(servicio = servicio, estado = EstadoPedido.EN_CAMINO)
+
+        val pedido: Pedido? = servicio.pedidoEnRepartoDe(idRepartidor = 3)
+
+        assertSame(enCamino, pedido)
+    }
+
+    @Test
+    fun pedidoEnRepartoDeDevuelveNullSiElRepartidorNoLlevaNinguno() {
+        val servicio: PedidoService = crearServicio()
+        registrarPedidoEnEstado(servicio = servicio, estado = EstadoPedido.EN_CAMINO)
+
+        assertNull(servicio.pedidoEnRepartoDe(idRepartidor = 1))
+        assertNull(servicio.pedidoEnRepartoDe(idRepartidor = 2))
+    }
+
+    @Test
+    fun pedidoEnRepartoDeDevuelveNullDespuesDeEntregarlo() {
+        val servicio: PedidoService = crearServicio()
+        val entregado: Pedido = registrarPedidoEnEstado(servicio = servicio, estado = EstadoPedido.ENTREGADO)
+        assertEquals(3, entregado.repartidor?.id)
+
+        val pedido: Pedido? = servicio.pedidoEnRepartoDe(idRepartidor = 3)
+
+        assertNull(pedido)
+    }
 }

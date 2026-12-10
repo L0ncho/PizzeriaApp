@@ -47,7 +47,9 @@ fun fabricaConsultaViewModel(contenedor: ContenedorDependencias): ViewModelProvi
             inventarioRepository = contenedor.inventarioRepository,
             clienteRepository = contenedor.clienteRepository,
             pedidoRepository = contenedor.pedidoRepository,
-            inventarioService = contenedor.inventarioService
+            repartidorRepository = contenedor.repartidorRepository,
+            inventarioService = contenedor.inventarioService,
+            pedidoService = contenedor.pedidoService
         )
     }
 }

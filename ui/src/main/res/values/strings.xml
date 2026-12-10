@@ -9,6 +9,7 @@
     <string name="seccion_nuevo_pedido">Nuevo pedido</string>
     <string name="seccion_pedidos">Pedidos</string>
     <string name="seccion_clientes">Clientes</string>
+    <string name="seccion_repartidores">Repartidores</string>
     <string name="seccion_productos">Productos</string>
     <string name="descripcion_menu">Abrir menú</string>
     <string name="descripcion_volver">Volver al inicio</string>
@@ -86,6 +87,13 @@
     <string name="mensaje_pedido_no_encontrado">Pedido no encontrado</string>
 
     <string name="clientes_vacio">Aún no hay clientes</string>
+
+    <string name="repartidor_codigo_nombre">R%1$d · %2$s</string>
+    <string name="repartidor_telefono">Teléfono: %1$s</string>
+    <string name="repartidor_distancia">Distancia: %1$s km</string>
+    <string name="repartidor_en_reparto">En reparto</string>
+    <string name="repartidor_lleva_pedido">Lleva el pedido #%1$d</string>
+    <string name="repartidores_vacio">Aún no hay repartidores</string>
 
     <string name="titulo_avisos">Avisos de carga</string>
 </resources>

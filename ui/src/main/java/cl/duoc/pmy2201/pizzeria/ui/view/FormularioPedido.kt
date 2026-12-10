@@ -24,6 +24,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -31,6 +32,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.focus.FocusState
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -83,10 +86,17 @@ private val SaverCantidades: Saver<Map<String, Int>, Any> = listSaver(
  * se guardan por nombre de pizza porque [Producto] no se puede guardar directamente. Si una pizza elegida deja
  * de estar disponible, su cantidad vuelve a 0.
  *
- * Errores: se muestran los de "Continuar" y los de un [ResultadoSolicitud.DatosInvalidos]. El error de un campo
- * desaparece en cuanto el operador lo edita (o cambia alguna cantidad, para los errores de pizzas), sin esperar
- * el siguiente envío; para eso se recuerdan los campos editados desde el último envío, ya que un resultado igual
- * al anterior no vuelve a llegar como cambio.
+ * Errores del paso 1 (validación en tiempo real): cada campo del cliente queda "tocado" cuando pierde el foco
+ * por primera vez, y todos al tocar "Continuar". Un campo tocado muestra su error mientras su valor actual sea
+ * inválido, recalculado en cada cambio con [onValidarCliente], así el error aparece o desaparece sin esperar
+ * a "Continuar". Antes de tocarlo no se muestra error mientras se escribe, para no marcar error al teclear
+ * la primera letra de un dato que todavía se está escribiendo. Las reglas no se repiten aquí: siempre se
+ * consulta [onValidarCliente]. Los campos tocados se guardan con `rememberSaveable` y se limpian tras registrar.
+ *
+ * Errores de un [ResultadoSolicitud.DatosInvalidos]: el error de un campo desaparece en cuanto el operador
+ * lo edita (o cambia alguna cantidad, para los errores de pizzas), sin esperar el siguiente envío; para eso se
+ * recuerdan los campos editados desde el último envío, ya que un resultado igual al anterior no vuelve a llegar
+ * como cambio.
  *
  * Resultados: un [ResultadoSolicitud.Registrado] nuevo limpia todo y vuelve al paso 1 (el id del último pedido
  * que limpió el formulario se guarda para no limpiar de nuevo lo escrito después si se recrea la pantalla);
@@ -113,17 +123,22 @@ fun FormularioPedido(
     }
     var notas: String by rememberSaveable { mutableStateOf("") }
     var idPedidoLimpiado: Int? by rememberSaveable { mutableStateOf<Int?>(null) }
-    var erroresContinuar: Set<CampoPedido> by rememberSaveable { mutableStateOf(emptySet<CampoPedido>()) }
+    var camposTocados: Set<CampoPedido> by rememberSaveable { mutableStateOf(emptySet<CampoPedido>()) }
     var camposEditados: Set<CampoPedido> by rememberSaveable { mutableStateOf(emptySet<CampoPedido>()) }
 
+    val invalidosCliente: Set<CampoPedido> = remember(nombre, telefono, correo, direccion) {
+        onValidarCliente(nombre, telefono, correo, direccion)
+    }
     val camposResultado: Set<CampoPedido> =
         (ultimoResultado as? ResultadoSolicitud.DatosInvalidos)?.campos ?: emptySet()
     val tieneError: (CampoPedido) -> Boolean = { campo: CampoPedido ->
-        campo in erroresContinuar || (campo in camposResultado && campo !in camposEditados)
+        (campo in camposTocados && campo in invalidosCliente) || (campo in camposResultado && campo !in camposEditados)
     }
     val marcarEditados: (Set<CampoPedido>) -> Unit = { campos: Set<CampoPedido> ->
-        erroresContinuar = erroresContinuar - campos
         camposEditados = camposEditados + campos
+    }
+    val marcarTocado: (CampoPedido) -> Unit = { campo: CampoPedido ->
+        camposTocados = camposTocados + campo
     }
     val cambiarCantidad: (Producto, Int) -> Unit = { producto: Producto, nuevaCantidad: Int ->
         cantidades = if (nuevaCantidad <= 0) {
@@ -145,7 +160,7 @@ fun FormularioPedido(
                 direccion = ""
                 cantidades = emptyMap()
                 notas = ""
-                erroresContinuar = emptySet()
+                camposTocados = emptySet()
                 camposEditados = emptySet()
                 paso = PASO_DATOS_CLIENTE
                 idPedidoLimpiado = ultimoResultado.pedido.idPedido
@@ -185,7 +200,8 @@ fun FormularioPedido(
                     },
                     etiqueta = R.string.campo_nombre,
                     error = R.string.error_nombre,
-                    conError = tieneError(CampoPedido.NOMBRE)
+                    conError = tieneError(CampoPedido.NOMBRE),
+                    alPerderFoco = { marcarTocado(CampoPedido.NOMBRE) }
                 )
                 CampoTexto(
                     valor = telefono,
@@ -196,7 +212,8 @@ fun FormularioPedido(
                     etiqueta = R.string.campo_telefono,
                     error = R.string.error_telefono,
                     conError = tieneError(CampoPedido.TELEFONO),
-                    tipoTeclado = KeyboardType.Phone
+                    tipoTeclado = KeyboardType.Phone,
+                    alPerderFoco = { marcarTocado(CampoPedido.TELEFONO) }
                 )
                 CampoTexto(
                     valor = correo,
@@ -207,7 +224,8 @@ fun FormularioPedido(
                     etiqueta = R.string.campo_correo,
                     error = R.string.error_correo,
                     conError = tieneError(CampoPedido.CORREO),
-                    tipoTeclado = KeyboardType.Email
+                    tipoTeclado = KeyboardType.Email,
+                    alPerderFoco = { marcarTocado(CampoPedido.CORREO) }
                 )
                 CampoTexto(
                     valor = direccion,
@@ -217,13 +235,13 @@ fun FormularioPedido(
                     },
                     etiqueta = R.string.campo_direccion,
                     error = R.string.error_direccion,
-                    conError = tieneError(CampoPedido.DIRECCION)
+                    conError = tieneError(CampoPedido.DIRECCION),
+                    alPerderFoco = { marcarTocado(CampoPedido.DIRECCION) }
                 )
                 Button(
                     onClick = {
-                        val invalidos: Set<CampoPedido> = onValidarCliente(nombre, telefono, correo, direccion)
-                        erroresContinuar = invalidos
-                        if (invalidos.isEmpty()) paso = PASO_ELEGIR_PIZZA
+                        camposTocados = camposTocados + CAMPOS_CLIENTE
+                        if (onValidarCliente(nombre, telefono, correo, direccion).isEmpty()) paso = PASO_ELEGIR_PIZZA
                     },
                     modifier = Modifier.fillMaxWidth()
                 ) {
@@ -316,7 +334,6 @@ fun FormularioPedido(
                 )
                 Button(
                     onClick = {
-                        erroresContinuar = emptySet()
                         camposEditados = emptySet()
                         onRegistrar(
                             SolicitudPedido(
@@ -422,6 +439,9 @@ private fun TextoMensaje(mensaje: MensajeOperador) {
 
 /**
  * Campo de texto del formulario con su etiqueta y, si [conError] es true, el texto [error] bajo el campo.
+ *
+ * Llama a [alPerderFoco] cada vez que el campo pasa de tener el foco a no tenerlo. Se recuerda si tuvo el foco
+ * porque `onFocusChanged` también avisa "sin foco" al componerse, y eso no debe contar como perderlo.
  */
 @Composable
 private fun CampoTexto(
@@ -431,8 +451,10 @@ private fun CampoTexto(
     @StringRes error: Int?,
     conError: Boolean,
     tipoTeclado: KeyboardType = KeyboardType.Text,
-    unaLinea: Boolean = true
+    unaLinea: Boolean = true,
+    alPerderFoco: () -> Unit = {}
 ) {
+    var tuvoFoco: Boolean by remember { mutableStateOf(false) }
     OutlinedTextField(
         value = valor,
         onValueChange = alCambiar,
@@ -445,6 +467,15 @@ private fun CampoTexto(
         },
         keyboardOptions = KeyboardOptions(keyboardType = tipoTeclado),
         singleLine = unaLinea,
-        modifier = Modifier.fillMaxWidth()
+        modifier = Modifier
+            .fillMaxWidth()
+            .onFocusChanged { estado: FocusState ->
+                if (estado.isFocused) {
+                    tuvoFoco = true
+                } else if (tuvoFoco) {
+                    tuvoFoco = false
+                    alPerderFoco()
+                }
+            }
     )
 }

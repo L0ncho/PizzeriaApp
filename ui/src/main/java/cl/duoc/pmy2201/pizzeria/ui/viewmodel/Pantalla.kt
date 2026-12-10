@@ -19,6 +19,9 @@ enum class Pantalla {
     /** Clientes registrados en el día. */
     CLIENTES,
 
+    /** Repartidores, si están disponibles y el pedido que llevan. */
+    REPARTIDORES,
+
     /** Productos de la carta. */
     PRODUCTOS
 }

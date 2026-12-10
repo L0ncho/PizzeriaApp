@@ -151,6 +151,15 @@ class PedidoService(
     /** Devuelve el pedido con el [id] indicado, o null si no existe. */
     fun buscarPorId(id: Int): Pedido? = pedidosDelDia().find { pedido: Pedido -> pedido.idPedido == id }
 
+    /**
+     * Devuelve el pedido [EstadoPedido.EN_CAMINO] que lleva el repartidor con id [idRepartidor], o null si no lleva
+     * ninguno. Se busca en los pedidos y no en el repartidor, porque el repartidor no guarda qué pedido lleva;
+     * un pedido entregado conserva su repartidor, pero ya no cuenta como en reparto.
+     */
+    fun pedidoEnRepartoDe(idRepartidor: Int): Pedido? = pedidosDelDia().find { pedido: Pedido ->
+        pedido.estado == EstadoPedido.EN_CAMINO && pedido.repartidor?.id == idRepartidor
+    }
+
     companion object {
         const val CAPACIDAD_PEDIDOS_DIA: Int = 100
     }
