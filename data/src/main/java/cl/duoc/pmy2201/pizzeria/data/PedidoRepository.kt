@@ -14,4 +14,10 @@ interface PedidoRepository {
 
     /** Agrega [pedido] al final de [pedidos]. */
     fun agregar(pedido: Pedido)
+
+    /**
+     * Reemplaza el pedido que tiene el mismo idPedido que [pedido], en la misma posición, y publica la lista.
+     * Se usa para guardar la copia de un pedido que cambió de estado o de repartidor.
+     */
+    fun reemplazar(pedido: Pedido)
 }

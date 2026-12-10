@@ -9,16 +9,15 @@ import cl.duoc.pmy2201.pizzeria.model.Repartidor
 class AsignacionRepartidorService(private val repartidorRepository: RepartidorRepository) {
 
     /**
-     * Toma el repartidor disponible más cercano (menor distanciaKm), lo marca como no disponible y lo retorna.
-     * Retorna null si no hay ninguno disponible.
+     * Toma el repartidor disponible más cercano (menor distanciaKm), lo marca como no disponible en el repositorio
+     * y retorna su copia actualizada (ya no disponible). Retorna null si no hay ninguno disponible.
      */
     fun asignar(): Repartidor? {
-        val repartidor: Repartidor? = repartidorRepository.obtenerTodos()
+        val repartidor: Repartidor = repartidorRepository.repartidores.value
             .sortedBy { candidato: Repartidor -> candidato.distanciaKm }
             .find { candidato: Repartidor -> candidato.disponible }
-        if (repartidor != null) {
-            repartidorRepository.cambiarDisponibilidad(id = repartidor.id, disponible = false)
-        }
-        return repartidor
+            ?: return null
+        repartidorRepository.cambiarDisponibilidad(id = repartidor.id, disponible = false)
+        return repartidorRepository.repartidores.value.find { actualizado: Repartidor -> actualizado.id == repartidor.id }
     }
 }

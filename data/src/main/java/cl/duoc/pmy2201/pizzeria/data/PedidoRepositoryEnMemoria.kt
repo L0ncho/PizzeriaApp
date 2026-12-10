@@ -34,4 +34,18 @@ class PedidoRepositoryEnMemoria(private val capacidad: Int) : PedidoRepository {
         cantidadPedidos++
         _pedidos.value = arregloPedidos.filterNotNull()
     }
+
+    /**
+     * Reemplaza en el arreglo el pedido con el mismo idPedido que [pedido], en la misma posición,
+     * y publica la lista actualizada. Reemplazar un pedido que no existe es un error de programación,
+     * por eso lanza [IllegalArgumentException], igual que [agregar] con el arreglo lleno.
+     */
+    override fun reemplazar(pedido: Pedido) {
+        val indice: Int = (0 until cantidadPedidos).indexOfFirst { posicion: Int ->
+            arregloPedidos[posicion]?.idPedido == pedido.idPedido
+        }
+        require(indice >= 0) { "No existe un pedido con id ${pedido.idPedido}" }
+        arregloPedidos[indice] = pedido
+        _pedidos.value = arregloPedidos.filterNotNull()
+    }
 }

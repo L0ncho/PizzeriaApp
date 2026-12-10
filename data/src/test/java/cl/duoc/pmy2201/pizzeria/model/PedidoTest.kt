@@ -228,43 +228,106 @@ class PedidoTest {
     }
 
     @Test
-    fun cambiarEstadoRecorreEnPreparacionListoEnCaminoYEntregado() {
+    fun pedidoNuevoParteEnRecepcionado() {
         val pedido: Pedido = crearPedido(idPedido = 1, cliente = ana, producto = pepperoni, cantidad = 1)
+
+        assertEquals(EstadoPedido.RECEPCIONADO, pedido.estado)
+    }
+
+    @Test
+    fun pedidoCombinadoParteEnRecepcionado() {
+        val primero: Pedido = crearPedido(idPedido = 1, cliente = ana, producto = pepperoni, cantidad = 1)
+            .copiar(estado = EstadoPedido.EN_CAMINO)
+        val segundo: Pedido = crearPedido(idPedido = 2, cliente = ana, producto = napolitana, cantidad = 1)
+
+        val combinado: Pedido = primero + segundo
+
+        assertEquals(EstadoPedido.RECEPCIONADO, combinado.estado)
+    }
+
+    @Test
+    fun siguienteEstadoRecorreRecepcionadoEnPreparacionEnCaminoYEntregado() {
+        var pedido: Pedido = crearPedido(idPedido = 1, cliente = ana, producto = pepperoni, cantidad = 1)
         val recorridoEsperado: List<EstadoPedido> = listOf(
-            EstadoPedido.LISTO,
+            EstadoPedido.EN_PREPARACION,
             EstadoPedido.EN_CAMINO,
             EstadoPedido.ENTREGADO
         )
 
-        assertEquals(EstadoPedido.EN_PREPARACION, pedido.estado)
+        assertEquals(EstadoPedido.RECEPCIONADO, pedido.estado)
         recorridoEsperado.forEach { estadoEsperado: EstadoPedido ->
-            assertEquals(estadoEsperado, pedido.siguienteEstado())
-            assertTrue(pedido.cambiarEstado())
-            assertEquals(estadoEsperado, pedido.estado)
+            val siguiente: EstadoPedido? = pedido.siguienteEstado()
+            assertEquals(estadoEsperado, siguiente)
+            pedido = pedido.copiar(estado = estadoEsperado)
         }
+        assertNull(pedido.siguienteEstado())
     }
 
     @Test
     fun siguienteEstadoDePedidoEntregadoEsNull() {
-        val pedido: Pedido = crearPedidoEntregado()
+        val pedido: Pedido = crearPedidoEnEstado(EstadoPedido.ENTREGADO)
 
         assertNull(pedido.siguienteEstado())
     }
 
     @Test
-    fun cambiarEstadoDePedidoEntregadoRetornaFalseYNoCambiaElEstado() {
-        val pedido: Pedido = crearPedidoEntregado()
+    fun siguienteEstadoDePedidosCanceladosEsNull() {
+        val canceladoEnRecepcion: Pedido = crearPedidoEnEstado(EstadoPedido.CANCELADO_EN_RECEPCION)
+        val canceladoEnPreparacion: Pedido = crearPedidoEnEstado(EstadoPedido.CANCELADO_EN_PREPARACION)
 
-        val cambio: Boolean = pedido.cambiarEstado()
-
-        assertFalse(cambio)
-        assertEquals(EstadoPedido.ENTREGADO, pedido.estado)
+        assertNull(canceladoEnRecepcion.siguienteEstado())
+        assertNull(canceladoEnPreparacion.siguienteEstado())
     }
 
-    private fun crearPedidoEntregado(): Pedido {
-        val pedido: Pedido = crearPedido(idPedido = 1, cliente = ana, producto = pepperoni, cantidad = 1)
-        repeat(3) { pedido.cambiarEstado() }
-        assertEquals(EstadoPedido.ENTREGADO, pedido.estado)
-        return pedido
+    @Test
+    fun estadoCancelacionEnCadaEstado() {
+        val esperados: Map<EstadoPedido, EstadoPedido?> = mapOf(
+            EstadoPedido.RECEPCIONADO to EstadoPedido.CANCELADO_EN_RECEPCION,
+            EstadoPedido.EN_PREPARACION to EstadoPedido.CANCELADO_EN_PREPARACION,
+            EstadoPedido.EN_CAMINO to null,
+            EstadoPedido.ENTREGADO to null,
+            EstadoPedido.CANCELADO_EN_RECEPCION to null,
+            EstadoPedido.CANCELADO_EN_PREPARACION to null
+        )
+
+        assertEquals(EstadoPedido.entries.toSet(), esperados.keys)
+        esperados.forEach { (estado: EstadoPedido, cancelacionEsperada: EstadoPedido?) ->
+            assertEquals(cancelacionEsperada, crearPedidoEnEstado(estado).estadoCancelacion(), "Estado $estado")
+        }
     }
+
+    @Test
+    fun copiarCambiaSoloEstadoYRepartidorSinModificarElOriginal() {
+        val original: Pedido = Pedido(
+            idPedido = 7,
+            cliente = ana,
+            items = listOf(ItemPedido(producto = pepperoni, cantidad = 2)),
+            notas = "Sin cebolla",
+            fecha = fecha,
+            direccionEntrega = "Los Aromos 45"
+        )
+        val repartidor: Repartidor = Repartidor(
+            id = 1,
+            nombre = "Matías Rojas",
+            telefono = "+56911111111",
+            disponible = false,
+            distanciaKm = 3.5
+        )
+
+        val copia: Pedido = original.copiar(estado = EstadoPedido.EN_CAMINO, repartidor = repartidor)
+
+        assertEquals(EstadoPedido.EN_CAMINO, copia.estado)
+        assertSame(repartidor, copia.repartidor)
+        assertEquals(original.idPedido, copia.idPedido)
+        assertSame(original.cliente, copia.cliente)
+        assertEquals(original.items, copia.items)
+        assertEquals(original.notas, copia.notas)
+        assertEquals(original.fecha, copia.fecha)
+        assertEquals(original.direccionEntrega, copia.direccionEntrega)
+        assertEquals(EstadoPedido.RECEPCIONADO, original.estado)
+        assertNull(original.repartidor)
+    }
+
+    private fun crearPedidoEnEstado(estado: EstadoPedido): Pedido =
+        crearPedido(idPedido = 1, cliente = ana, producto = pepperoni, cantidad = 1).copiar(estado = estado)
 }

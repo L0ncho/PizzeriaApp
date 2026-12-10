@@ -1,12 +1,15 @@
 package cl.duoc.pmy2201.pizzeria.data
 
 import cl.duoc.pmy2201.pizzeria.model.Cliente
+import cl.duoc.pmy2201.pizzeria.model.EstadoPedido
 import cl.duoc.pmy2201.pizzeria.model.ItemPedido
 import cl.duoc.pmy2201.pizzeria.model.Pedido
 import cl.duoc.pmy2201.pizzeria.model.PizzaClasica
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertNotEquals
+import kotlin.test.assertNotSame
 import kotlin.test.assertTrue
 
 class PedidoRepositoryEnMemoriaTest {
@@ -74,5 +77,49 @@ class PedidoRepositoryEnMemoriaTest {
             repositorio.agregar(crearPedido(idPedido = 3))
         }
         assertEquals(2, repositorio.pedidos.value.size)
+    }
+
+    @Test
+    fun reemplazarMantieneLaPosicionYLosDemasPedidos() {
+        val repositorio: PedidoRepositoryEnMemoria = PedidoRepositoryEnMemoria(capacidad = 3)
+        val primero: Pedido = crearPedido(idPedido = 1)
+        val segundo: Pedido = crearPedido(idPedido = 2)
+        val tercero: Pedido = crearPedido(idPedido = 3)
+        repositorio.agregar(primero)
+        repositorio.agregar(segundo)
+        repositorio.agregar(tercero)
+        val segundoEnPreparacion: Pedido = segundo.copiar(estado = EstadoPedido.EN_PREPARACION)
+
+        repositorio.reemplazar(segundoEnPreparacion)
+
+        assertEquals(listOf(primero, segundoEnPreparacion, tercero), repositorio.pedidos.value)
+    }
+
+    @Test
+    fun reemplazarEmiteUnaListaNueva() {
+        val repositorio: PedidoRepositoryEnMemoria = PedidoRepositoryEnMemoria(capacidad = 2)
+        val pedido: Pedido = crearPedido(idPedido = 1)
+        repositorio.agregar(pedido)
+        val listaAnterior: List<Pedido> = repositorio.pedidos.value
+
+        repositorio.reemplazar(pedido.copiar(estado = EstadoPedido.EN_PREPARACION))
+
+        val listaNueva: List<Pedido> = repositorio.pedidos.value
+        assertNotSame(listaAnterior, listaNueva)
+        assertNotEquals(listaAnterior, listaNueva)
+        assertEquals(EstadoPedido.RECEPCIONADO, listaAnterior.single().estado)
+        assertEquals(EstadoPedido.EN_PREPARACION, listaNueva.single().estado)
+    }
+
+    @Test
+    fun reemplazarConIdInexistenteLanzaIllegalArgumentException() {
+        val repositorio: PedidoRepositoryEnMemoria = PedidoRepositoryEnMemoria(capacidad = 2)
+        val pedido: Pedido = crearPedido(idPedido = 1)
+        repositorio.agregar(pedido)
+
+        assertFailsWith<IllegalArgumentException> {
+            repositorio.reemplazar(crearPedido(idPedido = 2))
+        }
+        assertEquals(listOf(pedido), repositorio.pedidos.value)
     }
 }

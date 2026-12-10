@@ -2,38 +2,50 @@ package cl.duoc.pmy2201.pizzeria.data
 
 import cl.duoc.pmy2201.pizzeria.model.Repartidor
 import cl.duoc.pmy2201.pizzeria.util.normalizarTelefono
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 
 /**
  * Repositorio de repartidores que lee `repartidores.csv` una sola vez, al llamar a [cargar],
  * y mantiene los datos en memoria.
+ *
+ * Los repartidores se guardan en un [MutableStateFlow] privado, expuesto con [asStateFlow], para que solo este
+ * repositorio pueda cambiarlos.
  */
 class RepartidorRepositoryCsv(
     private val lectorCsv: LectorCsv = LectorCsv()
 ) : RepartidorRepository {
 
     private var cargado: Boolean = false
-    private var repartidores: List<Repartidor> = emptyList()
     private var errores: List<String> = emptyList()
 
+    private val _repartidores: MutableStateFlow<List<Repartidor>> = MutableStateFlow(emptyList())
+
+    override val repartidores: StateFlow<List<Repartidor>> = _repartidores.asStateFlow()
+
     /**
-     * Lee el archivo la primera vez. Es sincronizada porque se llama desde un hilo de fondo
-     * y más de un ViewModel puede pedir la carga; así el archivo nunca se lee dos veces.
+     * Lee el archivo la primera vez y publica los repartidores. Es sincronizada porque se llama desde un hilo
+     * de fondo y más de un ViewModel puede pedir la carga; así el archivo nunca se lee dos veces.
      */
     @Synchronized
     override fun cargar() {
         if (cargado) return
         val carga: CargaRepartidores = leerArchivo()
-        repartidores = carga.repartidores
         errores = carga.errores
+        _repartidores.value = carga.repartidores
         cargado = true
     }
-
-    override fun obtenerTodos(): List<Repartidor> = repartidores
 
     override fun erroresDeCarga(): List<String> = errores
 
     override fun cambiarDisponibilidad(id: Int, disponible: Boolean) {
-        repartidores.find { repartidor: Repartidor -> repartidor.id == id }?.disponible = disponible
+        _repartidores.update { actuales: List<Repartidor> ->
+            actuales.map { repartidor: Repartidor ->
+                if (repartidor.id == id) repartidor.copiar(disponible = disponible) else repartidor
+            }
+        }
     }
 
     private fun leerArchivo(): CargaRepartidores {

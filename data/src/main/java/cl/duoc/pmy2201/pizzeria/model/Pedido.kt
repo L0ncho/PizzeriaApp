@@ -15,19 +15,20 @@ import java.time.LocalDate
  * @property fecha Fecha del pedido; por defecto, el día actual.
  * @property direccionEntrega Dirección donde se entrega este pedido; por defecto, la dirección del [cliente].
  * Es propia de cada pedido para que un cliente registrado pueda pedir a otra dirección sin cambiar la suya.
+ * @property estado Estado actual del pedido; por defecto, [EstadoPedido.RECEPCIONADO].
+ *
+ * El pedido no se modifica después de creado: cada cambio de [estado] o [repartidor] crea una copia con [copiar].
  */
 class Pedido(
     val idPedido: Int,
     val cliente: Cliente,
     val items: List<ItemPedido>,
     val notas: String?,
-    var repartidor: Repartidor? = null,
+    val repartidor: Repartidor? = null,
     val fecha: LocalDate = LocalDate.now(),
-    val direccionEntrega: String = cliente.direccion
+    val direccionEntrega: String = cliente.direccion,
+    val estado: EstadoPedido = EstadoPedido.RECEPCIONADO
 ) {
-
-    var estado: EstadoPedido = EstadoPedido.EN_PREPARACION
-        private set
 
     /**
      * Las [notas] sin espacios en los extremos, o "Sin notas" si son null o quedan vacías.
@@ -62,7 +63,7 @@ class Pedido(
      * Combina este pedido con [otro] del mismo cliente usando el operador `+`.
      * El nuevo pedido recibe un identificador propio desde [ID_INICIAL_COMBINADOS], usa el [cliente], la [fecha]
      * y la [direccionEntrega] de este pedido, no tiene repartidor
-     * y parte en estado [EstadoPedido.EN_PREPARACION] (En preparación).
+     * y parte en estado [EstadoPedido.RECEPCIONADO] (Recepcionado).
      * Los items se suman; si un producto está en ambos (según `==`), queda una sola línea con la cantidad sumada.
      * Las notas que no son null se unen con " / ". El total se recalcula con [calcularTotal], incluidos los descuentos.
      * No modifica los pedidos originales.
@@ -112,23 +113,48 @@ class Pedido(
     }
 
     /**
-     * Retorna el estado que sigue al actual, o null si el pedido ya fue entregado.
+     * Retorna el estado que sigue al actual (Recepcionado → En preparación → En camino → Entregado),
+     * o null si el pedido ya fue entregado o cancelado.
      */
     fun siguienteEstado(): EstadoPedido? = when (estado) {
-        EstadoPedido.EN_PREPARACION -> EstadoPedido.LISTO
-        EstadoPedido.LISTO -> EstadoPedido.EN_CAMINO
+        EstadoPedido.RECEPCIONADO -> EstadoPedido.EN_PREPARACION
+        EstadoPedido.EN_PREPARACION -> EstadoPedido.EN_CAMINO
         EstadoPedido.EN_CAMINO -> EstadoPedido.ENTREGADO
-        EstadoPedido.ENTREGADO -> null
+        EstadoPedido.ENTREGADO,
+        EstadoPedido.CANCELADO_EN_RECEPCION,
+        EstadoPedido.CANCELADO_EN_PREPARACION -> null
     }
 
     /**
-     * Avanza al siguiente estado. Retorna false si el pedido ya fue entregado.
+     * Retorna el estado al que pasa el pedido si se cancela ahora, o null si en su estado actual
+     * ya no se puede cancelar. Solo se cancela en Recepcionado o en En preparación.
      */
-    fun cambiarEstado(): Boolean {
-        val siguiente: EstadoPedido = siguienteEstado() ?: return false
-        estado = siguiente
-        return true
+    fun estadoCancelacion(): EstadoPedido? = when (estado) {
+        EstadoPedido.RECEPCIONADO -> EstadoPedido.CANCELADO_EN_RECEPCION
+        EstadoPedido.EN_PREPARACION -> EstadoPedido.CANCELADO_EN_PREPARACION
+        EstadoPedido.EN_CAMINO,
+        EstadoPedido.ENTREGADO,
+        EstadoPedido.CANCELADO_EN_RECEPCION,
+        EstadoPedido.CANCELADO_EN_PREPARACION -> null
     }
+
+    /**
+     * Retorna un pedido nuevo con el mismo [idPedido], [cliente], [items], [notas], [fecha] y [direccionEntrega],
+     * y con el [estado] y el [repartidor] indicados. No modifica este pedido.
+     * No valida la transición de estado: eso lo hacen los servicios.
+     * Se crea una copia en vez de modificar el pedido para que el repositorio publique una lista distinta
+     * y su `StateFlow` emita.
+     */
+    fun copiar(estado: EstadoPedido = this.estado, repartidor: Repartidor? = this.repartidor): Pedido = Pedido(
+        idPedido = idPedido,
+        cliente = cliente,
+        items = items,
+        notas = notas,
+        repartidor = repartidor,
+        fecha = fecha,
+        direccionEntrega = direccionEntrega,
+        estado = estado
+    )
 
     companion object {
         /**

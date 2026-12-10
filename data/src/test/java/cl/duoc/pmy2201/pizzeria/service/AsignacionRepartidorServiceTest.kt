@@ -18,15 +18,15 @@ class AsignacionRepartidorServiceTest {
 
     @Test
     fun asignaAlDisponibleMasCercanoYLoMarcaComoNoDisponible() {
-        val repartidores: List<Repartidor> = crearRepartidores()
-        val servicio: AsignacionRepartidorService = AsignacionRepartidorService(RepartidorRepositoryFalso(repartidores))
+        val repositorio: RepartidorRepositoryFalso = RepartidorRepositoryFalso(crearRepartidores())
+        val servicio: AsignacionRepartidorService = AsignacionRepartidorService(repositorio)
 
         val asignado: Repartidor? = servicio.asignar()
 
         assertNotNull(asignado)
         assertEquals(3, asignado.id)
         assertFalse(asignado.disponible)
-        assertFalse(repartidores[2].disponible)
+        assertFalse(repositorio.repartidores.value[2].disponible)
     }
 
     @Test

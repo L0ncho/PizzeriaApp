@@ -61,19 +61,26 @@ class InventarioRepositoryFalso(
     override fun erroresDeCarga(): List<String> = emptyList()
 }
 
-/** [RepartidorRepository] falso para pruebas, con los [repartidores] que recibe y sin errores de carga. */
+/**
+ * [RepartidorRepository] falso para pruebas, sin errores de carga. Publica [repartidoresIniciales] en
+ * [repartidores] desde el constructor; cada cambio de disponibilidad reemplaza al repartidor por su copia.
+ */
 class RepartidorRepositoryFalso(
-    private val repartidores: List<Repartidor>
+    repartidoresIniciales: List<Repartidor>
 ) : RepartidorRepository {
 
-    /** No hace nada: los repartidores ya vienen listos en [repartidores]. */
-    override fun cargar() {}
+    private val _repartidores: MutableStateFlow<List<Repartidor>> = MutableStateFlow(repartidoresIniciales)
 
-    override fun obtenerTodos(): List<Repartidor> = repartidores
+    override val repartidores: StateFlow<List<Repartidor>> = _repartidores.asStateFlow()
+
+    /** No hace nada: los repartidores ya vienen listos desde el constructor. */
+    override fun cargar() {}
 
     override fun erroresDeCarga(): List<String> = emptyList()
 
     override fun cambiarDisponibilidad(id: Int, disponible: Boolean) {
-        repartidores.find { repartidor: Repartidor -> repartidor.id == id }?.disponible = disponible
+        _repartidores.value = _repartidores.value.map { repartidor: Repartidor ->
+            if (repartidor.id == id) repartidor.copiar(disponible = disponible) else repartidor
+        }
     }
 }
