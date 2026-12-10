@@ -10,6 +10,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
+import androidx.test.espresso.Espresso
 import androidx.test.platform.app.InstrumentationRegistry
 import cl.duoc.pmy2201.pizzeria.model.PizzaClasica
 import cl.duoc.pmy2201.pizzeria.model.Producto
@@ -94,11 +95,20 @@ class FormularioPedidoTest {
     private fun campo(@StringRes etiqueta: Int): SemanticsNodeInteraction =
         reglaCompose.onNodeWithText(contexto.getString(etiqueta)).performScrollTo()
 
+    /**
+     * Cierra el teclado antes de verificar nodos. En una pantalla chica en horizontal el teclado ocupa toda la
+     * pantalla (modo de extracción) y tapa el formulario, así que los textos quedarían como no visibles.
+     */
+    private fun cerrarTeclado() {
+        Espresso.closeSoftKeyboard()
+    }
+
     @Test
     fun nombreInvalidoSinSalirDelCampoNoMuestraError() {
         mostrarFormulario()
 
         campo(R.string.campo_nombre).performTextInput("A")
+        cerrarTeclado()
 
         reglaCompose.onNodeWithText(contexto.getString(R.string.error_nombre)).assertDoesNotExist()
     }
@@ -109,6 +119,7 @@ class FormularioPedidoTest {
         campo(R.string.campo_nombre).performTextInput("A")
 
         campo(R.string.campo_telefono).performClick()
+        cerrarTeclado()
 
         reglaCompose.onNodeWithText(contexto.getString(R.string.error_nombre)).performScrollTo().assertIsDisplayed()
     }
@@ -118,9 +129,11 @@ class FormularioPedidoTest {
         mostrarFormulario()
         campo(R.string.campo_nombre).performTextInput("A")
         campo(R.string.campo_telefono).performClick()
+        cerrarTeclado()
         reglaCompose.onNodeWithText(contexto.getString(R.string.error_nombre)).performScrollTo().assertIsDisplayed()
 
         campo(R.string.campo_nombre).performTextInput("na")
+        cerrarTeclado()
 
         reglaCompose.onNodeWithText(contexto.getString(R.string.error_nombre)).assertDoesNotExist()
         reglaCompose.onNodeWithText(contexto.getString(R.string.titulo_datos_cliente)).performScrollTo().assertIsDisplayed()
@@ -132,9 +145,11 @@ class FormularioPedidoTest {
 
         campo(R.string.campo_correo).performClick()
         campo(R.string.campo_direccion).performClick()
+        cerrarTeclado()
         reglaCompose.onNodeWithText(contexto.getString(R.string.error_correo)).assertDoesNotExist()
 
         reglaCompose.onNodeWithText(contexto.getString(R.string.boton_continuar)).performScrollTo().performClick()
+        cerrarTeclado()
 
         reglaCompose.onNodeWithText(contexto.getString(R.string.error_nombre)).performScrollTo().assertIsDisplayed()
         reglaCompose.onNodeWithText(contexto.getString(R.string.error_correo)).assertDoesNotExist()
