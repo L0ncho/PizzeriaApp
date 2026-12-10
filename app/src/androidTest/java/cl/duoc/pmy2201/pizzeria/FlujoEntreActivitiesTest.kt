@@ -21,6 +21,7 @@ import androidx.test.espresso.Espresso
 import androidx.test.platform.app.InstrumentationRegistry
 import cl.duoc.pmy2201.pizzeria.model.ResumenDia
 import cl.duoc.pmy2201.pizzeria.ui.R
+import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 
@@ -40,6 +41,11 @@ class FlujoEntreActivitiesTest {
     val reglaCompose: ComposeTestRule = createEmptyComposeRule()
 
     private val contexto: Context = InstrumentationRegistry.getInstrumentation().targetContext
+
+    @Before
+    fun prepararPermisos() {
+        concederNotificaciones()
+    }
 
     /** Espera hasta que exista al menos un nodo que cumpla [condicion]. */
     private fun esperarNodo(condicion: SemanticsMatcher) {

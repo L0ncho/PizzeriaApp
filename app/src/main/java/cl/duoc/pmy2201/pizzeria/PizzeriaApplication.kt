@@ -1,6 +1,9 @@
 package cl.duoc.pmy2201.pizzeria
 
 import android.app.Application
+import androidx.core.app.NotificationChannelCompat
+import androidx.core.app.NotificationManagerCompat
+import cl.duoc.pmy2201.pizzeria.ui.R as UiR
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -16,6 +19,10 @@ import kotlinx.coroutines.launch
  * (por ejemplo, al restaurar la sección que estaba al frente), donde [cl.duoc.pmy2201.pizzeria.ui.viewmodel.MainViewModel]
  * no se crea. Cuando sí se abre Inicio, el ViewModel también llama a `cargar()` para mostrar sus etapas;
  * no hay doble lectura porque `cargar()` es `@Synchronized` y no vuelve a leer los archivos si ya se cargaron.
+ *
+ * También crea el canal de notificaciones de repartos ([EntregaService.CANAL_REPARTOS]). Desde API 26 toda
+ * notificación necesita un canal; crearlo aquí asegura que exista antes de la primera, y crearlo de nuevo
+ * no cambia nada. En versiones anteriores [NotificationManagerCompat] lo ignora.
  */
 class PizzeriaApplication : Application() {
 
@@ -32,10 +39,23 @@ class PizzeriaApplication : Application() {
     override fun onCreate() {
         super.onCreate()
         contenedor = ContenedorDependencias(applicationContext.assets)
+        crearCanalRepartos()
         alcanceAplicacion.launch {
             contenedor.productoRepository.cargar()
             contenedor.inventarioRepository.cargar()
             contenedor.repartidorRepository.cargar()
         }
+    }
+
+    /** Crea el canal de notificaciones de repartos con su nombre y descripción de strings.xml. */
+    private fun crearCanalRepartos() {
+        val canal: NotificationChannelCompat = NotificationChannelCompat.Builder(
+            EntregaService.CANAL_REPARTOS,
+            NotificationManagerCompat.IMPORTANCE_DEFAULT
+        )
+            .setName(getString(UiR.string.canal_repartos_nombre))
+            .setDescription(getString(UiR.string.canal_repartos_descripcion))
+            .build()
+        NotificationManagerCompat.from(this).createNotificationChannel(canal)
     }
 }

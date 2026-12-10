@@ -210,6 +210,66 @@ class PedidosViewModelTest {
     }
 
     @Test
+    fun avanzarAEnCaminoPublicaRepartoPorIniciar() = runTest(dispatcher) {
+        val repartidores: RepartidorRepositoryFalso = crearRepartidores(disponible = true)
+        val pedidoService: PedidoService = crearPedidoService(repartidores)
+        val viewModel: PedidosViewModel = crearViewModel(repartidores, pedidoService)
+        val pedido: Pedido = registrarPedido(pedidoService)
+        viewModel.avanzar(pedido.idPedido)
+
+        viewModel.avanzar(pedido.idPedido)
+
+        assertEquals(pedido.idPedido, viewModel.repartoPorIniciar.value)
+    }
+
+    @Test
+    fun avanzarAOtrosEstadosNoPublicaRepartoPorIniciar() = runTest(dispatcher) {
+        val repartidores: RepartidorRepositoryFalso = crearRepartidores(disponible = true)
+        val pedidoService: PedidoService = crearPedidoService(repartidores)
+        val viewModel: PedidosViewModel = crearViewModel(repartidores, pedidoService)
+        val pedido: Pedido = registrarPedido(pedidoService)
+
+        viewModel.avanzar(pedido.idPedido)
+        val alPasarAPreparacion: Int? = viewModel.repartoPorIniciar.value
+        viewModel.avanzar(pedido.idPedido)
+        viewModel.repartoIniciado()
+        viewModel.avanzar(pedido.idPedido)
+        val alEntregar: Int? = viewModel.repartoPorIniciar.value
+
+        assertNull(alPasarAPreparacion)
+        assertEquals(EstadoPedido.ENTREGADO, pedidoService.buscarPorId(pedido.idPedido)?.estado)
+        assertNull(alEntregar)
+    }
+
+    @Test
+    fun avanzarSinRepartidorNoPublicaRepartoPorIniciar() = runTest(dispatcher) {
+        val repartidores: RepartidorRepositoryFalso = crearRepartidores(disponible = false)
+        val pedidoService: PedidoService = crearPedidoService(repartidores)
+        val viewModel: PedidosViewModel = crearViewModel(repartidores, pedidoService)
+        val pedido: Pedido = registrarPedido(pedidoService)
+        viewModel.avanzar(pedido.idPedido)
+
+        viewModel.avanzar(pedido.idPedido)
+
+        assertEquals(ResultadoCambioEstado.SinRepartidor, viewModel.ultimoResultado.value)
+        assertNull(viewModel.repartoPorIniciar.value)
+    }
+
+    @Test
+    fun repartoIniciadoDejaRepartoPorIniciarEnNull() = runTest(dispatcher) {
+        val repartidores: RepartidorRepositoryFalso = crearRepartidores(disponible = true)
+        val pedidoService: PedidoService = crearPedidoService(repartidores)
+        val viewModel: PedidosViewModel = crearViewModel(repartidores, pedidoService)
+        val pedido: Pedido = registrarPedido(pedidoService)
+        viewModel.avanzar(pedido.idPedido)
+        viewModel.avanzar(pedido.idPedido)
+
+        viewModel.repartoIniciado()
+
+        assertNull(viewModel.repartoPorIniciar.value)
+    }
+
+    @Test
     fun destacarUnPedidoExistenteLoPublica() = runTest(dispatcher) {
         val repartidores: RepartidorRepositoryFalso = crearRepartidores(disponible = true)
         val pedidoService: PedidoService = crearPedidoService(repartidores)

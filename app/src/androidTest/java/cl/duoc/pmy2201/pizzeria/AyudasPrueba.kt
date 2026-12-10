@@ -1,6 +1,10 @@
 package cl.duoc.pmy2201.pizzeria
 
+import android.Manifest
+import android.app.Instrumentation
+import android.os.Build
 import androidx.test.core.app.ApplicationProvider
+import androidx.test.platform.app.InstrumentationRegistry
 import cl.duoc.pmy2201.pizzeria.model.Pedido
 import cl.duoc.pmy2201.pizzeria.model.Producto
 import cl.duoc.pmy2201.pizzeria.service.ResultadoSolicitud
@@ -11,6 +15,21 @@ import org.junit.Assert.assertTrue
  * Funciones comunes de las pruebas instrumentadas de :app. Trabajan con el [ContenedorDependencias] de
  * [PizzeriaApplication], que vive mientras viva el proceso y se comparte entre todas las pruebas.
  */
+
+/**
+ * En API 33+ concede a la app el permiso de notificaciones, para que el diálogo con que Inicio lo pide no tape
+ * la pantalla durante las pruebas y para que [EntregaService] publique sus notificaciones.
+ * En versiones anteriores no es un permiso que se pida, así que no hace nada.
+ */
+fun concederNotificaciones() {
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+        val instrumentacion: Instrumentation = InstrumentationRegistry.getInstrumentation()
+        instrumentacion.uiAutomation.grantRuntimePermission(
+            instrumentacion.targetContext.packageName,
+            Manifest.permission.POST_NOTIFICATIONS
+        )
+    }
+}
 
 /**
  * Retorna un nombre de cliente que no se repite entre pruebas, para distinguir sus datos en el contenedor

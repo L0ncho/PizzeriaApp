@@ -6,6 +6,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.asLiveData
 import cl.duoc.pmy2201.pizzeria.data.PedidoRepository
 import cl.duoc.pmy2201.pizzeria.data.RepartidorRepository
+import cl.duoc.pmy2201.pizzeria.model.EstadoPedido
 import cl.duoc.pmy2201.pizzeria.model.Pedido
 import cl.duoc.pmy2201.pizzeria.model.Repartidor
 import cl.duoc.pmy2201.pizzeria.service.PedidoService
@@ -14,7 +15,7 @@ import kotlinx.coroutines.flow.map
 
 /**
  * Estado de la pantalla de Pedidos: los pedidos del día, si hay un repartidor disponible, el resultado
- * del último cambio de estado y el pedido destacado.
+ * del último cambio de estado, el pedido destacado y el pedido cuya entrega falta iniciar.
  *
  * No aplica reglas de negocio: avanza y cancela a través de [PedidoService]. Solo publica [ultimoResultado];
  * los pedidos, el inventario y los repartidores se actualizan solos, aquí y en los otros ViewModels,
@@ -49,9 +50,29 @@ class PedidosViewModel(
     /** Id del pedido que la pantalla debe mostrar destacado, o null si no hay ninguno. Ver [destacar]. */
     val pedidoDestacado: LiveData<Int?> = _pedidoDestacado
 
-    /** Avanza el pedido [idPedido] con [PedidoService.avanzarEstado] y publica el resultado en [ultimoResultado]. */
+    private val _repartoPorIniciar: MutableLiveData<Int?> = MutableLiveData(null)
+
+    /**
+     * Id del pedido que acaba de salir a reparto y cuya entrega aún no se inició, o null si no hay ninguno.
+     * Quien inicia la entrega llama a [repartoIniciado] para no iniciarla dos veces.
+     */
+    val repartoPorIniciar: LiveData<Int?> = _repartoPorIniciar
+
+    /**
+     * Avanza el pedido [idPedido] con [PedidoService.avanzarEstado] y publica el resultado en [ultimoResultado].
+     * Si el pedido quedó [EstadoPedido.EN_CAMINO], publica también su id en [repartoPorIniciar].
+     */
     fun avanzar(idPedido: Int) {
-        _ultimoResultado.value = pedidoService.avanzarEstado(idPedido)
+        val resultado: ResultadoCambioEstado = pedidoService.avanzarEstado(idPedido)
+        _ultimoResultado.value = resultado
+        if (resultado is ResultadoCambioEstado.Actualizado && resultado.pedido.estado == EstadoPedido.EN_CAMINO) {
+            _repartoPorIniciar.value = resultado.pedido.idPedido
+        }
+    }
+
+    /** Deja [repartoPorIniciar] en null después de iniciar la entrega del pedido publicado. */
+    fun repartoIniciado() {
+        _repartoPorIniciar.value = null
     }
 
     /** Cancela el pedido [idPedido] con [PedidoService.cancelar] y publica el resultado en [ultimoResultado]. */

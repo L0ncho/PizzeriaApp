@@ -6,6 +6,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
+import androidx.core.content.ContextCompat
 import cl.duoc.pmy2201.pizzeria.ui.theme.PizzeriaAppTheme
 import cl.duoc.pmy2201.pizzeria.ui.view.RutaPedidos
 import cl.duoc.pmy2201.pizzeria.ui.viewmodel.Pantalla
@@ -25,6 +26,10 @@ import cl.duoc.pmy2201.pizzeria.util.idPedidoDesdeEnlace
  * - [onNewIntent], cuando la Activity ya existe y recibe otro intent; [setIntent] lo guarda como el actual.
  *
  * Los intents de la navegación interna ([abrirPantalla]) no tienen acción VIEW, así que se ignoran.
+ *
+ * Cuando un pedido sale a reparto, [PedidosViewModel.repartoPorIniciar] publica su id: la Activity inicia
+ * [EntregaService] con `ContextCompat.startForegroundService` y llama a [PedidosViewModel.repartoIniciado],
+ * así el reparto no se inicia de nuevo al girar la pantalla.
  */
 class PedidosActivity : ComponentActivity() {
 
@@ -36,6 +41,12 @@ class PedidosActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         if (savedInstanceState == null) {
             mostrarEnlace(intent)
+        }
+        pedidosViewModel.repartoPorIniciar.observe(this) { idPedido: Int? ->
+            if (idPedido != null) {
+                ContextCompat.startForegroundService(this, EntregaService.crearIntent(this, idPedido))
+                pedidosViewModel.repartoIniciado()
+            }
         }
 
         enableEdgeToEdge()

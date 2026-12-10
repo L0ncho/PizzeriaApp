@@ -104,4 +104,11 @@
     <string name="repartidores_vacio">Aún no hay repartidores</string>
 
     <string name="titulo_avisos">Avisos de carga</string>
+
+    <string name="canal_repartos_nombre">Repartos</string>
+    <string name="canal_repartos_descripcion">Avisos de pedidos en camino y entregados</string>
+    <string name="notificacion_en_camino">Pedido #%1$d de %2$s: en camino</string>
+    <string name="notificacion_entregado">Pedido #%1$d de %2$s: entregado</string>
+    <string name="notificacion_servicio">Repartos en curso: %1$d</string>
+    <string name="aviso_notificaciones_desactivadas">Las notificaciones están desactivadas</string>
 </resources>

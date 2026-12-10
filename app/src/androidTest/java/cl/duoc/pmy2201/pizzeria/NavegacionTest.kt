@@ -23,6 +23,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import cl.duoc.pmy2201.pizzeria.ui.R
 import org.hamcrest.Matchers.allOf
 import org.junit.After
+import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 
@@ -54,6 +55,11 @@ class NavegacionTest {
         escenario = ActivityScenario.launch(clase)
         Intents.init()
         intending(anyIntent()).respondWith(Instrumentation.ActivityResult(Activity.RESULT_OK, null))
+    }
+
+    @Before
+    fun prepararPermisos() {
+        concederNotificaciones()
     }
 
     @After
