@@ -1,3 +1,5 @@
 <resources>
     <string name="app_name">La Nonna</string>
+    <string name="permiso_leer_pedidos_etiqueta">Leer pedidos de La Nonna</string>
+    <string name="permiso_leer_pedidos_descripcion">Permite a las apps de la pizzería consultar los pedidos del día.</string>
 </resources>
