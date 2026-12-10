@@ -27,7 +27,7 @@ import cl.duoc.pmy2201.pizzeria.ui.viewmodel.Pantalla
 
 /**
  * Pantalla de inicio: el resumen del día, los accesos directos a las demás secciones y, al final,
- * los avisos de carga. No tiene barra superior propia; la pone [PantallaPrincipal].
+ * los avisos de carga. No tiene barra superior propia; la pone [MarcoPantalla].
  * Al tocar un acceso directo se llama a [onNavegar] con su pantalla.
  */
 @Composable

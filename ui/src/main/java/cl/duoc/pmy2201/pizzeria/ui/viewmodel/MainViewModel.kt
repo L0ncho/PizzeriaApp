@@ -24,7 +24,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 
 /**
- * Estado de la pantalla de Inicio, de la navegación y de la carga inicial de la app.
+ * Estado de la pantalla de Inicio y de la carga inicial de la app.
  *
  * La carga inicial pide a los repositorios que lean sus datos. Esa lectura es de entrada/salida y puede tardar,
  * por eso se hace en [dispatcherCarga] (de fondo) y no bloquea el hilo principal. Pasa por las etapas de
@@ -51,7 +51,6 @@ class MainViewModel(
 ) : ViewModel() {
 
     private val _etapaCarga: MutableLiveData<EtapaCarga> = MutableLiveData(EtapaCarga.CARGANDO_DATOS)
-    private val _pantallaActual: MutableLiveData<Pantalla> = MutableLiveData(Pantalla.INICIO)
     private val _erroresCarga: MutableLiveData<List<String>> = MutableLiveData(emptyList())
 
     /**
@@ -59,12 +58,6 @@ class MainViewModel(
      * La carga terminó cuando llega a [EtapaCarga.LISTA].
      */
     val etapaCarga: LiveData<EtapaCarga> = _etapaCarga
-
-    /**
-     * Pantalla que se está mostrando; parte en [Pantalla.INICIO].
-     * Se guarda aquí para que sobreviva a la rotación.
-     */
-    val pantallaActual: LiveData<Pantalla> = _pantallaActual
 
     /** Errores encontrados al cargar productos, inventario y repartidores; vacío hasta terminar la carga. */
     val erroresCarga: LiveData<List<String>> = _erroresCarga
@@ -96,11 +89,6 @@ class MainViewModel(
             _erroresCarga.value = errores
             _etapaCarga.value = EtapaCarga.LISTA
         }
-    }
-
-    /** Cambia la [pantallaActual] a [pantalla]. */
-    fun navegarA(pantalla: Pantalla) {
-        _pantallaActual.value = pantalla
     }
 
     /**

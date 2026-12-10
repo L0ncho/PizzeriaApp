@@ -24,6 +24,23 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+        <activity
+            android:name=".NuevoPedidoActivity"
+            android:exported="false"
+            android:theme="@style/Theme.PizzeriaApp"
+            android:windowSoftInputMode="adjustResize" />
+        <activity
+            android:name=".PedidosActivity"
+            android:exported="false"
+            android:theme="@style/Theme.PizzeriaApp" />
+        <activity
+            android:name=".ClientesActivity"
+            android:exported="false"
+            android:theme="@style/Theme.PizzeriaApp" />
+        <activity
+            android:name=".ProductosActivity"
+            android:exported="false"
+            android:theme="@style/Theme.PizzeriaApp" />
     </application>
 
 </manifest>

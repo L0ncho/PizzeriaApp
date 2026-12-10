@@ -1,8 +1,9 @@
 package cl.duoc.pmy2201.pizzeria.ui.viewmodel
 
 /**
- * Pantallas de la app entre las que navega el operador.
- * La pantalla actual se guarda en [cl.duoc.pmy2201.pizzeria.ui.viewmodel.MainViewModel] para que sobreviva a la rotación.
+ * Secciones de la app entre las que navega el operador.
+ * Cada sección se muestra en su propia Activity, así que la sección actual no se guarda en ningún ViewModel:
+ * la define la Activity que está al frente. La interfaz avisa la sección elegida y la app abre su Activity.
  */
 enum class Pantalla {
 

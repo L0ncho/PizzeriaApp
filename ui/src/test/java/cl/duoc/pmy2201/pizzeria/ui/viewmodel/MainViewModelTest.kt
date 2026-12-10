@@ -148,17 +148,6 @@ class MainViewModelTest {
     }
 
     @Test
-    fun pantallaActualParteEnInicioYNavegarALaCambia() = runTest(dispatcher) {
-        val viewModel: MainViewModel = crearViewModel()
-
-        assertEquals(Pantalla.INICIO, viewModel.pantallaActual.value)
-
-        viewModel.navegarA(Pantalla.CLIENTES)
-
-        assertEquals(Pantalla.CLIENTES, viewModel.pantallaActual.value)
-    }
-
-    @Test
     fun resumenSeActualizaAlAgregarClienteOPedidoEnLosRepositorios() = runTest(dispatcher) {
         val viewModel: MainViewModel = crearViewModel()
         observarResumen(viewModel)
