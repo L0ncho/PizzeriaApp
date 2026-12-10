@@ -152,6 +152,61 @@ class InventarioServiceTest {
     }
 
     @Test
+    fun devolverSumaLosIngredientesDeTodosLosItems() {
+        val inventario: MutableMap<String, Int> = crearInventario()
+        val inventarioService: InventarioService = InventarioService(InventarioRepositoryFalso(inventario))
+        val margarita: Producto = Producto(
+            nombre = "Margarita",
+            precio = 9990.0,
+            ingredientes = mapOf("Queso mozzarella" to 200),
+            categoria = Categoria.PIZZA
+        )
+
+        val devueltos: Map<String, Int> = inventarioService.devolver(
+            listOf(
+                ItemPedido(producto = cuatroQuesos, cantidad = 2),
+                ItemPedido(producto = margarita, cantidad = 1)
+            )
+        )
+
+        assertEquals(mapOf("Queso mozzarella" to 500, "Queso azul" to 120), devueltos)
+        assertEquals(mapOf("Queso mozzarella" to 8500, "Queso azul" to 270), inventario)
+    }
+
+    @Test
+    fun devolverConIngredienteInexistenteLanzaExcepcionSinModificarNada() {
+        val inventario: MutableMap<String, Int> = crearInventario()
+        val inventarioService: InventarioService = InventarioService(InventarioRepositoryFalso(inventario))
+        val conIngredienteInexistente: Producto = Producto(
+            nombre = "Hawaiana",
+            precio = 11990.0,
+            ingredientes = mapOf("Queso mozzarella" to 250, "Piña" to 120),
+            categoria = Categoria.PIZZA
+        )
+
+        assertFailsWith<IllegalArgumentException> {
+            inventarioService.devolver(listOf(ItemPedido(producto = conIngredienteInexistente, cantidad = 1)))
+        }
+
+        assertEquals(crearInventario(), inventario)
+    }
+
+    @Test
+    fun devolverQueDesbordaLanzaArithmeticExceptionSinModificarNada() {
+        val inventario: MutableMap<String, Int> = mutableMapOf(
+            "Queso mozzarella" to 8000,
+            "Queso azul" to Int.MAX_VALUE - 10
+        )
+        val inventarioService: InventarioService = InventarioService(InventarioRepositoryFalso(inventario))
+
+        assertFailsWith<ArithmeticException> {
+            inventarioService.devolver(listOf(ItemPedido(producto = cuatroQuesos, cantidad = 1)))
+        }
+
+        assertEquals(mapOf("Queso mozzarella" to 8000, "Queso azul" to Int.MAX_VALUE - 10), inventario)
+    }
+
+    @Test
     fun calcularIngredientesLoteConValoresQueDesbordanLanzaExcepcion() {
         val inventarioService: InventarioService = InventarioService(InventarioRepositoryFalso(crearInventario()))
 

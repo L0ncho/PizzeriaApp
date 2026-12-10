@@ -118,6 +118,30 @@ class InventarioService(
     }
 
     /**
+     * Inversa de [prepararLote]: calcula con [calcularNecesarios] las cantidades acumuladas de todos los [items],
+     * las suma al inventario con [Math.addExact] y las guarda con una sola llamada al repositorio.
+     * Retorna lo devuelto. Es de todo o nada: primero valida todos los ingredientes y calcula todo el stock final;
+     * si algo falla, no se modifica ningún ingrediente.
+     *
+     * @throws IllegalArgumentException si algún ingrediente no existe en el inventario.
+     * @throws ArithmeticException si alguna cantidad o algún stock final supera el máximo de Int.
+     */
+    fun devolver(items: List<ItemPedido>): Map<String, Int> {
+        val devueltos: Map<String, Int> = calcularNecesarios(items)
+        val inventario: Map<String, Int> = inventarioRepository.inventario.value
+
+        devueltos.keys.forEach { ingrediente: String ->
+            require(inventario.containsKey(ingrediente)) { "El ingrediente '$ingrediente' no existe en el inventario." }
+        }
+
+        val stockFinal: Map<String, Int> = devueltos.mapValues { entrada: Map.Entry<String, Int> ->
+            Math.addExact(inventario.getValue(entrada.key), entrada.value)
+        }
+        inventarioRepository.actualizar(stockFinal)
+        return devueltos
+    }
+
+    /**
      * Suma [cantidad] al stock de [ingrediente]: calcula el nuevo stock con [Math.addExact]
      * y lo guarda en el repositorio.
      *

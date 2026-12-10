@@ -40,4 +40,17 @@ class AsignacionRepartidorServiceTest {
 
         assertNull(terceraAsignacion)
     }
+
+    @Test
+    fun liberarDejaAlRepartidorDisponibleEnElRepositorio() {
+        val repositorio: RepartidorRepositoryFalso = RepartidorRepositoryFalso(crearRepartidores())
+        val servicio: AsignacionRepartidorService = AsignacionRepartidorService(repositorio)
+
+        servicio.liberar(idRepartidor = 2)
+
+        assertEquals(
+            listOf(true, true, true),
+            repositorio.repartidores.value.map { repartidor: Repartidor -> repartidor.disponible }
+        )
+    }
 }

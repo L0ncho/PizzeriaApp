@@ -20,4 +20,9 @@ class AsignacionRepartidorService(private val repartidorRepository: RepartidorRe
         repartidorRepository.cambiarDisponibilidad(id = repartidor.id, disponible = false)
         return repartidorRepository.repartidores.value.find { actualizado: Repartidor -> actualizado.id == repartidor.id }
     }
+
+    /** Deja disponible en el repositorio al repartidor con id [idRepartidor], por ejemplo al entregar un pedido. */
+    fun liberar(idRepartidor: Int) {
+        repartidorRepository.cambiarDisponibilidad(id = idRepartidor, disponible = true)
+    }
 }
