@@ -40,3 +40,20 @@ Varias pantallas, menú con íconos, animaciones al cambiar de pantalla, indicad
 | Fin de la carga | El texto del indicador desaparecía de golpe mientras la rueda se desvanecía | El indicador recuerda el último mensaje, y el texto se desvanece junto con la rueda |
 | Compilar después de separar `:ui` | Faltaba la dependencia `activity-compose`, que se necesita para el botón Atrás (`BackHandler`) | Se agregó a `ui/build.gradle.kts` |
 | Pantalla de Inicio | Quedaba mucho espacio vacío | Se agregaron accesos directos a las demás secciones |
+
+## Semana 7
+
+La app se reorganizó con el patrón MVVM y tres ViewModels: `MainViewModel` (Inicio, navegación y carga inicial), `RegistroViewModel` (formulario de nuevo pedido) y `ConsultaViewModel` (Productos, Pedidos y Clientes). Cada repositorio pasó a tener una interfaz y a ser la única fuente de los datos: los tres ViewModels comparten los mismos repositorios, así que un pedido registrado se ve de inmediato en todas las pantallas. Se agregaron pruebas de integración entre los ViewModels y pruebas de interfaz en el emulador, y el teclado dejó de tapar los campos del formulario.
+
+### Pruebas en el emulador y ajustes realizados
+
+| Qué probamos | Qué pasó | Ajuste |
+|--------------|----------|--------|
+| Escribir en el formulario en el Small Phone | El teclado tapaba el campo que se estaba escribiendo | La pantalla principal reserva el espacio del teclado |
+
+| Dispositivo | Android | Orientación | Resultado |
+|-------------|---------|-------------|-----------|
+| Pixel 4 | 17 (API 37) | Vertical | Funciona |
+| Pixel 4 | 17 (API 37) | Horizontal | Funciona |
+| Small Phone 4,65" | 11 (API 30) | Vertical | Funciona |
+| Small Phone 4,65" | 11 (API 30) | Horizontal | Funciona (el contenido se desplaza) |
