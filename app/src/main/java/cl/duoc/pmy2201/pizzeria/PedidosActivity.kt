@@ -12,7 +12,8 @@ import cl.duoc.pmy2201.pizzeria.ui.viewmodel.PedidosViewModel
 
 /**
  * Activity de Pedidos. Crea [PedidosViewModel] con [fabricaPedidosViewModel] y muestra [RutaPedidos].
- * Atrás vuelve a Inicio con [abrirPantalla].
+ * Atrás vuelve a Inicio con [abrirPantalla]. Compartir un pedido llama a [compartirTexto] con su texto,
+ * y usa como asunto la primera línea, que es el título con el número del pedido.
  */
 class PedidosActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -26,7 +27,8 @@ class PedidosActivity : ComponentActivity() {
                 RutaPedidos(
                     pedidosViewModel = pedidosViewModel,
                     onNavegar = this::abrirPantalla,
-                    onAtras = { abrirPantalla(Pantalla.INICIO) }
+                    onAtras = { abrirPantalla(Pantalla.INICIO) },
+                    onCompartir = { texto: String -> compartirTexto(asunto = texto.lines().first(), texto = texto) }
                 )
             }
         }

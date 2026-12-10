@@ -1,5 +1,6 @@
 package cl.duoc.pmy2201.pizzeria.ui.view
 
+import android.content.Context
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.lazy.LazyColumn
@@ -14,6 +15,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -24,7 +26,7 @@ import cl.duoc.pmy2201.pizzeria.ui.theme.PizzeriaAppTheme
 
 /**
  * Pantalla con los pedidos registrados en el día, con desplazamiento vertical: el título, un aviso si no hay
- * pedidos y una [TarjetaPedido] por pedido, con los botones que admite su estado.
+ * pedidos y una [TarjetaPedido] por pedido, con los botones que admite su estado y el de compartir.
  *
  * Avanzar llama directo a [onAvanzar]. Cancelar abre antes un diálogo de confirmación que indica si los
  * ingredientes vuelven al inventario (Recepcionado) o no (En preparación); solo "Sí, cancelar" llama a [onCancelar].
@@ -34,6 +36,7 @@ import cl.duoc.pmy2201.pizzeria.ui.theme.PizzeriaAppTheme
  * @param hayRepartidorDisponible Si es false, los pedidos En preparación no pueden enviarse a reparto.
  * @param onAvanzar Se llama con el id del pedido que se quiere avanzar.
  * @param onCancelar Se llama con el id del pedido cuya cancelación se confirmó.
+ * @param onCompartir Se llama con el texto del pedido que se quiere compartir, armado con [textoCompartirPedido].
  */
 @Composable
 fun PantallaPedidos(
@@ -41,9 +44,11 @@ fun PantallaPedidos(
     hayRepartidorDisponible: Boolean,
     onAvanzar: (Int) -> Unit,
     onCancelar: (Int) -> Unit,
+    onCompartir: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
     var idPorCancelar: Int? by rememberSaveable { mutableStateOf(null) }
+    val contexto: Context = LocalContext.current
 
     LazyColumn(
         modifier = modifier,
@@ -63,7 +68,10 @@ fun PantallaPedidos(
                 pedido = pedido,
                 hayRepartidorDisponible = hayRepartidorDisponible,
                 onAvanzar = onAvanzar,
-                onSolicitarCancelar = { idPedido: Int -> idPorCancelar = idPedido }
+                onSolicitarCancelar = { idPedido: Int -> idPorCancelar = idPedido },
+                onCompartir = { pedidoCompartido: Pedido ->
+                    onCompartir(textoCompartirPedido(pedidoCompartido, contexto))
+                }
             )
         }
     }
@@ -112,7 +120,8 @@ fun PantallaPedidosPreview() {
             pedidos = emptyList(),
             hayRepartidorDisponible = true,
             onAvanzar = { _: Int -> },
-            onCancelar = { _: Int -> }
+            onCancelar = { _: Int -> },
+            onCompartir = { _: String -> }
         )
     }
 }

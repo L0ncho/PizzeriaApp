@@ -5,15 +5,22 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
@@ -54,7 +61,8 @@ fun recursoEstado(estado: EstadoPedido): Int = when (estado) {
  * - Recepcionado: pasar a preparación. En preparación: enviar a reparto, o deshabilitado y "Esperando repartidor"
  *   si no [hayRepartidorDisponible]. En camino: deshabilitado, porque la entrega no se registra desde aquí.
  * - Cancelar pedido mientras se pueda cancelar; En camino lo muestra deshabilitado porque ya salió a reparto.
- * - Entregado y los cancelados no tienen botones.
+ * - Entregado y los cancelados no tienen botones de avance ni de cancelación.
+ * - Compartir aparece en todos los estados y avisa con [onCompartir], que recibe el pedido.
  *
  * No decide si el cambio procede: solo avisa con [onAvanzar] y [onSolicitarCancelar], que reciben el id del pedido.
  * [onSolicitarCancelar] pide confirmar la cancelación; no cancela directamente.
@@ -65,6 +73,7 @@ fun TarjetaPedido(
     hayRepartidorDisponible: Boolean,
     onAvanzar: (Int) -> Unit,
     onSolicitarCancelar: (Int) -> Unit,
+    onCompartir: (Pedido) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val cancelado: Boolean = pedido.estado == EstadoPedido.CANCELADO_EN_RECEPCION ||
@@ -141,6 +150,14 @@ fun TarjetaPedido(
                         }
                     }
                 }
+            }
+            TextButton(
+                onClick = { onCompartir(pedido) },
+                modifier = Modifier.align(Alignment.End)
+            ) {
+                Icon(imageVector = Icons.Default.Share, contentDescription = null)
+                Spacer(modifier = Modifier.width(ButtonDefaults.IconSpacing))
+                Text(text = stringResource(R.string.boton_compartir))
             }
         }
     }

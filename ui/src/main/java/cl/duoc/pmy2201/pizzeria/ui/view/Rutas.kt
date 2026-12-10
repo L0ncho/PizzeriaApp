@@ -105,7 +105,7 @@ fun RutaNuevoPedido(
 }
 
 /**
- * Sección Pedidos: observa [pedidosViewModel], muestra [PantallaPedidos] y le pasa avanzar y cancelar.
+ * Sección Pedidos: observa [pedidosViewModel], muestra [PantallaPedidos] y le pasa avanzar, cancelar y compartir.
  *
  * Si el último cambio de estado no se aplicó (no es [ResultadoCambioEstado.Actualizado]), muestra su mensaje
  * en un Snackbar y llama a [PedidosViewModel.mensajeMostrado] para no repetirlo. El Snackbar se lanza en un
@@ -114,12 +114,14 @@ fun RutaNuevoPedido(
  *
  * @param onNavegar Se llama con la sección elegida en el menú.
  * @param onAtras Se llama con la flecha o el botón Atrás del sistema.
+ * @param onCompartir Se llama con el texto del pedido que se quiere compartir (ver [textoCompartirPedido]).
  */
 @Composable
 fun RutaPedidos(
     pedidosViewModel: PedidosViewModel,
     onNavegar: (Pantalla) -> Unit,
-    onAtras: () -> Unit
+    onAtras: () -> Unit,
+    onCompartir: (String) -> Unit
 ) {
     val pedidos: List<Pedido> by pedidosViewModel.pedidos.observeAsState(emptyList())
     val hayRepartidorDisponible: Boolean by pedidosViewModel.hayRepartidorDisponible.observeAsState(false)
@@ -155,6 +157,7 @@ fun RutaPedidos(
             hayRepartidorDisponible = hayRepartidorDisponible,
             onAvanzar = pedidosViewModel::avanzar,
             onCancelar = pedidosViewModel::cancelar,
+            onCompartir = onCompartir,
             modifier = Modifier.fillMaxSize()
         )
     }

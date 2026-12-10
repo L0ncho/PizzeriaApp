@@ -75,6 +75,14 @@
     <string name="boton_en_reparto">En reparto…</string>
     <string name="boton_cancelar_pedido">Cancelar pedido</string>
     <string name="boton_ya_salio">Ya salió a reparto</string>
+    <string name="boton_compartir">Compartir</string>
+
+    <string name="compartir_titulo">Pedido #%1$d – Pizzería La Nonna</string>
+    <string name="compartir_cliente">Cliente: %1$s</string>
+    <string name="compartir_pizzas">Pizzas: %1$s</string>
+    <string name="compartir_estado">Estado: %1$s</string>
+    <string name="compartir_total">Total: %1$s</string>
+    <string name="compartir_elegir_app">Compartir pedido con</string>
 
     <string name="dialogo_cancelar_titulo">¿Cancelar el pedido #%1$d?</string>
     <string name="dialogo_cancelar_devuelve">Los ingredientes vuelven al inventario.</string>

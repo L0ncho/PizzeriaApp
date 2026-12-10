@@ -54,6 +54,9 @@ class PantallaPedidosTest {
     private val avanzados: MutableList<Int> = mutableListOf()
     private val cancelados: MutableList<Int> = mutableListOf()
 
+    /** Textos recibidos por `onCompartir` en cada prueba. */
+    private val compartidos: MutableList<String> = mutableListOf()
+
     private fun crearPedido(estado: EstadoPedido, repartidor: Repartidor? = null): Pedido = Pedido(
         idPedido = 7,
         cliente = ana,
@@ -70,7 +73,8 @@ class PantallaPedidosTest {
                     pedidos = listOf(pedido),
                     hayRepartidorDisponible = hayRepartidorDisponible,
                     onAvanzar = { idPedido: Int -> avanzados.add(idPedido) },
-                    onCancelar = { idPedido: Int -> cancelados.add(idPedido) }
+                    onCancelar = { idPedido: Int -> cancelados.add(idPedido) },
+                    onCompartir = { texto: String -> compartidos.add(texto) }
                 )
             }
         }
@@ -179,5 +183,15 @@ class PantallaPedidosTest {
 
         assertEquals(emptyList<Int>(), cancelados)
         reglaCompose.onNodeWithText(contexto.getString(R.string.dialogo_cancelar_titulo, 7)).assertDoesNotExist()
+    }
+
+    @Test
+    fun tocarCompartirLlamaAOnCompartirConElTextoDelPedido() {
+        val pedido: Pedido = crearPedido(EstadoPedido.EN_CAMINO, repartidor = matias)
+        mostrar(pedido)
+
+        reglaCompose.onNodeWithText(texto(R.string.boton_compartir)).performScrollTo().performClick()
+
+        assertEquals(listOf(textoCompartirPedido(pedido, contexto)), compartidos)
     }
 }
