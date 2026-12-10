@@ -126,6 +126,9 @@ class EntregaService : Service() {
     /**
      * Publica la notificación de [pedido] con el texto [idTexto] (número del pedido y nombre del cliente).
      * Al tocarla abre el pedido con su enlace. No hace nada si en API 33+ falta el permiso de notificaciones.
+     *
+     * Usa prioridad alta para que se muestre flotando (heads-up) en API < 26, donde no hay canales; desde API 26
+     * eso lo define la importancia alta del canal [CANAL_REPARTOS] y la prioridad se ignora.
      */
     private fun publicarNotificacionPedido(pedido: Pedido, @StringRes idTexto: Int) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
@@ -148,6 +151,7 @@ class EntregaService : Service() {
             .setContentText(getString(idTexto, pedido.idPedido, pedido.cliente.nombre))
             .setContentIntent(alTocar)
             .setAutoCancel(true)
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
             .build()
         NotificationManagerCompat.from(this).notify(pedido.idPedido, notificacion)
     }

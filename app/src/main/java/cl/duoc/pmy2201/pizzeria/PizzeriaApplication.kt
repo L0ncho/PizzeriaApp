@@ -47,11 +47,21 @@ class PizzeriaApplication : Application() {
         }
     }
 
-    /** Crea el canal de notificaciones de repartos con su nombre y descripción de strings.xml. */
+    /**
+     * Crea el canal de notificaciones de repartos con su nombre y descripción de strings.xml.
+     *
+     * La importancia es alta ([NotificationManagerCompat.IMPORTANCE_HIGH]) para que los avisos de pedido
+     * (en camino, entregado) se muestren flotando sobre la pantalla (heads-up) y el operador los vea aunque
+     * esté en otra app. La notificación fija del servicio usa el mismo canal, pero es silenciosa, así que no flota.
+     *
+     * Un canal que ya existe no cambia su importancia al crearlo de nuevo: Android conserva la que tenía (o la
+     * que eligió el usuario). Para que este cambio tome efecto en un dispositivo donde el canal ya estaba creado,
+     * hay que desinstalar y reinstalar la app.
+     */
     private fun crearCanalRepartos() {
         val canal: NotificationChannelCompat = NotificationChannelCompat.Builder(
             EntregaService.CANAL_REPARTOS,
-            NotificationManagerCompat.IMPORTANCE_DEFAULT
+            NotificationManagerCompat.IMPORTANCE_HIGH
         )
             .setName(getString(UiR.string.canal_repartos_nombre))
             .setDescription(getString(UiR.string.canal_repartos_descripcion))
