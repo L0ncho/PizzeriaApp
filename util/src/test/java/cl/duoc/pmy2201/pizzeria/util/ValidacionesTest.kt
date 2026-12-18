@@ -130,4 +130,62 @@ class ValidacionesTest {
         assertFalse(soloNumerosEsValida)
         assertFalse(enBlancoEsValida)
     }
+
+    @Test
+    fun contrasenaConOchoCaracteresLetraYNumeroEsValida() {
+        val esValida: Boolean = esContrasenaValida("pizza123")
+
+        assertTrue(esValida)
+    }
+
+    @Test
+    fun contrasenaDeMenosDeOchoCaracteresNoEsValida() {
+        val esValida: Boolean = esContrasenaValida("pizz123")
+
+        assertFalse(esValida)
+    }
+
+    @Test
+    fun contrasenaSinNumeroNoEsValida() {
+        val esValida: Boolean = esContrasenaValida("pizzeria")
+
+        assertFalse(esValida)
+    }
+
+    @Test
+    fun contrasenaSinLetraNoEsValida() {
+        val esValida: Boolean = esContrasenaValida("12345678")
+
+        assertFalse(esValida)
+    }
+
+    @Test
+    fun contrasenaVaciaNoEsValida() {
+        val esValida: Boolean = esContrasenaValida("")
+
+        assertFalse(esValida)
+    }
+
+    @Test
+    fun correoCorporativoConMayusculasYEspaciosEsCorporativo() {
+        val esCorporativo: Boolean = esCorreoCorporativo("  Ana@LaNonna.CL ")
+
+        assertTrue(esCorporativo)
+    }
+
+    @Test
+    fun correoDeOtroDominioNoEsCorporativo() {
+        val esCorporativo: Boolean = esCorreoCorporativo("ana@gmail.com")
+
+        assertFalse(esCorporativo)
+    }
+
+    @Test
+    fun dominioParecidoNoEsCorporativo() {
+        val conSufijoEsCorporativo: Boolean = esCorreoCorporativo("ana@lanonna.cl.com")
+        val conPrefijoEsCorporativo: Boolean = esCorreoCorporativo("ana@xlanonna.cl")
+
+        assertFalse(conSufijoEsCorporativo)
+        assertFalse(conPrefijoEsCorporativo)
+    }
 }

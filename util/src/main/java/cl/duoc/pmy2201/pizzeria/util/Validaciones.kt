@@ -12,6 +12,10 @@ private val FORMATO_INTERNACIONAL_NORMALIZADO: Regex = Regex("""^\+(?!56)(\d{2})
 private val FORMATO_NOMBRE: Regex = Regex("""^[A-Za-zÁÉÍÓÚáéíóúÜüÑñ ]+$""")
 private const val MINIMO_LETRAS_NOMBRE: Int = 2
 private const val MINIMO_CARACTERES_DIRECCION: Int = 5
+private const val MINIMO_CARACTERES_CONTRASENA: Int = 8
+
+/** Dominio de los correos corporativos de la pizzería. */
+const val DOMINIO_CORPORATIVO: String = "lanonna.cl"
 
 /**
  * Normaliza un teléfono, sin considerar espacios:
@@ -82,3 +86,16 @@ fun esDireccionValida(texto: String): Boolean {
     val recortado: String = texto.trim()
     return recortado.length >= MINIMO_CARACTERES_DIRECCION && recortado.any { caracter: Char -> caracter.isLetter() }
 }
+
+/**
+ * Indica si [texto] tiene al menos 8 caracteres, con al menos una letra y al menos un número.
+ */
+fun esContrasenaValida(texto: String): Boolean =
+    texto.length >= MINIMO_CARACTERES_CONTRASENA &&
+        texto.any { caracter: Char -> caracter.isLetter() } &&
+        texto.any { caracter: Char -> caracter.isDigit() }
+
+/**
+ * Indica si [correo], sin espacios en los extremos y en minúsculas, termina en "@" seguido de [DOMINIO_CORPORATIVO].
+ */
+fun esCorreoCorporativo(correo: String): Boolean = correo.trim().lowercase().endsWith("@$DOMINIO_CORPORATIVO")
