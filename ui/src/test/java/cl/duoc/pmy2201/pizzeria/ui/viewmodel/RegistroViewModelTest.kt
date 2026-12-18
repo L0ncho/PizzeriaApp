@@ -103,7 +103,6 @@ class RegistroViewModelTest {
         )
         return RegistroViewModel(
             productoRepository = ProductoRepositoryFalso(listOf(pepperoni, napolitana)),
-            inventarioRepository = inventarioRepository,
             inventarioService = inventarioService,
             registroPedidoService = RegistroPedidoService(
                 clienteService = ClienteService(clienteRepository),

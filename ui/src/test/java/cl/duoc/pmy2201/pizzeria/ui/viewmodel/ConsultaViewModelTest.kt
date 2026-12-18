@@ -109,7 +109,6 @@ class ConsultaViewModelTest {
 
     private fun crearViewModel(): ConsultaViewModel = ConsultaViewModel(
         productoRepository = ProductoRepositoryFalso(listOf(pepperoni, napolitana)),
-        inventarioRepository = inventarioRepository,
         clienteRepository = clienteRepository,
         pedidoRepository = pedidoRepository,
         repartidorRepository = repartidorRepository,

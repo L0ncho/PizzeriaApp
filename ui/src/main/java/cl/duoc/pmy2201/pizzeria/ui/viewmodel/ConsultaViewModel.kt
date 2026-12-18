@@ -4,7 +4,6 @@ import androidx.lifecycle.LiveData
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.asLiveData
 import cl.duoc.pmy2201.pizzeria.data.ClienteRepository
-import cl.duoc.pmy2201.pizzeria.data.InventarioRepository
 import cl.duoc.pmy2201.pizzeria.data.PedidoRepository
 import cl.duoc.pmy2201.pizzeria.data.ProductoRepository
 import cl.duoc.pmy2201.pizzeria.data.RepartidorRepository
@@ -25,7 +24,6 @@ import kotlinx.coroutines.flow.combine
  */
 class ConsultaViewModel(
     productoRepository: ProductoRepository,
-    inventarioRepository: InventarioRepository,
     clienteRepository: ClienteRepository,
     pedidoRepository: PedidoRepository,
     repartidorRepository: RepartidorRepository,
@@ -38,13 +36,10 @@ class ConsultaViewModel(
 
     /**
      * Indica, para cada producto de la carta, si el inventario alcanza para preparar al menos una unidad.
-     * Se publica de nuevo con [InventarioService.disponibilidad] cada vez que cambian los productos o el inventario.
+     * Se publica de nuevo con [InventarioService.disponibilidadEnVivo] cada vez que cambian los productos o el inventario.
      */
     val disponibilidad: LiveData<Map<Producto, Boolean>> =
-        combine(productoRepository.productos, inventarioRepository.inventario) {
-                productosActuales: List<Producto>, _: Map<String, Int> ->
-            inventarioService.disponibilidad(productosActuales)
-        }.asLiveData()
+        inventarioService.disponibilidadEnVivo(productoRepository.productos).asLiveData()
 
     /** Pedidos registrados en el día, en orden de registro. */
     val pedidos: LiveData<List<Pedido>> = pedidoRepository.pedidos.asLiveData()

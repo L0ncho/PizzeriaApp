@@ -32,7 +32,6 @@ fun fabricaRegistroViewModel(contenedor: ContenedorDependencias): ViewModelProvi
     initializer {
         RegistroViewModel(
             productoRepository = contenedor.productoRepository,
-            inventarioRepository = contenedor.inventarioRepository,
             inventarioService = contenedor.inventarioService,
             registroPedidoService = contenedor.registroPedidoService
         )
@@ -44,7 +43,6 @@ fun fabricaConsultaViewModel(contenedor: ContenedorDependencias): ViewModelProvi
     initializer {
         ConsultaViewModel(
             productoRepository = contenedor.productoRepository,
-            inventarioRepository = contenedor.inventarioRepository,
             clienteRepository = contenedor.clienteRepository,
             pedidoRepository = contenedor.pedidoRepository,
             repartidorRepository = contenedor.repartidorRepository,

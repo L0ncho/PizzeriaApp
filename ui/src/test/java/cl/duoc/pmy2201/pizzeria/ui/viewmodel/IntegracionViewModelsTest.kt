@@ -161,14 +161,12 @@ class IntegracionViewModelsTest {
 
     private fun crearRegistro(grafo: Grafo): RegistroViewModel = RegistroViewModel(
         productoRepository = grafo.productoRepository,
-        inventarioRepository = grafo.inventarioRepository,
         inventarioService = grafo.inventarioService,
         registroPedidoService = grafo.registroPedidoService
     )
 
     private fun crearConsulta(grafo: Grafo): ConsultaViewModel = ConsultaViewModel(
         productoRepository = grafo.productoRepository,
-        inventarioRepository = grafo.inventarioRepository,
         clienteRepository = grafo.clienteRepository,
         pedidoRepository = grafo.pedidoRepository,
         repartidorRepository = grafo.repartidorRepository,

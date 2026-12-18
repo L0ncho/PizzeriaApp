@@ -3,6 +3,8 @@ package cl.duoc.pmy2201.pizzeria.service
 import cl.duoc.pmy2201.pizzeria.data.InventarioRepository
 import cl.duoc.pmy2201.pizzeria.model.ItemPedido
 import cl.duoc.pmy2201.pizzeria.model.Producto
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
 
 /**
  * Calcula, verifica, descuenta y reabastece los ingredientes del inventario.
@@ -75,6 +77,16 @@ class InventarioService(
      */
     fun disponibilidad(productos: List<Producto>): Map<Producto, Boolean> =
         productos.associateWith { producto: Producto -> puedePreparar(producto) }
+
+    /**
+     * Combina [productos] con el inventario del repositorio y emite [disponibilidad] de nuevo
+     * cada vez que cambia cualquiera de los dos.
+     */
+    fun disponibilidadEnVivo(productos: Flow<List<Producto>>): Flow<Map<Producto, Boolean>> =
+        combine(productos, inventarioRepository.inventario) {
+                productosActuales: List<Producto>, _: Map<String, Int> ->
+            disponibilidad(productosActuales)
+        }
 
     /**
      * Descuenta del inventario las cantidades [necesarios] en una sola operación de todo o nada:

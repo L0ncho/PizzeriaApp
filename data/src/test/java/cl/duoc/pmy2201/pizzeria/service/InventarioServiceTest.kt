@@ -4,6 +4,10 @@ import cl.duoc.pmy2201.pizzeria.data.InventarioRepositoryFalso
 import cl.duoc.pmy2201.pizzeria.model.Categoria
 import cl.duoc.pmy2201.pizzeria.model.ItemPedido
 import cl.duoc.pmy2201.pizzeria.model.Producto
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.runBlocking
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -149,6 +153,37 @@ class InventarioServiceTest {
             inventarioService.disponibilidad(listOf(cuatroQuesos, conIngredienteFaltante))
 
         assertEquals(mapOf(cuatroQuesos to true, conIngredienteFaltante to false), disponibilidad)
+    }
+
+    @Test
+    fun disponibilidadEnVivoMarcaTrueLoQueAlcanzaYFalseLoQueNoEnLaPrimeraEmision() = runBlocking {
+        val inventarioService: InventarioService = InventarioService(InventarioRepositoryFalso(crearInventario()))
+        val conIngredienteFaltante: Producto = Producto(
+            nombre = "Hawaiana",
+            precio = 11990.0,
+            ingredientes = mapOf("Queso mozzarella" to 250, "Piña" to 120),
+            categoria = Categoria.PIZZA
+        )
+
+        val primeraEmision: Map<Producto, Boolean> =
+            inventarioService.disponibilidadEnVivo(flowOf(listOf(cuatroQuesos, conIngredienteFaltante))).first()
+
+        assertEquals(mapOf(cuatroQuesos to true, conIngredienteFaltante to false), primeraEmision)
+    }
+
+    @Test
+    fun disponibilidadEnVivoReflejaElCambioDeInventarioEnLaSiguienteEmision() = runBlocking {
+        val inventarioRepository: InventarioRepositoryFalso = InventarioRepositoryFalso(crearInventario())
+        val inventarioService: InventarioService = InventarioService(inventarioRepository)
+        val disponibilidad: Flow<Map<Producto, Boolean>> =
+            inventarioService.disponibilidadEnVivo(flowOf(listOf(cuatroQuesos)))
+
+        val antesDelCambio: Map<Producto, Boolean> = disponibilidad.first()
+        inventarioRepository.actualizar(mapOf("Queso azul" to 0))
+        val despuesDelCambio: Map<Producto, Boolean> = disponibilidad.first()
+
+        assertEquals(mapOf(cuatroQuesos to true), antesDelCambio)
+        assertEquals(mapOf(cuatroQuesos to false), despuesDelCambio)
     }
 
     @Test

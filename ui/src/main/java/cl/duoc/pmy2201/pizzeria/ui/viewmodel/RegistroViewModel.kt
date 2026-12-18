@@ -4,7 +4,6 @@ import androidx.lifecycle.LiveData
 import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.asLiveData
-import cl.duoc.pmy2201.pizzeria.data.InventarioRepository
 import cl.duoc.pmy2201.pizzeria.data.ProductoRepository
 import cl.duoc.pmy2201.pizzeria.model.Producto
 import cl.duoc.pmy2201.pizzeria.service.CampoPedido
@@ -12,7 +11,6 @@ import cl.duoc.pmy2201.pizzeria.service.InventarioService
 import cl.duoc.pmy2201.pizzeria.service.RegistroPedidoService
 import cl.duoc.pmy2201.pizzeria.service.ResultadoSolicitud
 import cl.duoc.pmy2201.pizzeria.service.SolicitudPedido
-import kotlinx.coroutines.flow.combine
 
 /**
  * Estado del formulario de Nuevo pedido: la carta con su disponibilidad y el resultado del último registro.
@@ -26,7 +24,6 @@ import kotlinx.coroutines.flow.combine
  */
 class RegistroViewModel(
     productoRepository: ProductoRepository,
-    inventarioRepository: InventarioRepository,
     private val inventarioService: InventarioService,
     private val registroPedidoService: RegistroPedidoService
 ) : ViewModel() {
@@ -38,14 +35,11 @@ class RegistroViewModel(
 
     /**
      * Indica, para cada producto de la carta, si el inventario alcanza para preparar al menos una unidad.
-     * Se publica de nuevo con [InventarioService.disponibilidad] cada vez que cambian los productos o el inventario,
+     * Se publica de nuevo con [InventarioService.disponibilidadEnVivo] cada vez que cambian los productos o el inventario,
      * así refleja el stock descontado por cada pedido registrado. Solo emite mientras tiene un observador activo.
      */
     val disponibilidad: LiveData<Map<Producto, Boolean>> =
-        combine(productoRepository.productos, inventarioRepository.inventario) {
-                productosActuales: List<Producto>, _: Map<String, Int> ->
-            inventarioService.disponibilidad(productosActuales)
-        }.asLiveData()
+        inventarioService.disponibilidadEnVivo(productoRepository.productos).asLiveData()
 
     /** Resultado del último intento de registrar un pedido, o null si aún no hay intentos. */
     val ultimoResultado: LiveData<ResultadoSolicitud?> = _ultimoResultado
