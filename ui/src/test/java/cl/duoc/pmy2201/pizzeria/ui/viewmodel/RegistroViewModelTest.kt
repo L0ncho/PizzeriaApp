@@ -33,7 +33,9 @@ import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertIs
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -85,10 +87,11 @@ class RegistroViewModelTest {
         Dispatchers.resetMain()
     }
 
-    private fun crearViewModel(): RegistroViewModel {
-        val inventarioRepository: InventarioRepositoryFalso = InventarioRepositoryFalso(
+    private fun crearViewModel(
+        inventarioRepository: InventarioRepositoryFalso = InventarioRepositoryFalso(
             mutableMapOf("Masa" to 20, "Pepperoni" to 800, "Tomate" to 1500)
         )
+    ): RegistroViewModel {
         val inventarioService: InventarioService = InventarioService(inventarioRepository)
         val pedidoService: PedidoService = PedidoService(
             inventarioService = inventarioService,
@@ -120,6 +123,16 @@ class RegistroViewModelTest {
 
     private fun nombresDeClientes(): List<String> =
         clienteRepository.clientes.value.map { cliente: Cliente -> cliente.nombre }
+
+    /** Escribe en el formulario los datos del cliente de [solicitudValida]. */
+    private fun llenarCliente(viewModel: RegistroViewModel) {
+        viewModel.cambiarDatoCliente(CampoPedido.NOMBRE, solicitudValida.nombre)
+        viewModel.cambiarDatoCliente(CampoPedido.TELEFONO, solicitudValida.telefono)
+        viewModel.cambiarDatoCliente(CampoPedido.CORREO, solicitudValida.correo)
+        viewModel.cambiarDatoCliente(CampoPedido.DIRECCION, solicitudValida.direccion)
+    }
+
+    private fun estado(viewModel: RegistroViewModel): EstadoFormulario = assertNotNull(viewModel.estadoFormulario.value)
 
     @Test
     fun validarClienteRetornaLosCamposInvalidosSinRegistrarNada() = runTest(dispatcher) {
@@ -193,5 +206,112 @@ class RegistroViewModelTest {
 
         assertIs<ResultadoSolicitud.Registrado>(viewModel.ultimoResultado.value)
         assertEquals(mapOf<Producto, Boolean>(pepperoni to false, napolitana to true), viewModel.disponibilidad.value)
+    }
+
+    @Test
+    fun continuarConDatosValidosPasaAElegirPizzas() = runTest(dispatcher) {
+        val viewModel: RegistroViewModel = crearViewModel()
+        llenarCliente(viewModel)
+
+        viewModel.continuar()
+
+        assertEquals(PasoFormulario.ELEGIR_PIZZAS, estado(viewModel).paso)
+        assertTrue(estado(viewModel).camposConError.isEmpty())
+    }
+
+    @Test
+    fun continuarConDatosInvalidosMarcaSusErroresYNoAvanza() = runTest(dispatcher) {
+        val viewModel: RegistroViewModel = crearViewModel()
+        llenarCliente(viewModel)
+        viewModel.cambiarDatoCliente(CampoPedido.NOMBRE, "A")
+        viewModel.cambiarDatoCliente(CampoPedido.TELEFONO, "123")
+
+        viewModel.continuar()
+
+        assertEquals(PasoFormulario.DATOS_CLIENTE, estado(viewModel).paso)
+        assertEquals(setOf(CampoPedido.NOMBRE, CampoPedido.TELEFONO), estado(viewModel).camposConError)
+    }
+
+    @Test
+    fun campoInvalidoNoTieneErrorHastaTocarloYCorregirloQuitaElErrorSinContinuar() = runTest(dispatcher) {
+        val viewModel: RegistroViewModel = crearViewModel()
+
+        viewModel.cambiarDatoCliente(CampoPedido.TELEFONO, "123")
+        val antesDeTocar: Set<CampoPedido> = estado(viewModel).camposConError
+        viewModel.marcarTocado(CampoPedido.TELEFONO)
+        val alTocar: Set<CampoPedido> = estado(viewModel).camposConError
+        viewModel.cambiarDatoCliente(CampoPedido.TELEFONO, solicitudValida.telefono)
+
+        assertTrue(antesDeTocar.isEmpty())
+        assertEquals(setOf(CampoPedido.TELEFONO), alTocar)
+        assertTrue(estado(viewModel).camposConError.isEmpty())
+        assertEquals(PasoFormulario.DATOS_CLIENTE, estado(viewModel).paso)
+    }
+
+    @Test
+    fun correoVacioNuncaTieneError() = runTest(dispatcher) {
+        val viewModel: RegistroViewModel = crearViewModel()
+        llenarCliente(viewModel)
+        viewModel.cambiarDatoCliente(CampoPedido.CORREO, "")
+
+        viewModel.marcarTocado(CampoPedido.CORREO)
+        val alTocar: Set<CampoPedido> = estado(viewModel).camposConError
+        viewModel.continuar()
+
+        assertFalse(CampoPedido.CORREO in alTocar)
+        assertFalse(CampoPedido.CORREO in estado(viewModel).camposConError)
+        assertEquals(PasoFormulario.ELEGIR_PIZZAS, estado(viewModel).paso)
+    }
+
+    @Test
+    fun registrarUnPedidoValidoLimpiaElEstadoYVuelveADatosCliente() = runTest(dispatcher) {
+        val viewModel: RegistroViewModel = crearViewModel()
+        llenarCliente(viewModel)
+        viewModel.continuar()
+        viewModel.cambiarCantidad(pepperoni, 2)
+        viewModel.cambiarNotas("Sin cebolla")
+
+        viewModel.registrar()
+
+        val registrado: ResultadoSolicitud.Registrado =
+            assertIs<ResultadoSolicitud.Registrado>(viewModel.ultimoResultado.value)
+        assertEquals(listOf(registrado.pedido), pedidoRepository.pedidos.value)
+        assertEquals(EstadoFormulario(), estado(viewModel))
+    }
+
+    @Test
+    fun datosInvalidosDeClienteVuelvenADatosClienteYEditarElCampoQuitaSuError() = runTest(dispatcher) {
+        val viewModel: RegistroViewModel = crearViewModel()
+        llenarCliente(viewModel)
+        viewModel.continuar()
+        viewModel.cambiarCantidad(pepperoni, 1)
+        viewModel.cambiarDatoCliente(CampoPedido.NOMBRE, "A")
+
+        viewModel.registrar()
+        val trasRegistrar: EstadoFormulario = estado(viewModel)
+        viewModel.cambiarDatoCliente(CampoPedido.NOMBRE, solicitudValida.nombre)
+
+        assertIs<ResultadoSolicitud.DatosInvalidos>(viewModel.ultimoResultado.value)
+        assertEquals(PasoFormulario.DATOS_CLIENTE, trasRegistrar.paso)
+        assertEquals(setOf(CampoPedido.NOMBRE), trasRegistrar.camposConError)
+        assertTrue(estado(viewModel).camposConError.isEmpty())
+        assertEquals(mapOf<Producto, Int>(pepperoni to 1), estado(viewModel).cantidades)
+    }
+
+    @Test
+    fun pizzaQueSeAgotaPierdeSuCantidad() = runTest(dispatcher) {
+        val inventarioRepository: InventarioRepositoryFalso = InventarioRepositoryFalso(
+            mutableMapOf("Masa" to 20, "Pepperoni" to 800, "Tomate" to 1500)
+        )
+        val viewModel: RegistroViewModel = crearViewModel(inventarioRepository)
+        runCurrent()
+        viewModel.cambiarCantidad(pepperoni, 2)
+        viewModel.cambiarCantidad(napolitana, 1)
+
+        inventarioRepository.actualizar(mapOf("Pepperoni" to 50))
+        runCurrent()
+
+        assertEquals(mapOf<Producto, Int>(napolitana to 1), estado(viewModel).cantidades)
+        assertEquals(1, estado(viewModel).totalPizzas)
     }
 }

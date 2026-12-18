@@ -6,6 +6,7 @@ import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.ComposeContentTestRule
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -15,16 +16,19 @@ import androidx.test.platform.app.InstrumentationRegistry
 import cl.duoc.pmy2201.pizzeria.model.PizzaClasica
 import cl.duoc.pmy2201.pizzeria.model.Producto
 import cl.duoc.pmy2201.pizzeria.service.CampoPedido
-import cl.duoc.pmy2201.pizzeria.service.SolicitudPedido
 import cl.duoc.pmy2201.pizzeria.ui.R
 import cl.duoc.pmy2201.pizzeria.ui.theme.PizzeriaAppTheme
-import cl.duoc.pmy2201.pizzeria.util.esCorreoValido
-import cl.duoc.pmy2201.pizzeria.util.esDireccionValida
-import cl.duoc.pmy2201.pizzeria.util.esNombreValido
-import cl.duoc.pmy2201.pizzeria.util.normalizarTelefono
+import cl.duoc.pmy2201.pizzeria.ui.viewmodel.EstadoFormulario
+import cl.duoc.pmy2201.pizzeria.ui.viewmodel.PasoFormulario
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 
+/**
+ * Prueba solo la vista del formulario: recibe un [EstadoFormulario] fijo y registra los eventos que avisa.
+ * Los errores, los pasos y la limpieza del formulario son de `RegistroViewModel` y se prueban en `RegistroViewModelTest`.
+ */
 class FormularioPedidoTest {
 
     @get:Rule
@@ -38,54 +42,26 @@ class FormularioPedidoTest {
         ingredientes = mapOf("Masa" to 1, "Pepperoni" to 80)
     )
 
-    @Test
-    fun datosInvalidosAlContinuarMuestranErroresYNoAvanzanAlPaso2() {
-        // La validación es del servicio: aquí se simula su respuesta para los campos vacíos.
-        val camposInvalidos: Set<CampoPedido> = setOf(CampoPedido.NOMBRE, CampoPedido.TELEFONO, CampoPedido.DIRECCION)
+    private val datosCambiados: MutableList<Pair<CampoPedido, String>> = mutableListOf()
+    private val camposSinFoco: MutableList<CampoPedido> = mutableListOf()
+    private val cantidadesCambiadas: MutableList<Pair<Producto, Int>> = mutableListOf()
+    private var vecesContinuar: Int = 0
+
+    private fun mostrarFormulario(estado: EstadoFormulario) {
         reglaCompose.setContent {
             PizzeriaAppTheme {
                 PantallaNuevoPedido(
+                    estado = estado,
                     productos = listOf(pepperoni),
                     disponibilidad = mapOf<Producto, Boolean>(pepperoni to true),
                     ultimoResultado = null,
-                    onValidarCliente = { _: String, _: String, _: String, _: String -> camposInvalidos },
-                    onRegistrar = { _: SolicitudPedido -> }
-                )
-            }
-        }
-
-        // En horizontal el botón queda bajo los campos, fuera de la vista: performClick no desplaza la lista.
-        reglaCompose.onNodeWithText(contexto.getString(R.string.boton_continuar)).performScrollTo().performClick()
-
-        // En pantallas pequeñas los campos de más abajo pueden quedar fuera de la vista: se desplaza hasta cada uno.
-        reglaCompose.onNodeWithText(contexto.getString(R.string.error_nombre)).performScrollTo().assertIsDisplayed()
-        reglaCompose.onNodeWithText(contexto.getString(R.string.error_telefono)).performScrollTo().assertIsDisplayed()
-        reglaCompose.onNodeWithText(contexto.getString(R.string.error_direccion)).performScrollTo().assertIsDisplayed()
-        reglaCompose.onNodeWithText(contexto.getString(R.string.titulo_datos_cliente)).performScrollTo().assertIsDisplayed()
-        reglaCompose.onNodeWithText(contexto.getString(R.string.titulo_elegir_pizza)).assertDoesNotExist()
-    }
-
-    /**
-     * Imita `RegistroPedidoService.validarCliente` con las mismas funciones de `:util`, para probar la vista
-     * con valores reales sin armar el servicio. El correo vacío se considera "sin correo" y es válido.
-     */
-    private fun validarComoElServicio(nombre: String, telefono: String, correo: String, direccion: String): Set<CampoPedido> =
-        buildSet {
-            if (!esNombreValido(nombre)) add(CampoPedido.NOMBRE)
-            if (normalizarTelefono(telefono) == null) add(CampoPedido.TELEFONO)
-            if (correo.isNotBlank() && !esCorreoValido(correo)) add(CampoPedido.CORREO)
-            if (!esDireccionValida(direccion)) add(CampoPedido.DIRECCION)
-        }
-
-    private fun mostrarFormulario() {
-        reglaCompose.setContent {
-            PizzeriaAppTheme {
-                PantallaNuevoPedido(
-                    productos = listOf(pepperoni),
-                    disponibilidad = mapOf<Producto, Boolean>(pepperoni to true),
-                    ultimoResultado = null,
-                    onValidarCliente = this::validarComoElServicio,
-                    onRegistrar = { _: SolicitudPedido -> }
+                    onCambiarDatoCliente = { campo: CampoPedido, valor: String -> datosCambiados.add(campo to valor) },
+                    onPerderFoco = { campo: CampoPedido -> camposSinFoco.add(campo) },
+                    onContinuar = { vecesContinuar++ },
+                    onVolver = {},
+                    onCambiarCantidad = { producto: Producto, cantidad: Int -> cantidadesCambiadas.add(producto to cantidad) },
+                    onCambiarNotas = { _: String -> },
+                    onRegistrar = {}
                 )
             }
         }
@@ -104,54 +80,67 @@ class FormularioPedidoTest {
     }
 
     @Test
-    fun nombreInvalidoSinSalirDelCampoNoMuestraError() {
-        mostrarFormulario()
+    fun muestraLosErroresDeCamposConError() {
+        mostrarFormulario(
+            EstadoFormulario(camposConError = setOf(CampoPedido.NOMBRE, CampoPedido.TELEFONO, CampoPedido.DIRECCION))
+        )
 
-        campo(R.string.campo_nombre).performTextInput("A")
-        cerrarTeclado()
-
-        reglaCompose.onNodeWithText(contexto.getString(R.string.error_nombre)).assertDoesNotExist()
-    }
-
-    @Test
-    fun nombreInvalidoMuestraErrorAlPasarAOtroCampo() {
-        mostrarFormulario()
-        campo(R.string.campo_nombre).performTextInput("A")
-
-        campo(R.string.campo_telefono).performClick()
-        cerrarTeclado()
-
+        // En pantallas pequeñas los campos de más abajo pueden quedar fuera de la vista: se desplaza hasta cada uno.
         reglaCompose.onNodeWithText(contexto.getString(R.string.error_nombre)).performScrollTo().assertIsDisplayed()
-    }
-
-    @Test
-    fun corregirElNombreQuitaElErrorSinTocarContinuar() {
-        mostrarFormulario()
-        campo(R.string.campo_nombre).performTextInput("A")
-        campo(R.string.campo_telefono).performClick()
-        cerrarTeclado()
-        reglaCompose.onNodeWithText(contexto.getString(R.string.error_nombre)).performScrollTo().assertIsDisplayed()
-
-        campo(R.string.campo_nombre).performTextInput("na")
-        cerrarTeclado()
-
-        reglaCompose.onNodeWithText(contexto.getString(R.string.error_nombre)).assertDoesNotExist()
-        reglaCompose.onNodeWithText(contexto.getString(R.string.titulo_datos_cliente)).performScrollTo().assertIsDisplayed()
-    }
-
-    @Test
-    fun correoVacioNuncaMuestraError() {
-        mostrarFormulario()
-
-        campo(R.string.campo_correo).performClick()
-        campo(R.string.campo_direccion).performClick()
-        cerrarTeclado()
+        reglaCompose.onNodeWithText(contexto.getString(R.string.error_telefono)).performScrollTo().assertIsDisplayed()
+        reglaCompose.onNodeWithText(contexto.getString(R.string.error_direccion)).performScrollTo().assertIsDisplayed()
         reglaCompose.onNodeWithText(contexto.getString(R.string.error_correo)).assertDoesNotExist()
+        reglaCompose.onNodeWithText(contexto.getString(R.string.titulo_elegir_pizza)).assertDoesNotExist()
+    }
 
+    @Test
+    fun escribirEnUnCampoAvisaOnCambiarDatoCliente() {
+        mostrarFormulario(EstadoFormulario())
+
+        campo(R.string.campo_nombre).performTextInput("Ana")
+        cerrarTeclado()
+
+        // Con el estado fijo el campo sigue vacío y el teclado puede reenviar el texto: solo importa el primer aviso.
+        assertTrue(datosCambiados.isNotEmpty())
+        assertEquals(CampoPedido.NOMBRE to "Ana", datosCambiados.first())
+    }
+
+    @Test
+    fun salirDeUnCampoAvisaOnPerderFocoConEseCampo() {
+        mostrarFormulario(EstadoFormulario())
+
+        campo(R.string.campo_nombre).performClick()
+        campo(R.string.campo_telefono).performClick()
+
+        assertEquals(listOf(CampoPedido.NOMBRE), camposSinFoco)
+    }
+
+    @Test
+    fun continuarAvisaOnContinuar() {
+        mostrarFormulario(EstadoFormulario())
+
+        // En horizontal el botón queda bajo los campos, fuera de la vista: performClick no desplaza la lista.
         reglaCompose.onNodeWithText(contexto.getString(R.string.boton_continuar)).performScrollTo().performClick()
-        cerrarTeclado()
 
-        reglaCompose.onNodeWithText(contexto.getString(R.string.error_nombre)).performScrollTo().assertIsDisplayed()
-        reglaCompose.onNodeWithText(contexto.getString(R.string.error_correo)).assertDoesNotExist()
+        assertEquals(1, vecesContinuar)
+    }
+
+    @Test
+    fun agregarEnElegirPizzasAvisaOnCambiarCantidad() {
+        mostrarFormulario(
+            EstadoFormulario(
+                paso = PasoFormulario.ELEGIR_PIZZAS,
+                nombre = "Ana",
+                telefono = "912345678",
+                cantidades = mapOf<Producto, Int>(pepperoni to 2),
+                totalPizzas = 2
+            )
+        )
+
+        reglaCompose.onNodeWithContentDescription(contexto.getString(R.string.agregar_pizza, pepperoni.nombre))
+            .performScrollTo()
+            .performClick()
+
+        assertEquals(listOf<Pair<Producto, Int>>(pepperoni to 3), cantidadesCambiadas)
     }
 }

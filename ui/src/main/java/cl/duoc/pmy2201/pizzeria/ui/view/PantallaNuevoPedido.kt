@@ -9,46 +9,64 @@ import androidx.compose.ui.unit.dp
 import cl.duoc.pmy2201.pizzeria.model.Producto
 import cl.duoc.pmy2201.pizzeria.service.CampoPedido
 import cl.duoc.pmy2201.pizzeria.service.ResultadoSolicitud
-import cl.duoc.pmy2201.pizzeria.service.SolicitudPedido
 import cl.duoc.pmy2201.pizzeria.ui.theme.PizzeriaAppTheme
+import cl.duoc.pmy2201.pizzeria.ui.viewmodel.EstadoFormulario
 
 /**
  * Pantalla para registrar un pedido: muestra [FormularioPedido] con desplazamiento vertical.
- * Recibe los mismos datos y acciones que el formulario.
+ * Recibe el mismo estado y los mismos eventos que el formulario.
  */
 @Composable
 fun PantallaNuevoPedido(
+    estado: EstadoFormulario,
     productos: List<Producto>,
     disponibilidad: Map<Producto, Boolean>,
     ultimoResultado: ResultadoSolicitud?,
-    onValidarCliente: (nombre: String, telefono: String, correo: String, direccion: String) -> Set<CampoPedido>,
-    onRegistrar: (SolicitudPedido) -> Unit,
+    onCambiarDatoCliente: (CampoPedido, String) -> Unit,
+    onPerderFoco: (CampoPedido) -> Unit,
+    onContinuar: () -> Unit,
+    onVolver: () -> Unit,
+    onCambiarCantidad: (Producto, Int) -> Unit,
+    onCambiarNotas: (String) -> Unit,
+    onRegistrar: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     LazyColumn(modifier = modifier, contentPadding = PaddingValues(16.dp)) {
         item {
             FormularioPedido(
+                estado = estado,
                 productos = productos,
                 disponibilidad = disponibilidad,
                 ultimoResultado = ultimoResultado,
-                onValidarCliente = onValidarCliente,
+                onCambiarDatoCliente = onCambiarDatoCliente,
+                onPerderFoco = onPerderFoco,
+                onContinuar = onContinuar,
+                onVolver = onVolver,
+                onCambiarCantidad = onCambiarCantidad,
+                onCambiarNotas = onCambiarNotas,
                 onRegistrar = onRegistrar
             )
         }
     }
 }
 
-/** Vista previa de [PantallaNuevoPedido] sin productos. */
+/** Vista previa de [PantallaNuevoPedido] con el formulario vacío y sin productos. */
 @Preview(showBackground = true)
 @Composable
 fun PantallaNuevoPedidoPreview() {
     PizzeriaAppTheme {
         PantallaNuevoPedido(
+            estado = EstadoFormulario(),
             productos = emptyList(),
             disponibilidad = emptyMap(),
             ultimoResultado = null,
-            onValidarCliente = { _: String, _: String, _: String, _: String -> emptySet() },
-            onRegistrar = { _: SolicitudPedido -> }
+            onCambiarDatoCliente = { _: CampoPedido, _: String -> },
+            onPerderFoco = { _: CampoPedido -> },
+            onContinuar = {},
+            onVolver = {},
+            onCambiarCantidad = { _: Producto, _: Int -> },
+            onCambiarNotas = { _: String -> },
+            onRegistrar = {}
         )
     }
 }

@@ -18,6 +18,7 @@ import cl.duoc.pmy2201.pizzeria.service.ResultadoCambioEstado
 import cl.duoc.pmy2201.pizzeria.service.ResultadoSolicitud
 import cl.duoc.pmy2201.pizzeria.ui.R
 import cl.duoc.pmy2201.pizzeria.ui.viewmodel.ConsultaViewModel
+import cl.duoc.pmy2201.pizzeria.ui.viewmodel.EstadoFormulario
 import cl.duoc.pmy2201.pizzeria.ui.viewmodel.EtapaCarga
 import cl.duoc.pmy2201.pizzeria.ui.viewmodel.MainViewModel
 import cl.duoc.pmy2201.pizzeria.ui.viewmodel.Pantalla
@@ -72,7 +73,8 @@ fun RutaInicio(
 }
 
 /**
- * Sección Nuevo pedido: observa [registroViewModel] y muestra [PantallaNuevoPedido].
+ * Sección Nuevo pedido: observa [registroViewModel], muestra [PantallaNuevoPedido] con su estado del formulario
+ * y conecta cada evento del formulario con la acción del ViewModel.
  *
  * @param onNavegar Se llama con la sección elegida en el menú.
  * @param onAtras Se llama con la flecha o el botón Atrás del sistema.
@@ -86,6 +88,7 @@ fun RutaNuevoPedido(
     val productos: List<Producto> by registroViewModel.productos.observeAsState(emptyList())
     val disponibilidad: Map<Producto, Boolean> by registroViewModel.disponibilidad.observeAsState(emptyMap())
     val ultimoResultado: ResultadoSolicitud? by registroViewModel.ultimoResultado.observeAsState()
+    val estadoFormulario: EstadoFormulario by registroViewModel.estadoFormulario.observeAsState(EstadoFormulario())
 
     MarcoPantalla(
         pantalla = Pantalla.NUEVO_PEDIDO,
@@ -94,11 +97,17 @@ fun RutaNuevoPedido(
         onAtras = onAtras
     ) {
         PantallaNuevoPedido(
+            estado = estadoFormulario,
             productos = productos,
             disponibilidad = disponibilidad,
             ultimoResultado = ultimoResultado,
-            onValidarCliente = registroViewModel::validarCliente,
-            onRegistrar = registroViewModel::registrarPedido,
+            onCambiarDatoCliente = registroViewModel::cambiarDatoCliente,
+            onPerderFoco = registroViewModel::marcarTocado,
+            onContinuar = registroViewModel::continuar,
+            onVolver = registroViewModel::volverADatosCliente,
+            onCambiarCantidad = registroViewModel::cambiarCantidad,
+            onCambiarNotas = registroViewModel::cambiarNotas,
+            onRegistrar = registroViewModel::registrar,
             modifier = Modifier.fillMaxSize()
         )
     }

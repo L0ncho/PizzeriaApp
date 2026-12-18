@@ -1,0 +1,35 @@
+package cl.duoc.pmy2201.pizzeria.ui.viewmodel
+
+import cl.duoc.pmy2201.pizzeria.model.Producto
+import cl.duoc.pmy2201.pizzeria.service.CampoPedido
+
+/** Paso visible del formulario de Nuevo pedido. */
+enum class PasoFormulario {
+    DATOS_CLIENTE,
+    ELEGIR_PIZZAS
+}
+
+/**
+ * Estado del formulario de Nuevo pedido, tal como lo muestra la vista. Lo crea y reemplaza [RegistroViewModel].
+ *
+ * @property paso Paso visible.
+ * @property nombre Nombre del cliente escrito en el formulario.
+ * @property telefono Teléfono del cliente escrito en el formulario.
+ * @property correo Correo del cliente escrito en el formulario.
+ * @property direccion Dirección de entrega escrita en el formulario.
+ * @property cantidades Cantidad elegida de cada pizza; solo incluye las que tienen cantidad mayor que 0.
+ * @property notas Notas del pedido.
+ * @property totalPizzas Suma de [cantidades].
+ * @property camposConError Campos que deben mostrar su error.
+ */
+data class EstadoFormulario(
+    val paso: PasoFormulario = PasoFormulario.DATOS_CLIENTE,
+    val nombre: String = "",
+    val telefono: String = "",
+    val correo: String = "",
+    val direccion: String = "",
+    val cantidades: Map<Producto, Int> = emptyMap(),
+    val notas: String = "",
+    val totalPizzas: Int = 0,
+    val camposConError: Set<CampoPedido> = emptySet()
+)
