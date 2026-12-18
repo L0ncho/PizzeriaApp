@@ -158,4 +158,13 @@
     <string name="error_correo_corporativo">Los correos @lanonna.cl son del personal</string>
     <string name="error_correo_en_uso">Ya existe una cuenta con este correo</string>
     <string name="error_codigo_invalido">Código incorrecto o vencido</string>
+
+    <string name="canal_cuenta_nombre">Cuenta</string>
+    <string name="canal_cuenta_descripcion">Códigos para recuperar la contraseña</string>
+    <string name="notificacion_codigo_titulo">Código para recuperar tu contraseña</string>
+    <string name="notificacion_codigo_texto">Tu código es %1$s. Vence en 10 minutos. Toca para continuar.</string>
+    <string name="aviso_activar_notificaciones_codigo">Activa las notificaciones de la app para recibir el código</string>
+
+    <string name="titulo_mis_pedidos">Mis pedidos</string>
+    <string name="mis_pedidos_vacio">Aún no tienes pedidos</string>
 </resources>

@@ -22,7 +22,8 @@ import kotlinx.coroutines.launch
  *
  * También crea el canal de notificaciones de repartos ([EntregaService.CANAL_REPARTOS]). Desde API 26 toda
  * notificación necesita un canal; crearlo aquí asegura que exista antes de la primera, y crearlo de nuevo
- * no cambia nada. En versiones anteriores [NotificationManagerCompat] lo ignora.
+ * no cambia nada. En versiones anteriores [NotificationManagerCompat] lo ignora. De la misma forma crea el canal
+ * de la cuenta ([CANAL_CUENTA]), por el que llegan los códigos de recuperación de contraseña.
  *
  * Además crea el [MonitorConexion] y lo registra como callback del ciclo de vida de las Activities, para que
  * cada Activity visible escuche los cambios de red sin que cada una tenga que registrarlo por su cuenta.
@@ -52,6 +53,7 @@ class PizzeriaApplication : Application() {
         monitorConexion = MonitorConexion(contenedor.pedidoRepository)
         registerActivityLifecycleCallbacks(monitorConexion)
         crearCanalRepartos()
+        crearCanalCuenta()
         alcanceAplicacion.launch {
             contenedor.productoRepository.cargar()
             contenedor.inventarioRepository.cargar()
@@ -77,6 +79,21 @@ class PizzeriaApplication : Application() {
         )
             .setName(getString(UiR.string.canal_repartos_nombre))
             .setDescription(getString(UiR.string.canal_repartos_descripcion))
+            .build()
+        NotificationManagerCompat.from(this).createNotificationChannel(canal)
+    }
+
+    /**
+     * Crea el canal de notificaciones de la cuenta con su nombre y descripción de strings.xml. Importancia alta para
+     * que el código de recuperación se muestre flotando y el usuario lo vea sin salir de la pantalla.
+     */
+    private fun crearCanalCuenta() {
+        val canal: NotificationChannelCompat = NotificationChannelCompat.Builder(
+            CANAL_CUENTA,
+            NotificationManagerCompat.IMPORTANCE_HIGH
+        )
+            .setName(getString(UiR.string.canal_cuenta_nombre))
+            .setDescription(getString(UiR.string.canal_cuenta_descripcion))
             .build()
         NotificationManagerCompat.from(this).createNotificationChannel(canal)
     }

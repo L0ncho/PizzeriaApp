@@ -26,7 +26,7 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.PizzeriaApp">
         <activity
-            android:name=".MainActivity"
+            android:name=".LoginActivity"
             android:exported="true"
             android:label="@string/app_name"
             android:theme="@style/Theme.PizzeriaApp"
@@ -37,6 +37,26 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+        <activity
+            android:name=".CrearCuentaActivity"
+            android:exported="false"
+            android:theme="@style/Theme.PizzeriaApp"
+            android:windowSoftInputMode="adjustResize" />
+        <activity
+            android:name=".RecuperacionActivity"
+            android:exported="false"
+            android:theme="@style/Theme.PizzeriaApp"
+            android:windowSoftInputMode="adjustResize" />
+        <activity
+            android:name=".ClienteActivity"
+            android:exported="false"
+            android:theme="@style/Theme.PizzeriaApp" />
+        <activity
+            android:name=".MainActivity"
+            android:exported="false"
+            android:label="@string/app_name"
+            android:theme="@style/Theme.PizzeriaApp"
+            android:windowSoftInputMode="adjustResize" />
         <activity
             android:name=".NuevoPedidoActivity"
             android:exported="false"

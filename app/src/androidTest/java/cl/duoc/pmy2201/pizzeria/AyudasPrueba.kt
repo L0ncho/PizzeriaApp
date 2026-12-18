@@ -34,7 +34,7 @@ fun esperarHasta(timeoutMillis: Long, condicion: () -> Boolean): Boolean {
 }
 
 /**
- * En API 33+ concede a la app el permiso de notificaciones, para que el diálogo con que Inicio lo pide no tape
+ * En API 33+ concede a la app el permiso de notificaciones, para que el diálogo con que el login lo pide no tape
  * la pantalla durante las pruebas y para que [EntregaService] publique sus notificaciones.
  * En versiones anteriores no es un permiso que se pida, así que no hace nada.
  */
