@@ -3,7 +3,9 @@ package cl.duoc.pmy2201.pizzeria.data
 import cl.duoc.pmy2201.pizzeria.model.Cliente
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
+import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 class ClienteRepositoryEnMemoriaTest {
@@ -68,5 +70,53 @@ class ClienteRepositoryEnMemoriaTest {
         val clientes: List<Cliente> = repositorio.clientes.value
 
         assertEquals(listOf(pedro, ana), clientes)
+    }
+
+    @Test
+    fun reemplazarCambiaElClienteEnLaMismaPosicion() {
+        val repositorio: ClienteRepositoryEnMemoria = ClienteRepositoryEnMemoria()
+        repositorio.agregar(ana)
+        repositorio.agregar(pedro)
+        val anaEditada: Cliente = Cliente(
+            nombre = "Ana María Pérez",
+            telefono = "+56911112222",
+            correo = "ana@example.com",
+            direccion = "Nueva dirección 321"
+        )
+
+        repositorio.reemplazar(anterior = ana, nuevo = anaEditada)
+
+        val clientes: List<Cliente> = repositorio.clientes.value
+        assertEquals(listOf(anaEditada, pedro), clientes)
+        assertSame(anaEditada, clientes[0])
+    }
+
+    @Test
+    fun reemplazarUnClienteQueNoExisteLanzaExcepcion() {
+        val repositorio: ClienteRepositoryEnMemoria = ClienteRepositoryEnMemoria()
+        repositorio.agregar(pedro)
+
+        assertFailsWith<IllegalArgumentException> { repositorio.reemplazar(anterior = ana, nuevo = ana) }
+    }
+
+    @Test
+    fun eliminarQuitaElClienteYConservaElOrdenDeLosDemas() {
+        val repositorio: ClienteRepositoryEnMemoria = ClienteRepositoryEnMemoria()
+        val luis: Cliente = Cliente(nombre = "Luis Rojas", telefono = "+56922223333", correo = null, direccion = "Los Olmos 12")
+        repositorio.agregar(pedro)
+        repositorio.agregar(ana)
+        repositorio.agregar(luis)
+
+        repositorio.eliminar(ana)
+
+        assertEquals(listOf(pedro, luis), repositorio.clientes.value)
+    }
+
+    @Test
+    fun eliminarUnClienteQueNoExisteLanzaExcepcion() {
+        val repositorio: ClienteRepositoryEnMemoria = ClienteRepositoryEnMemoria()
+        repositorio.agregar(pedro)
+
+        assertFailsWith<IllegalArgumentException> { repositorio.eliminar(ana) }
     }
 }

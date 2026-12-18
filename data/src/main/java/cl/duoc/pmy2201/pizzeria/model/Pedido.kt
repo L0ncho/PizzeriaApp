@@ -139,13 +139,17 @@ class Pedido(
     }
 
     /**
-     * Retorna un pedido nuevo con el mismo [idPedido], [cliente], [items], [notas], [fecha] y [direccionEntrega],
-     * y con el [estado] y el [repartidor] indicados. No modifica este pedido.
+     * Retorna un pedido nuevo con el mismo [idPedido], [items], [notas], [fecha] y [direccionEntrega],
+     * y con el [estado], el [repartidor] y el [cliente] indicados. No modifica este pedido.
      * No valida la transición de estado: eso lo hacen los servicios.
      * Se crea una copia en vez de modificar el pedido para que el repositorio publique una lista distinta
      * y su `StateFlow` emita.
      */
-    fun copiar(estado: EstadoPedido = this.estado, repartidor: Repartidor? = this.repartidor): Pedido = Pedido(
+    fun copiar(
+        estado: EstadoPedido = this.estado,
+        repartidor: Repartidor? = this.repartidor,
+        cliente: Cliente = this.cliente
+    ): Pedido = Pedido(
         idPedido = idPedido,
         cliente = cliente,
         items = items,

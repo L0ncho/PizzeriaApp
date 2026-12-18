@@ -23,4 +23,20 @@ class ClienteRepositoryEnMemoria : ClienteRepository {
         }
         return !yaExiste
     }
+
+    /**
+     * Reemplazar un cliente que no existe es un error de programación, por eso lanza
+     * [IllegalArgumentException], igual que [PedidoRepositoryEnMemoria.reemplazar].
+     */
+    override fun reemplazar(anterior: Cliente, nuevo: Cliente) {
+        val indice: Int = _clientes.value.indexOf(anterior)
+        require(indice >= 0) { "No existe el cliente ${anterior.nombre}" }
+        _clientes.value = _clientes.value.toMutableList().also { lista: MutableList<Cliente> -> lista[indice] = nuevo }
+    }
+
+    /** Eliminar un cliente que no existe es un error de programación, por eso lanza [IllegalArgumentException]. */
+    override fun eliminar(cliente: Cliente) {
+        require(cliente in _clientes.value) { "No existe el cliente ${cliente.nombre}" }
+        _clientes.value = _clientes.value.filter { registrado: Cliente -> registrado != cliente }
+    }
 }

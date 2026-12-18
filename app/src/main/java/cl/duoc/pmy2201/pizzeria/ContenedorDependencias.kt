@@ -19,6 +19,7 @@ import cl.duoc.pmy2201.pizzeria.data.SesionRepositoryEnMemoria
 import cl.duoc.pmy2201.pizzeria.service.AsignacionRepartidorService
 import cl.duoc.pmy2201.pizzeria.service.AutenticacionService
 import cl.duoc.pmy2201.pizzeria.service.ClienteService
+import cl.duoc.pmy2201.pizzeria.service.GestionClientesService
 import cl.duoc.pmy2201.pizzeria.service.InventarioService
 import cl.duoc.pmy2201.pizzeria.service.PedidoService
 import cl.duoc.pmy2201.pizzeria.service.RegistroPedidoService
@@ -92,5 +93,11 @@ class ContenedorDependencias(assetManager: AssetManager, preferenciasCuentas: Sh
     val registroPedidoService: RegistroPedidoService = RegistroPedidoService(
         clienteService = clienteService,
         pedidoService = pedidoService
+    )
+
+    /** Creación, edición, eliminación y búsqueda de clientes. */
+    val gestionClientesService: GestionClientesService = GestionClientesService(
+        clienteRepository = clienteRepository,
+        pedidoRepository = pedidoRepository
     )
 }

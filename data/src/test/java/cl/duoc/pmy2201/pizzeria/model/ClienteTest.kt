@@ -93,4 +93,20 @@ class ClienteTest {
         assertEquals("ana@example.com", correo)
         assertEquals("+56931717552", telefono)
     }
+
+    @Test
+    fun preferenciasPorDefectoVaciasYNoInfluyenEnLaIgualdad() {
+        val sinPreferencias: Cliente = crearCliente()
+        val conPreferencias: Cliente = Cliente(
+            nombre = "Ana Pérez",
+            telefono = "+56931717552",
+            correo = "ana@example.com",
+            direccion = "Av. Siempre Viva 123",
+            preferencias = "Sin cebolla"
+        )
+
+        assertEquals("", sinPreferencias.preferencias)
+        assertEquals(sinPreferencias, conPreferencias)
+        assertEquals(sinPreferencias.hashCode(), conPreferencias.hashCode())
+    }
 }

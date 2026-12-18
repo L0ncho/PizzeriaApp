@@ -12,12 +12,14 @@ import cl.duoc.pmy2201.pizzeria.util.normalizarTelefono
  * @param telefono Teléfono de contacto.
  * @property correo Correo electrónico, o `null` si no se informó.
  * @property direccion Dirección de entrega.
+ * @property preferencias Preferencias de compra, opcionales; vacías si no se informaron. No influyen en [equals].
  */
 class Cliente(
     nombre: String,
     telefono: String,
     val correo: String?,
-    val direccion: String
+    val direccion: String,
+    val preferencias: String = ""
 ) : Usuario(nombre, telefono) {
 
     /**

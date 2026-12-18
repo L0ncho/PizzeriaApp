@@ -17,4 +17,13 @@ interface ClienteRepository {
      * en cuyo caso no se agrega (ver [Cliente.equals]).
      */
     fun agregar(cliente: Cliente): Boolean
+
+    /**
+     * Reemplaza al cliente igual (==) a [anterior] por [nuevo], en la misma posición, y publica la lista.
+     * No revisa duplicados: eso lo hace el servicio.
+     */
+    fun reemplazar(anterior: Cliente, nuevo: Cliente)
+
+    /** Quita de [clientes] al cliente igual (==) a [cliente] y publica la lista. */
+    fun eliminar(cliente: Cliente)
 }
