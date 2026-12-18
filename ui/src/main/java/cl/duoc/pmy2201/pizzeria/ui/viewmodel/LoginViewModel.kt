@@ -15,9 +15,15 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
+private val CAMPOS_CONFIGURACION: Set<CampoCuenta> = setOf(CampoCuenta.CONTRASENA, CampoCuenta.CONFIRMACION)
+
 /**
  * Estado del formulario de login: la configuración inicial del administrador y el ingreso con correo y contraseña.
  * No aplica reglas de negocio: valida, configura e inicia sesión a través de [AutenticacionService].
+ *
+ * En [ModoLogin.CONFIGURACION_INICIAL] los errores se muestran en tiempo real, como en el formulario de pedido:
+ * los de [AutenticacionService.validarContrasena] de los campos tocados, más los del último envío hasta que se edite
+ * su campo. En [ModoLogin.INGRESO] no hay errores por campo, solo [EstadoLogin.camposVacios] y el aviso.
  *
  * @param dispatcher Dispatcher donde se llama al servicio, porque calcular el hash de la contraseña tarda;
  * por defecto [Dispatchers.Default]. Se recibe por parámetro para poder reemplazarlo en las pruebas.
@@ -48,35 +54,47 @@ class LoginViewModel(
      */
     val cuentaIngresada: LiveData<Cuenta?> = _cuentaIngresada
 
+    /** Campos de la configuración inicial que ya perdieron el foco o se revisaron con [configurar]. */
+    private var camposTocados: Set<CampoCuenta> = emptySet()
+
+    /** Errores de la última configuración enviada que aún no se corrigen editando su campo. */
+    private var erroresEnvio: Set<ErrorCuenta> = emptySet()
+
     /** Cambia el correo y quita su campo vacío y el aviso. */
     fun cambiarCorreo(valor: String) {
         val estado: EstadoLogin = estadoActual()
-        _estado.value = estado.copy(
-            correo = valor,
-            camposVacios = estado.camposVacios - CampoLogin.CORREO,
-            aviso = null
+        publicar(
+            estado.copy(
+                correo = valor,
+                camposVacios = estado.camposVacios - CampoLogin.CORREO,
+                aviso = null
+            )
         )
     }
 
-    /** Cambia la contraseña y quita su campo vacío, su error y el aviso. */
+    /** Cambia la contraseña, quita su campo vacío y el aviso, y recalcula los errores. */
     fun cambiarContrasena(valor: String) {
         val estado: EstadoLogin = estadoActual()
-        _estado.value = estado.copy(
-            contrasena = valor,
-            camposVacios = estado.camposVacios - CampoLogin.CONTRASENA,
-            errores = estado.errores - ErrorCuenta.CONTRASENA_DEBIL,
-            aviso = null
+        erroresEnvio = quitarErroresDe(erroresEnvio, CampoCuenta.CONTRASENA)
+        publicar(
+            estado.copy(
+                contrasena = valor,
+                camposVacios = estado.camposVacios - CampoLogin.CONTRASENA,
+                aviso = null
+            )
         )
     }
 
-    /** Cambia la confirmación de la contraseña y quita su error y el aviso. */
+    /** Cambia la confirmación de la contraseña, quita el aviso y recalcula los errores. */
     fun cambiarConfirmacion(valor: String) {
-        val estado: EstadoLogin = estadoActual()
-        _estado.value = estado.copy(
-            confirmacion = valor,
-            errores = estado.errores - ErrorCuenta.CONTRASENAS_DISTINTAS,
-            aviso = null
-        )
+        erroresEnvio = quitarErroresDe(erroresEnvio, CampoCuenta.CONFIRMACION)
+        publicar(estadoActual().copy(confirmacion = valor, aviso = null))
+    }
+
+    /** Marca [campo] como tocado: desde ahora, en la configuración inicial, muestra su error mientras sea inválido. */
+    fun marcarTocado(campo: CampoCuenta) {
+        camposTocados = camposTocados + campo
+        publicar(estadoActual())
     }
 
     /**
@@ -110,10 +128,14 @@ class LoginViewModel(
 
     /**
      * Crea la cuenta del administrador con [AutenticacionService.configurarAdministrador]; se ignora si ya hay
-     * una acción en curso. Exitoso pasa al ingreso con el correo del administrador escrito; YaConfigurado pasa
-     * al ingreso con su aviso; Invalido muestra los errores.
+     * una acción en curso. Marca la contraseña y la confirmación como tocadas. Exitoso pasa al ingreso con el correo
+     * del administrador escrito; YaConfigurado pasa al ingreso con su aviso; Invalido muestra los errores.
+     * Al pasar al ingreso se limpian los campos tocados.
      */
     fun configurar() {
+        if (estadoActual().procesando) return
+        camposTocados = camposTocados + CAMPOS_CONFIGURACION
+        publicar(estadoActual())
         ejecutar(
             accion = { estado: EstadoLogin ->
                 autenticacionService.configurarAdministrador(
@@ -123,20 +145,24 @@ class LoginViewModel(
             },
             aplicar = { estado: EstadoLogin, resultado: ResultadoCuenta ->
                 when (resultado) {
-                    is ResultadoCuenta.Exitoso -> estado.copy(
-                        modo = ModoLogin.INGRESO,
-                        correo = AutenticacionService.CORREO_ADMINISTRADOR,
-                        contrasena = "",
-                        confirmacion = "",
-                        errores = emptySet(),
-                        aviso = AvisoLogin.AdministradorCreado
-                    )
-                    is ResultadoCuenta.YaConfigurado -> estado.copy(
-                        modo = ModoLogin.INGRESO,
-                        errores = emptySet(),
-                        aviso = AvisoLogin.YaConfigurado
-                    )
-                    is ResultadoCuenta.Invalido -> estado.copy(errores = resultado.errores, aviso = null)
+                    is ResultadoCuenta.Exitoso -> {
+                        limpiarValidacion()
+                        estado.copy(
+                            modo = ModoLogin.INGRESO,
+                            correo = AutenticacionService.CORREO_ADMINISTRADOR,
+                            contrasena = "",
+                            confirmacion = "",
+                            aviso = AvisoLogin.AdministradorCreado
+                        )
+                    }
+                    is ResultadoCuenta.YaConfigurado -> {
+                        limpiarValidacion()
+                        estado.copy(modo = ModoLogin.INGRESO, aviso = AvisoLogin.YaConfigurado)
+                    }
+                    is ResultadoCuenta.Invalido -> {
+                        erroresEnvio = resultado.errores
+                        estado.copy(aviso = null)
+                    }
                 }
             }
         )
@@ -154,6 +180,32 @@ class LoginViewModel(
 
     private fun estadoActual(): EstadoLogin = _estado.value ?: EstadoLogin()
 
+    /** Olvida los campos tocados y los errores del último envío, al dejar la configuración inicial. */
+    private fun limpiarValidacion() {
+        camposTocados = emptySet()
+        erroresEnvio = emptySet()
+    }
+
+    /**
+     * Publica [estado] con los errores recalculados. Solo la configuración inicial tiene errores por campo;
+     * en el ingreso quedan vacíos.
+     */
+    private fun publicar(estado: EstadoLogin) {
+        val errores: Set<ErrorCuenta> = if (estado.modo == ModoLogin.CONFIGURACION_INICIAL) {
+            erroresVisibles(
+                validacion = autenticacionService.validarContrasena(
+                    contrasena = estado.contrasena,
+                    confirmacion = estado.confirmacion
+                ),
+                tocados = camposTocados,
+                erroresEnvio = erroresEnvio
+            )
+        } else {
+            emptySet()
+        }
+        _estado.value = estado.copy(errores = errores)
+    }
+
     /**
      * Marca el estado como procesando y ejecuta [accion] en [dispatcher] con el estado de ese momento.
      * Al terminar, publica lo que [aplicar] calcula sobre el estado vigente. Si ya hay una acción en curso, no hace nada.
@@ -164,7 +216,7 @@ class LoginViewModel(
         _estado.value = estado.copy(procesando = true)
         viewModelScope.launch {
             val resultado: T = withContext(dispatcher) { accion(estado) }
-            _estado.value = aplicar(estadoActual(), resultado).copy(procesando = false)
+            publicar(aplicar(estadoActual(), resultado).copy(procesando = false))
         }
     }
 }

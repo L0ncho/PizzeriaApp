@@ -19,6 +19,7 @@ import cl.duoc.pmy2201.pizzeria.service.CampoLogin
 import cl.duoc.pmy2201.pizzeria.ui.R
 import cl.duoc.pmy2201.pizzeria.ui.theme.PizzeriaAppTheme
 import cl.duoc.pmy2201.pizzeria.ui.viewmodel.AvisoLogin
+import cl.duoc.pmy2201.pizzeria.ui.viewmodel.CampoCuenta
 import cl.duoc.pmy2201.pizzeria.ui.viewmodel.EstadoLogin
 import cl.duoc.pmy2201.pizzeria.ui.viewmodel.ModoLogin
 
@@ -26,6 +27,7 @@ import cl.duoc.pmy2201.pizzeria.ui.viewmodel.ModoLogin
  * Pantalla de login: en [ModoLogin.CONFIGURACION_INICIAL] crea la contraseña del administrador y en
  * [ModoLogin.INGRESO] ingresa con correo y contraseña. El cambio de modo se anima con un fundido.
  * Solo muestra [estado] y avisa los eventos; el aviso general va bajo el botón principal.
+ * En la configuración inicial cada campo avisa [onPerderFoco] al salir de él; en el ingreso no.
  */
 @Composable
 fun PantallaLogin(
@@ -37,6 +39,7 @@ fun PantallaLogin(
     onConfigurar: () -> Unit,
     onIrARegistro: () -> Unit,
     onIrARecuperar: () -> Unit,
+    onPerderFoco: (CampoCuenta) -> Unit,
     modifier: Modifier = Modifier
 ) {
     ContenedorCuenta(modifier = modifier) {
@@ -51,7 +54,8 @@ fun PantallaLogin(
                         estado = estado,
                         onCambiarContrasena = onCambiarContrasena,
                         onCambiarConfirmacion = onCambiarConfirmacion,
-                        onConfigurar = onConfigurar
+                        onConfigurar = onConfigurar,
+                        onPerderFoco = onPerderFoco
                     )
                     ModoLogin.INGRESO -> Ingreso(
                         estado = estado,
@@ -67,13 +71,17 @@ fun PantallaLogin(
     }
 }
 
-/** Formulario para crear la contraseña del administrador, con su correo en la explicación. */
+/**
+ * Formulario para crear la contraseña del administrador, con su correo en la explicación.
+ * Cada campo avisa [onPerderFoco] al salir de él.
+ */
 @Composable
 private fun ConfiguracionInicial(
     estado: EstadoLogin,
     onCambiarContrasena: (String) -> Unit,
     onCambiarConfirmacion: (String) -> Unit,
-    onConfigurar: () -> Unit
+    onConfigurar: () -> Unit,
+    onPerderFoco: (CampoCuenta) -> Unit
 ) {
     TituloCuenta(texto = R.string.titulo_configuracion_inicial)
     Text(
@@ -84,13 +92,15 @@ private fun ConfiguracionInicial(
         valor = estado.contrasena,
         alCambiar = onCambiarContrasena,
         etiqueta = R.string.campo_contrasena,
-        error = errorDeCampo(errores = estado.errores, delCampo = setOf(ErrorCuenta.CONTRASENA_DEBIL))
+        error = errorDeCampo(errores = estado.errores, delCampo = setOf(ErrorCuenta.CONTRASENA_DEBIL)),
+        alPerderFoco = { onPerderFoco(CampoCuenta.CONTRASENA) }
     )
     CampoContrasena(
         valor = estado.confirmacion,
         alCambiar = onCambiarConfirmacion,
         etiqueta = R.string.campo_confirmar_contrasena,
-        error = errorDeCampo(errores = estado.errores, delCampo = setOf(ErrorCuenta.CONTRASENAS_DISTINTAS))
+        error = errorDeCampo(errores = estado.errores, delCampo = setOf(ErrorCuenta.CONTRASENAS_DISTINTAS)),
+        alPerderFoco = { onPerderFoco(CampoCuenta.CONFIRMACION) }
     )
     BotonPrincipal(texto = R.string.boton_guardar_contrasena, procesando = estado.procesando, onClick = onConfigurar)
     AvisoDeLogin(aviso = estado.aviso)
@@ -107,7 +117,7 @@ private fun Ingreso(
     onIrARecuperar: () -> Unit
 ) {
     TituloCuenta(texto = R.string.titulo_iniciar_sesion)
-    CampoCuenta(
+    CampoTextoCuenta(
         valor = estado.correo,
         alCambiar = onCambiarCorreo,
         etiqueta = R.string.campo_correo_cuenta,
@@ -157,7 +167,8 @@ fun PantallaLoginPreview() {
             onIngresar = {},
             onConfigurar = {},
             onIrARegistro = {},
-            onIrARecuperar = {}
+            onIrARecuperar = {},
+            onPerderFoco = { _: CampoCuenta -> }
         )
     }
 }

@@ -68,6 +68,7 @@ fun RutaLogin(
         onConfigurar = loginViewModel::configurar,
         onIrARegistro = onIrARegistro,
         onIrARecuperar = onIrARecuperar,
+        onPerderFoco = loginViewModel::marcarTocado,
         modifier = Modifier.fillMaxSize()
     )
 }
@@ -94,6 +95,7 @@ fun RutaCrearCuenta(
         onCambiarConfirmacion = crearCuentaViewModel::cambiarConfirmacion,
         onCrear = crearCuentaViewModel::crear,
         onVolverAlLogin = onVolverAlLogin,
+        onPerderFoco = crearCuentaViewModel::marcarTocado,
         modifier = Modifier.fillMaxSize()
     )
 }
@@ -120,6 +122,7 @@ fun RutaRecuperacion(
         onRestablecer = recuperacionViewModel::restablecer,
         onVolverASolicitar = recuperacionViewModel::volverASolicitar,
         onVolverAlLogin = onVolverAlLogin,
+        onPerderFoco = recuperacionViewModel::marcarTocado,
         modifier = Modifier.fillMaxSize()
     )
 }

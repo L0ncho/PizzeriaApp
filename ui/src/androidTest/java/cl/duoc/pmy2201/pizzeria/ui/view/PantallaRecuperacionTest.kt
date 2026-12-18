@@ -10,12 +10,16 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.ComposeContentTestRule
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.test.espresso.Espresso
 import androidx.test.platform.app.InstrumentationRegistry
 import cl.duoc.pmy2201.pizzeria.ui.R
 import cl.duoc.pmy2201.pizzeria.ui.theme.PizzeriaAppTheme
+import cl.duoc.pmy2201.pizzeria.ui.viewmodel.CampoCuenta
 import cl.duoc.pmy2201.pizzeria.ui.viewmodel.EstadoRecuperacion
 import cl.duoc.pmy2201.pizzeria.ui.viewmodel.PasoRecuperacion
+import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 
@@ -33,6 +37,8 @@ class PantallaRecuperacionTest {
     /** Estado que muestra la pantalla; cambiarlo recompone sin volver a llamar a `setContent`. */
     private var estado: EstadoRecuperacion by mutableStateOf(EstadoRecuperacion())
 
+    private val camposSinFoco: MutableList<CampoCuenta> = mutableListOf()
+
     private fun mostrarRecuperacion(estadoInicial: EstadoRecuperacion) {
         estado = estadoInicial
         reglaCompose.setContent {
@@ -46,7 +52,8 @@ class PantallaRecuperacionTest {
                     onSolicitarCodigo = {},
                     onRestablecer = {},
                     onVolverASolicitar = {},
-                    onVolverAlLogin = {}
+                    onVolverAlLogin = {},
+                    onPerderFoco = { campo: CampoCuenta -> camposSinFoco.add(campo) }
                 )
             }
         }
@@ -91,6 +98,17 @@ class PantallaRecuperacionTest {
 
         nodo(R.string.campo_codigo).assertIsDisplayed()
         reglaCompose.onNodeWithText(contexto.getString(R.string.aviso_codigo_enviado)).assertDoesNotExist()
+    }
+
+    @Test
+    fun enRestablecerSalirDeUnCampoAvisaOnPerderFocoConEseCampo() {
+        mostrarRecuperacion(EstadoRecuperacion(paso = PasoRecuperacion.RESTABLECER, correo = "ana@example.com"))
+
+        nodo(R.string.campo_codigo).performClick()
+        nodo(R.string.campo_nueva_contrasena).performClick()
+        Espresso.closeSoftKeyboard()
+
+        assertEquals(listOf(CampoCuenta.CODIGO), camposSinFoco)
     }
 
     @Test

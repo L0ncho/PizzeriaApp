@@ -257,6 +257,35 @@ class RecuperacionViewModelTest {
     }
 
     @Test
+    fun enRestablecerCampoInvalidoNoMuestraErrorHastaTocarloYCorregirloLoQuita() {
+        val viewModel: RecuperacionViewModel = crearViewModel()
+        viewModel.abrirConCodigo(correo = correoAdministrador, codigo = "123456")
+
+        viewModel.cambiarNueva("corta")
+        assertEquals(emptySet(), estadoDe(viewModel).errores)
+
+        viewModel.marcarTocado(CampoCuenta.CONTRASENA)
+        assertEquals(setOf(ErrorCuenta.CONTRASENA_DEBIL), estadoDe(viewModel).errores)
+
+        viewModel.cambiarNueva(nuevaContrasena)
+        assertEquals(emptySet(), estadoDe(viewModel).errores)
+    }
+
+    @Test
+    fun enRestablecerContrasenasDistintasSoloSeMarcanEnLaConfirmacionTocada() {
+        val viewModel: RecuperacionViewModel = crearViewModel()
+        viewModel.abrirConCodigo(correo = correoAdministrador, codigo = "123456")
+        viewModel.cambiarNueva(nuevaContrasena)
+        viewModel.cambiarConfirmacion("otra1234")
+
+        viewModel.marcarTocado(CampoCuenta.CONTRASENA)
+        assertEquals(emptySet(), estadoDe(viewModel).errores)
+
+        viewModel.marcarTocado(CampoCuenta.CONFIRMACION)
+        assertEquals(setOf(ErrorCuenta.CONTRASENAS_DISTINTAS), estadoDe(viewModel).errores)
+    }
+
+    @Test
     fun volverASolicitarConservaElCorreoYLimpiaLoDemas() = runTest(dispatcher) {
         val viewModel: RecuperacionViewModel = crearViewModel()
         viewModel.abrirConCodigo(correo = correoAdministrador, codigo = "123456")

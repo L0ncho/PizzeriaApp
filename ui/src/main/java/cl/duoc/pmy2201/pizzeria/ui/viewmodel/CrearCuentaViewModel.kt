@@ -12,12 +12,22 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-private val ERRORES_CORREO: Set<ErrorCuenta> =
-    setOf(ErrorCuenta.CORREO_INVALIDO, ErrorCuenta.CORREO_CORPORATIVO, ErrorCuenta.CORREO_EN_USO)
+private val CAMPOS_CREAR_CUENTA: Set<CampoCuenta> = setOf(
+    CampoCuenta.NOMBRE,
+    CampoCuenta.TELEFONO,
+    CampoCuenta.CORREO,
+    CampoCuenta.DIRECCION,
+    CampoCuenta.CONTRASENA,
+    CampoCuenta.CONFIRMACION
+)
 
 /**
  * Estado del formulario de creación de cuenta de cliente.
- * No aplica reglas de negocio: valida y registra a través de [AutenticacionService.registrarCliente].
+ * No aplica reglas de negocio: valida y registra a través de [AutenticacionService].
+ *
+ * Los errores se muestran en tiempo real, como en el formulario de pedido: los de
+ * [AutenticacionService.validarDatosCliente] de los campos tocados, más los del último envío (por ejemplo
+ * [ErrorCuenta.CORREO_EN_USO]) hasta que se edite su campo.
  *
  * @param dispatcher Dispatcher donde se llama al servicio, porque calcular el hash de la contraseña tarda;
  * por defecto [Dispatchers.Default]. Se recibe por parámetro para poder reemplazarlo en las pruebas.
@@ -40,47 +50,57 @@ class CrearCuentaViewModel(
      */
     val cuentaCreada: LiveData<Boolean> = _cuentaCreada
 
-    /** Cambia el nombre y quita su error. */
+    /** Campos que ya perdieron el foco o se revisaron con [crear]. */
+    private var camposTocados: Set<CampoCuenta> = emptySet()
+
+    /** Errores del último envío que aún no se corrigen editando su campo. */
+    private var erroresEnvio: Set<ErrorCuenta> = emptySet()
+
+    /** Cambia el nombre y recalcula los errores. */
     fun cambiarNombre(valor: String) {
-        val estado: EstadoCrearCuenta = estadoActual()
-        _estado.value = estado.copy(nombre = valor, errores = estado.errores - ErrorCuenta.NOMBRE_INVALIDO)
+        cambiarCampo(CampoCuenta.NOMBRE, estadoActual().copy(nombre = valor))
     }
 
-    /** Cambia el teléfono y quita su error. */
+    /** Cambia el teléfono y recalcula los errores. */
     fun cambiarTelefono(valor: String) {
-        val estado: EstadoCrearCuenta = estadoActual()
-        _estado.value = estado.copy(telefono = valor, errores = estado.errores - ErrorCuenta.TELEFONO_INVALIDO)
+        cambiarCampo(CampoCuenta.TELEFONO, estadoActual().copy(telefono = valor))
     }
 
-    /** Cambia el correo y quita sus errores: inválido, corporativo o en uso. */
+    /** Cambia el correo y recalcula los errores; quita los del último envío, como el de correo en uso. */
     fun cambiarCorreo(valor: String) {
-        val estado: EstadoCrearCuenta = estadoActual()
-        _estado.value = estado.copy(correo = valor, errores = estado.errores - ERRORES_CORREO)
+        cambiarCampo(CampoCuenta.CORREO, estadoActual().copy(correo = valor))
     }
 
-    /** Cambia la dirección y quita su error. */
+    /** Cambia la dirección y recalcula los errores. */
     fun cambiarDireccion(valor: String) {
-        val estado: EstadoCrearCuenta = estadoActual()
-        _estado.value = estado.copy(direccion = valor, errores = estado.errores - ErrorCuenta.DIRECCION_INVALIDA)
+        cambiarCampo(CampoCuenta.DIRECCION, estadoActual().copy(direccion = valor))
     }
 
-    /** Cambia la contraseña y quita su error. */
+    /** Cambia la contraseña y recalcula los errores. */
     fun cambiarContrasena(valor: String) {
-        val estado: EstadoCrearCuenta = estadoActual()
-        _estado.value = estado.copy(contrasena = valor, errores = estado.errores - ErrorCuenta.CONTRASENA_DEBIL)
+        cambiarCampo(CampoCuenta.CONTRASENA, estadoActual().copy(contrasena = valor))
     }
 
-    /** Cambia la confirmación de la contraseña y quita su error. */
+    /** Cambia la confirmación de la contraseña y recalcula los errores. */
     fun cambiarConfirmacion(valor: String) {
-        val estado: EstadoCrearCuenta = estadoActual()
-        _estado.value = estado.copy(confirmacion = valor, errores = estado.errores - ErrorCuenta.CONTRASENAS_DISTINTAS)
+        cambiarCampo(CampoCuenta.CONFIRMACION, estadoActual().copy(confirmacion = valor))
+    }
+
+    /** Marca [campo] como tocado: desde ahora muestra su error mientras su valor sea inválido. */
+    fun marcarTocado(campo: CampoCuenta) {
+        camposTocados = camposTocados + campo
+        publicar(estadoActual())
     }
 
     /**
      * Registra al cliente con [AutenticacionService.registrarCliente]; se ignora si ya hay una creación en curso.
-     * Exitoso limpia el formulario y publica true en [cuentaCreada]; Invalido muestra los errores y conserva lo escrito.
+     * Marca todos los campos como tocados. Exitoso limpia el formulario y los campos tocados y publica true en
+     * [cuentaCreada]; Invalido muestra los errores y conserva lo escrito.
      */
     fun crear() {
+        if (estadoActual().procesando) return
+        camposTocados = CAMPOS_CREAR_CUENTA
+        publicar(estadoActual())
         ejecutar(
             accion = { estado: EstadoCrearCuenta ->
                 autenticacionService.registrarCliente(
@@ -95,10 +115,15 @@ class CrearCuentaViewModel(
             aplicar = { estado: EstadoCrearCuenta, resultado: ResultadoCuenta ->
                 when (resultado) {
                     is ResultadoCuenta.Exitoso -> {
+                        camposTocados = emptySet()
+                        erroresEnvio = emptySet()
                         _cuentaCreada.value = true
                         EstadoCrearCuenta()
                     }
-                    is ResultadoCuenta.Invalido -> estado.copy(errores = resultado.errores)
+                    is ResultadoCuenta.Invalido -> {
+                        erroresEnvio = resultado.errores
+                        estado
+                    }
                     is ResultadoCuenta.YaConfigurado -> estado
                 }
             }
@@ -111,6 +136,27 @@ class CrearCuentaViewModel(
     }
 
     private fun estadoActual(): EstadoCrearCuenta = _estado.value ?: EstadoCrearCuenta()
+
+    /** Quita los errores del último envío que pertenecen a [campo], que se acaba de editar, y publica [nuevo]. */
+    private fun cambiarCampo(campo: CampoCuenta, nuevo: EstadoCrearCuenta) {
+        erroresEnvio = quitarErroresDe(erroresEnvio, campo)
+        publicar(nuevo)
+    }
+
+    /** Publica [estado] con los errores visibles recalculados con [AutenticacionService.validarDatosCliente]. */
+    private fun publicar(estado: EstadoCrearCuenta) {
+        val validacion: Set<ErrorCuenta> = autenticacionService.validarDatosCliente(
+            nombre = estado.nombre,
+            telefono = estado.telefono,
+            correo = estado.correo,
+            direccion = estado.direccion,
+            contrasena = estado.contrasena,
+            confirmacion = estado.confirmacion
+        )
+        _estado.value = estado.copy(
+            errores = erroresVisibles(validacion = validacion, tocados = camposTocados, erroresEnvio = erroresEnvio)
+        )
+    }
 
     /**
      * Marca el estado como procesando y ejecuta [accion] en [dispatcher] con el estado de ese momento.
@@ -125,7 +171,7 @@ class CrearCuentaViewModel(
         _estado.value = estado.copy(procesando = true)
         viewModelScope.launch {
             val resultado: T = withContext(dispatcher) { accion(estado) }
-            _estado.value = aplicar(estadoActual(), resultado).copy(procesando = false)
+            publicar(aplicar(estadoActual(), resultado).copy(procesando = false))
         }
     }
 }

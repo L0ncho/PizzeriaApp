@@ -63,11 +63,19 @@ class AutenticacionService(
         val telefonoNormalizado: String? = normalizarTelefono(telefono)
         val correoNormalizado: String = Cuenta.normalizarCorreo(correo)
         val errores: Set<ErrorCuenta> = buildSet {
-            if (!esNombreValido(nombre)) add(ErrorCuenta.NOMBRE_INVALIDO)
-            if (telefonoNormalizado == null) add(ErrorCuenta.TELEFONO_INVALIDO)
-            validarCorreoCliente(correoNormalizado)?.let { error: ErrorCuenta -> add(error) }
-            if (!esDireccionValida(direccion)) add(ErrorCuenta.DIRECCION_INVALIDA)
-            addAll(validarContrasena(contrasena = contrasena, confirmacion = confirmacion))
+            addAll(
+                validarDatosCliente(
+                    nombre = nombre,
+                    telefono = telefono,
+                    correo = correo,
+                    direccion = direccion,
+                    contrasena = contrasena,
+                    confirmacion = confirmacion
+                )
+            )
+            val correoSinErrores: Boolean =
+                ErrorCuenta.CORREO_INVALIDO !in this && ErrorCuenta.CORREO_CORPORATIVO !in this
+            if (correoSinErrores && cuentaRepository.buscar(correoNormalizado) != null) add(ErrorCuenta.CORREO_EN_USO)
         }
         if (errores.isNotEmpty() || telefonoNormalizado == null) return ResultadoCuenta.Invalido(errores = errores)
 
@@ -175,7 +183,30 @@ class AutenticacionService(
         return ResultadoCuenta.Exitoso
     }
 
-    private fun validarContrasena(contrasena: String, confirmacion: String): Set<ErrorCuenta> = buildSet {
+    /**
+     * Valida los datos de un cliente con las mismas reglas que [registrarCliente], sin guardar nada. No retorna
+     * [ErrorCuenta.CORREO_EN_USO]: eso se revisa solo al crear la cuenta, porque consulta las cuentas guardadas.
+     */
+    fun validarDatosCliente(
+        nombre: String,
+        telefono: String,
+        correo: String,
+        direccion: String,
+        contrasena: String,
+        confirmacion: String
+    ): Set<ErrorCuenta> = buildSet {
+        if (!esNombreValido(nombre)) add(ErrorCuenta.NOMBRE_INVALIDO)
+        if (normalizarTelefono(telefono) == null) add(ErrorCuenta.TELEFONO_INVALIDO)
+        validarCorreoCliente(Cuenta.normalizarCorreo(correo))?.let { error: ErrorCuenta -> add(error) }
+        if (!esDireccionValida(direccion)) add(ErrorCuenta.DIRECCION_INVALIDA)
+        addAll(validarContrasena(contrasena = contrasena, confirmacion = confirmacion))
+    }
+
+    /**
+     * Valida una contraseña y su confirmación, sin guardar nada: retorna [ErrorCuenta.CONTRASENA_DEBIL] y
+     * [ErrorCuenta.CONTRASENAS_DISTINTAS] según correspondan.
+     */
+    fun validarContrasena(contrasena: String, confirmacion: String): Set<ErrorCuenta> = buildSet {
         if (!esContrasenaValida(contrasena)) add(ErrorCuenta.CONTRASENA_DEBIL)
         if (contrasena != confirmacion) add(ErrorCuenta.CONTRASENAS_DISTINTAS)
     }
@@ -183,7 +214,6 @@ class AutenticacionService(
     private fun validarCorreoCliente(correoNormalizado: String): ErrorCuenta? = when {
         !esCorreoValido(correoNormalizado) -> ErrorCuenta.CORREO_INVALIDO
         esCorreoCorporativo(correoNormalizado) -> ErrorCuenta.CORREO_CORPORATIVO
-        cuentaRepository.buscar(correoNormalizado) != null -> ErrorCuenta.CORREO_EN_USO
         else -> null
     }
 

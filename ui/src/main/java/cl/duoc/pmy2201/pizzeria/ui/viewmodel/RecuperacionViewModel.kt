@@ -12,9 +12,16 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
+private val CAMPOS_RESTABLECER: Set<CampoCuenta> =
+    setOf(CampoCuenta.CODIGO, CampoCuenta.CONTRASENA, CampoCuenta.CONFIRMACION)
+
 /**
  * Estado del formulario de recuperación de contraseña: pedir un código y restablecer la contraseña con él.
  * No aplica reglas de negocio: genera el código y restablece a través de [AutenticacionService].
+ *
+ * En [PasoRecuperacion.RESTABLECER] los errores se muestran en tiempo real, como en el formulario de pedido:
+ * los de [AutenticacionService.validarContrasena] de los campos tocados, más los del último envío (por ejemplo
+ * [ErrorCuenta.CODIGO_INVALIDO]) hasta que se edite su campo. Al cambiar de paso o terminar se olvidan los tocados.
  *
  * @param dispatcher Dispatcher donde se llama al servicio, porque calcular los hashes tarda;
  * por defecto [Dispatchers.Default]. Se recibe por parámetro para poder reemplazarlo en las pruebas.
@@ -45,28 +52,36 @@ class RecuperacionViewModel(
      */
     val contrasenaRestablecida: LiveData<Boolean> = _contrasenaRestablecida
 
+    /** Campos de [PasoRecuperacion.RESTABLECER] que ya perdieron el foco o se revisaron con [restablecer]. */
+    private var camposTocados: Set<CampoCuenta> = emptySet()
+
+    /** Errores del último envío que aún no se corrigen editando su campo. */
+    private var erroresEnvio: Set<ErrorCuenta> = emptySet()
+
     /** Cambia el correo y quita su error. */
     fun cambiarCorreo(valor: String) {
-        val estado: EstadoRecuperacion = estadoActual()
-        _estado.value = estado.copy(correo = valor, errores = estado.errores - ErrorCuenta.CORREO_INVALIDO)
+        cambiarCampo(CampoCuenta.CORREO, estadoActual().copy(correo = valor))
     }
 
     /** Cambia el código y quita su error. */
     fun cambiarCodigo(valor: String) {
-        val estado: EstadoRecuperacion = estadoActual()
-        _estado.value = estado.copy(codigo = valor, errores = estado.errores - ErrorCuenta.CODIGO_INVALIDO)
+        cambiarCampo(CampoCuenta.CODIGO, estadoActual().copy(codigo = valor))
     }
 
-    /** Cambia la nueva contraseña y quita su error. */
+    /** Cambia la nueva contraseña y recalcula los errores. */
     fun cambiarNueva(valor: String) {
-        val estado: EstadoRecuperacion = estadoActual()
-        _estado.value = estado.copy(nueva = valor, errores = estado.errores - ErrorCuenta.CONTRASENA_DEBIL)
+        cambiarCampo(CampoCuenta.CONTRASENA, estadoActual().copy(nueva = valor))
     }
 
-    /** Cambia la confirmación de la nueva contraseña y quita su error. */
+    /** Cambia la confirmación de la nueva contraseña y recalcula los errores. */
     fun cambiarConfirmacion(valor: String) {
-        val estado: EstadoRecuperacion = estadoActual()
-        _estado.value = estado.copy(confirmacion = valor, errores = estado.errores - ErrorCuenta.CONTRASENAS_DISTINTAS)
+        cambiarCampo(CampoCuenta.CONFIRMACION, estadoActual().copy(confirmacion = valor))
+    }
+
+    /** Marca [campo] como tocado: desde ahora, al restablecer, muestra su error mientras su valor sea inválido. */
+    fun marcarTocado(campo: CampoCuenta) {
+        camposTocados = camposTocados + campo
+        publicar(estadoActual())
     }
 
     /**
@@ -79,7 +94,8 @@ class RecuperacionViewModel(
         val actual: EstadoRecuperacion = estadoActual()
         if (actual.procesando) return
         if (actual.correo.isBlank()) {
-            _estado.value = actual.copy(errores = setOf(ErrorCuenta.CORREO_INVALIDO))
+            erroresEnvio = setOf(ErrorCuenta.CORREO_INVALIDO)
+            publicar(actual)
             return
         }
         ejecutar(
@@ -88,7 +104,8 @@ class RecuperacionViewModel(
                 if (codigo != null) {
                     _codigoPorNotificar.value = CodigoParaNotificar(correo = estado.correo, codigo = codigo)
                 }
-                estado.copy(paso = PasoRecuperacion.RESTABLECER, errores = emptySet(), codigoEnviado = true)
+                limpiarValidacion()
+                estado.copy(paso = PasoRecuperacion.RESTABLECER, codigoEnviado = true)
             }
         )
     }
@@ -100,20 +117,28 @@ class RecuperacionViewModel(
 
     /** Pasa a [PasoRecuperacion.RESTABLECER] con [correo] y [codigo] ya escritos, al abrir la notificación del código. */
     fun abrirConCodigo(correo: String, codigo: String) {
-        _estado.value = EstadoRecuperacion(paso = PasoRecuperacion.RESTABLECER, correo = correo, codigo = codigo)
+        limpiarValidacion()
+        publicar(EstadoRecuperacion(paso = PasoRecuperacion.RESTABLECER, correo = correo, codigo = codigo))
     }
 
-    /** Vuelve a [PasoRecuperacion.SOLICITAR] conservando el correo y limpiando el código, las contraseñas y los errores. */
+    /**
+     * Vuelve a [PasoRecuperacion.SOLICITAR] conservando el correo y limpiando el código, las contraseñas,
+     * los errores y los campos tocados.
+     */
     fun volverASolicitar() {
-        _estado.value = EstadoRecuperacion(correo = estadoActual().correo)
+        limpiarValidacion()
+        publicar(EstadoRecuperacion(correo = estadoActual().correo))
     }
 
     /**
      * Restablece la contraseña con [AutenticacionService.restablecerContrasena]; se ignora si ya hay una acción
-     * en curso. Exitoso limpia el formulario y publica true en [contrasenaRestablecida]; Invalido muestra los
-     * errores y conserva lo escrito.
+     * en curso. Marca el código, la nueva contraseña y la confirmación como tocados. Exitoso limpia el formulario
+     * y los campos tocados y publica true en [contrasenaRestablecida]; Invalido muestra los errores y conserva lo escrito.
      */
     fun restablecer() {
+        if (estadoActual().procesando) return
+        camposTocados = camposTocados + CAMPOS_RESTABLECER
+        publicar(estadoActual())
         ejecutar(
             accion = { estado: EstadoRecuperacion ->
                 autenticacionService.restablecerContrasena(
@@ -126,10 +151,14 @@ class RecuperacionViewModel(
             aplicar = { estado: EstadoRecuperacion, resultado: ResultadoCuenta ->
                 when (resultado) {
                     is ResultadoCuenta.Exitoso -> {
+                        limpiarValidacion()
                         _contrasenaRestablecida.value = true
                         EstadoRecuperacion()
                     }
-                    is ResultadoCuenta.Invalido -> estado.copy(errores = resultado.errores)
+                    is ResultadoCuenta.Invalido -> {
+                        erroresEnvio = resultado.errores
+                        estado
+                    }
                     is ResultadoCuenta.YaConfigurado -> estado
                 }
             }
@@ -142,6 +171,33 @@ class RecuperacionViewModel(
     }
 
     private fun estadoActual(): EstadoRecuperacion = _estado.value ?: EstadoRecuperacion()
+
+    /** Olvida los campos tocados y los errores del último envío, al cambiar de paso o terminar. */
+    private fun limpiarValidacion() {
+        camposTocados = emptySet()
+        erroresEnvio = emptySet()
+    }
+
+    /** Quita los errores del último envío que pertenecen a [campo], que se acaba de editar, y publica [nuevo]. */
+    private fun cambiarCampo(campo: CampoCuenta, nuevo: EstadoRecuperacion) {
+        erroresEnvio = quitarErroresDe(erroresEnvio, campo)
+        publicar(nuevo)
+    }
+
+    /**
+     * Publica [estado] con los errores visibles recalculados. Solo [PasoRecuperacion.RESTABLECER] valida en tiempo
+     * real, con [AutenticacionService.validarContrasena]; en [PasoRecuperacion.SOLICITAR] quedan solo los del envío.
+     */
+    private fun publicar(estado: EstadoRecuperacion) {
+        val validacion: Set<ErrorCuenta> = if (estado.paso == PasoRecuperacion.RESTABLECER) {
+            autenticacionService.validarContrasena(contrasena = estado.nueva, confirmacion = estado.confirmacion)
+        } else {
+            emptySet()
+        }
+        _estado.value = estado.copy(
+            errores = erroresVisibles(validacion = validacion, tocados = camposTocados, erroresEnvio = erroresEnvio)
+        )
+    }
 
     /**
      * Marca el estado como procesando y ejecuta [accion] en [dispatcher] con el estado de ese momento.
@@ -156,7 +212,7 @@ class RecuperacionViewModel(
         _estado.value = estado.copy(procesando = true)
         viewModelScope.launch {
             val resultado: T = withContext(dispatcher) { accion(estado) }
-            _estado.value = aplicar(estadoActual(), resultado).copy(procesando = false)
+            publicar(aplicar(estadoActual(), resultado).copy(procesando = false))
         }
     }
 }

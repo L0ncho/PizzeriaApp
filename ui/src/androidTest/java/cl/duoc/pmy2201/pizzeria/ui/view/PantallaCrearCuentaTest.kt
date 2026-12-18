@@ -7,12 +7,16 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.ComposeContentTestRule
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.test.espresso.Espresso
 import androidx.test.platform.app.InstrumentationRegistry
 import cl.duoc.pmy2201.pizzeria.model.ErrorCuenta
 import cl.duoc.pmy2201.pizzeria.ui.R
 import cl.duoc.pmy2201.pizzeria.ui.theme.PizzeriaAppTheme
+import cl.duoc.pmy2201.pizzeria.ui.viewmodel.CampoCuenta
 import cl.duoc.pmy2201.pizzeria.ui.viewmodel.EstadoCrearCuenta
+import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 
@@ -27,6 +31,8 @@ class PantallaCrearCuentaTest {
 
     private val contexto: Context = InstrumentationRegistry.getInstrumentation().targetContext
 
+    private val camposSinFoco: MutableList<CampoCuenta> = mutableListOf()
+
     private fun mostrarCrearCuenta(estado: EstadoCrearCuenta) {
         reglaCompose.setContent {
             PizzeriaAppTheme {
@@ -39,7 +45,8 @@ class PantallaCrearCuentaTest {
                     onCambiarContrasena = { _: String -> },
                     onCambiarConfirmacion = { _: String -> },
                     onCrear = {},
-                    onVolverAlLogin = {}
+                    onVolverAlLogin = {},
+                    onPerderFoco = { campo: CampoCuenta -> camposSinFoco.add(campo) }
                 )
             }
         }
@@ -80,5 +87,16 @@ class PantallaCrearCuentaTest {
 
         nodo(R.string.error_correo_en_uso).assertIsDisplayed()
         reglaCompose.onNodeWithText(contexto.getString(R.string.error_nombre)).assertDoesNotExist()
+    }
+
+    @Test
+    fun salirDeUnCampoAvisaOnPerderFocoConEseCampo() {
+        mostrarCrearCuenta(EstadoCrearCuenta())
+
+        nodo(R.string.campo_nombre).performClick()
+        nodo(R.string.campo_telefono).performClick()
+        Espresso.closeSoftKeyboard()
+
+        assertEquals(listOf(CampoCuenta.NOMBRE), camposSinFoco)
     }
 }

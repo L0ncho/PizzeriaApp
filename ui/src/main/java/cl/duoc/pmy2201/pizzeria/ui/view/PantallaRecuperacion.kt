@@ -16,13 +16,15 @@ import androidx.compose.ui.unit.dp
 import cl.duoc.pmy2201.pizzeria.model.ErrorCuenta
 import cl.duoc.pmy2201.pizzeria.ui.R
 import cl.duoc.pmy2201.pizzeria.ui.theme.PizzeriaAppTheme
+import cl.duoc.pmy2201.pizzeria.ui.viewmodel.CampoCuenta
 import cl.duoc.pmy2201.pizzeria.ui.viewmodel.EstadoRecuperacion
 import cl.duoc.pmy2201.pizzeria.ui.viewmodel.PasoRecuperacion
 
 /**
  * Pantalla para recuperar la contraseña, en dos pasos: [PasoRecuperacion.SOLICITAR] pide el código con el correo
  * y [PasoRecuperacion.RESTABLECER] cambia la contraseña con el código. El cambio de paso se anima con un fundido.
- * En ambos pasos se puede volver al login. Solo muestra [estado] y avisa los eventos.
+ * En ambos pasos se puede volver al login. Solo muestra [estado] y avisa los eventos; en el paso de restablecer
+ * cada campo avisa [onPerderFoco] al salir de él.
  */
 @Composable
 fun PantallaRecuperacion(
@@ -35,6 +37,7 @@ fun PantallaRecuperacion(
     onRestablecer: () -> Unit,
     onVolverASolicitar: () -> Unit,
     onVolverAlLogin: () -> Unit,
+    onPerderFoco: (CampoCuenta) -> Unit,
     modifier: Modifier = Modifier
 ) {
     ContenedorCuenta(modifier = modifier) {
@@ -57,7 +60,8 @@ fun PantallaRecuperacion(
                         onCambiarNueva = onCambiarNueva,
                         onCambiarConfirmacion = onCambiarConfirmacion,
                         onRestablecer = onRestablecer,
-                        onVolverASolicitar = onVolverASolicitar
+                        onVolverASolicitar = onVolverASolicitar,
+                        onPerderFoco = onPerderFoco
                     )
                 }
             }
@@ -76,7 +80,7 @@ private fun PasoSolicitar(
     onSolicitarCodigo: () -> Unit
 ) {
     Text(text = stringResource(R.string.texto_solicitar_codigo), style = MaterialTheme.typography.bodyMedium)
-    CampoCuenta(
+    CampoTextoCuenta(
         valor = estado.correo,
         alCambiar = onCambiarCorreo,
         etiqueta = R.string.campo_correo_cuenta,
@@ -86,7 +90,10 @@ private fun PasoSolicitar(
     BotonPrincipal(texto = R.string.boton_enviar_codigo, procesando = estado.procesando, onClick = onSolicitarCodigo)
 }
 
-/** Paso para cambiar la contraseña: aviso de código enviado, código, nueva contraseña y su confirmación. */
+/**
+ * Paso para cambiar la contraseña: aviso de código enviado, código, nueva contraseña y su confirmación.
+ * Cada campo avisa [onPerderFoco] al salir de él.
+ */
 @Composable
 private fun PasoRestablecer(
     estado: EstadoRecuperacion,
@@ -94,30 +101,34 @@ private fun PasoRestablecer(
     onCambiarNueva: (String) -> Unit,
     onCambiarConfirmacion: (String) -> Unit,
     onRestablecer: () -> Unit,
-    onVolverASolicitar: () -> Unit
+    onVolverASolicitar: () -> Unit,
+    onPerderFoco: (CampoCuenta) -> Unit
 ) {
     AvisoAnimado(
         texto = if (estado.codigoEnviado) stringResource(R.string.aviso_codigo_enviado) else null,
         esError = false
     )
-    CampoCuenta(
+    CampoTextoCuenta(
         valor = estado.codigo,
         alCambiar = onCambiarCodigo,
         etiqueta = R.string.campo_codigo,
         error = errorDeCampo(errores = estado.errores, delCampo = setOf(ErrorCuenta.CODIGO_INVALIDO)),
-        tipoTeclado = KeyboardType.Number
+        tipoTeclado = KeyboardType.Number,
+        alPerderFoco = { onPerderFoco(CampoCuenta.CODIGO) }
     )
     CampoContrasena(
         valor = estado.nueva,
         alCambiar = onCambiarNueva,
         etiqueta = R.string.campo_nueva_contrasena,
-        error = errorDeCampo(errores = estado.errores, delCampo = setOf(ErrorCuenta.CONTRASENA_DEBIL))
+        error = errorDeCampo(errores = estado.errores, delCampo = setOf(ErrorCuenta.CONTRASENA_DEBIL)),
+        alPerderFoco = { onPerderFoco(CampoCuenta.CONTRASENA) }
     )
     CampoContrasena(
         valor = estado.confirmacion,
         alCambiar = onCambiarConfirmacion,
         etiqueta = R.string.campo_confirmar_contrasena,
-        error = errorDeCampo(errores = estado.errores, delCampo = setOf(ErrorCuenta.CONTRASENAS_DISTINTAS))
+        error = errorDeCampo(errores = estado.errores, delCampo = setOf(ErrorCuenta.CONTRASENAS_DISTINTAS)),
+        alPerderFoco = { onPerderFoco(CampoCuenta.CONFIRMACION) }
     )
     BotonPrincipal(texto = R.string.boton_cambiar_contrasena, procesando = estado.procesando, onClick = onRestablecer)
     TextButton(onClick = onVolverASolicitar) {
@@ -139,7 +150,8 @@ fun PantallaRecuperacionPreview() {
             onSolicitarCodigo = {},
             onRestablecer = {},
             onVolverASolicitar = {},
-            onVolverAlLogin = {}
+            onVolverAlLogin = {},
+            onPerderFoco = { _: CampoCuenta -> }
         )
     }
 }

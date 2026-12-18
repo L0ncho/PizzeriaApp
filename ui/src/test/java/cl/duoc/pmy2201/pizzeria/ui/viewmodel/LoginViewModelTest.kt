@@ -277,6 +277,33 @@ class LoginViewModelTest {
     }
 
     @Test
+    fun enConfiguracionCampoInvalidoNoMuestraErrorHastaTocarloYCorregirloLoQuita() {
+        val viewModel: LoginViewModel = crearViewModel()
+
+        viewModel.cambiarContrasena("corta")
+        assertEquals(emptySet(), estadoDe(viewModel).errores)
+
+        viewModel.marcarTocado(CampoCuenta.CONTRASENA)
+        assertEquals(setOf(ErrorCuenta.CONTRASENA_DEBIL), estadoDe(viewModel).errores)
+
+        viewModel.cambiarContrasena(contrasena)
+        assertEquals(emptySet(), estadoDe(viewModel).errores)
+    }
+
+    @Test
+    fun enConfiguracionContrasenasDistintasSoloSeMarcanEnLaConfirmacionTocada() {
+        val viewModel: LoginViewModel = crearViewModel()
+        viewModel.cambiarContrasena(contrasena)
+        viewModel.cambiarConfirmacion("otra1234")
+
+        viewModel.marcarTocado(CampoCuenta.CONTRASENA)
+        assertEquals(emptySet(), estadoDe(viewModel).errores)
+
+        viewModel.marcarTocado(CampoCuenta.CONFIRMACION)
+        assertEquals(setOf(ErrorCuenta.CONTRASENAS_DISTINTAS), estadoDe(viewModel).errores)
+    }
+
+    @Test
     fun avisarContrasenaRestablecidaPoneSuAviso() {
         configurarAdministrador()
         val viewModel: LoginViewModel = crearViewModel()

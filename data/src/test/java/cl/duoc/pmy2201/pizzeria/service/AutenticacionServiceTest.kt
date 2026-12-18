@@ -252,6 +252,64 @@ class AutenticacionServiceTest {
         assertNadaRegistrado()
     }
 
+    @Test
+    fun validarDatosClienteRetornaLosErroresDeCadaCampoYNoGuardaNada() {
+        val invalidos: Set<ErrorCuenta> = servicio.validarDatosCliente(
+            nombre = "A1",
+            telefono = "123",
+            correo = "malo",
+            direccion = "12",
+            contrasena = "corta",
+            confirmacion = "otra"
+        )
+        val validos: Set<ErrorCuenta> = servicio.validarDatosCliente(
+            nombre = nombre,
+            telefono = telefono,
+            correo = correo,
+            direccion = direccion,
+            contrasena = contrasena,
+            confirmacion = contrasena
+        )
+
+        assertEquals(
+            setOf(
+                ErrorCuenta.NOMBRE_INVALIDO,
+                ErrorCuenta.TELEFONO_INVALIDO,
+                ErrorCuenta.CORREO_INVALIDO,
+                ErrorCuenta.DIRECCION_INVALIDA,
+                ErrorCuenta.CONTRASENA_DEBIL,
+                ErrorCuenta.CONTRASENAS_DISTINTAS
+            ),
+            invalidos
+        )
+        assertTrue(validos.isEmpty())
+        assertNadaRegistrado()
+    }
+
+    @Test
+    fun validarDatosClienteNoRetornaCorreoEnUsoAunqueElCorreoExista() {
+        registrarYCerrarSesion()
+
+        val errores: Set<ErrorCuenta> = servicio.validarDatosCliente(
+            nombre = nombre,
+            telefono = telefono,
+            correo = correo,
+            direccion = direccion,
+            contrasena = contrasena,
+            confirmacion = contrasena
+        )
+
+        assertTrue(errores.isEmpty())
+    }
+
+    @Test
+    fun validarContrasenaRetornaSusDosErrores() {
+        assertEquals(
+            setOf(ErrorCuenta.CONTRASENA_DEBIL, ErrorCuenta.CONTRASENAS_DISTINTAS),
+            servicio.validarContrasena(contrasena = "corta", confirmacion = "otra")
+        )
+    }
+
     // Inicio de sesión
 
     @Test

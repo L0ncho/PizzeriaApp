@@ -38,6 +38,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusState
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -121,14 +123,18 @@ internal fun TituloCuenta(@StringRes texto: Int) {
     Text(text = stringResource(texto), style = MaterialTheme.typography.titleMedium)
 }
 
-/** [CampoTexto] de una pantalla de cuenta: muestra [error] bajo el campo cuando no es null. */
+/**
+ * [CampoTexto] de una pantalla de cuenta: muestra [error] bajo el campo cuando no es null y llama a [alPerderFoco]
+ * cada vez que el campo pierde el foco.
+ */
 @Composable
-internal fun CampoCuenta(
+internal fun CampoTextoCuenta(
     valor: String,
     alCambiar: (String) -> Unit,
     @StringRes etiqueta: Int,
     @StringRes error: Int?,
-    tipoTeclado: KeyboardType = KeyboardType.Text
+    tipoTeclado: KeyboardType = KeyboardType.Text,
+    alPerderFoco: () -> Unit = {}
 ) {
     CampoTexto(
         valor = valor,
@@ -136,22 +142,28 @@ internal fun CampoCuenta(
         etiqueta = etiqueta,
         error = error,
         conError = error != null,
-        tipoTeclado = tipoTeclado
+        tipoTeclado = tipoTeclado,
+        alPerderFoco = alPerderFoco
     )
 }
 
 /**
  * Campo de contraseña con su etiqueta y, si [error] no es null, ese texto bajo el campo.
  * El botón Mostrar/Ocultar cambia si se ve lo escrito; ese estado es solo visual y queda en la vista.
+ *
+ * Igual que [CampoTexto], llama a [alPerderFoco] cada vez que el campo pasa de tener el foco a no tenerlo; se recuerda
+ * si tuvo el foco porque `onFocusChanged` también avisa "sin foco" al componerse, y eso no debe contar como perderlo.
  */
 @Composable
 internal fun CampoContrasena(
     valor: String,
     alCambiar: (String) -> Unit,
     @StringRes etiqueta: Int,
-    @StringRes error: Int?
+    @StringRes error: Int?,
+    alPerderFoco: () -> Unit = {}
 ) {
     var visible: Boolean by rememberSaveable { mutableStateOf(false) }
+    var tuvoFoco: Boolean by remember { mutableStateOf(false) }
     OutlinedTextField(
         value = valor,
         onValueChange = alCambiar,
@@ -170,7 +182,16 @@ internal fun CampoContrasena(
                 Text(text = stringResource(if (visible) R.string.boton_ocultar else R.string.boton_mostrar))
             }
         },
-        modifier = Modifier.fillMaxWidth()
+        modifier = Modifier
+            .fillMaxWidth()
+            .onFocusChanged { estado: FocusState ->
+                if (estado.isFocused) {
+                    tuvoFoco = true
+                } else if (tuvoFoco) {
+                    tuvoFoco = false
+                    alPerderFoco()
+                }
+            }
     )
 }
 

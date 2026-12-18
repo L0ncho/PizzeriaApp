@@ -16,6 +16,7 @@ import cl.duoc.pmy2201.pizzeria.service.CampoLogin
 import cl.duoc.pmy2201.pizzeria.ui.R
 import cl.duoc.pmy2201.pizzeria.ui.theme.PizzeriaAppTheme
 import cl.duoc.pmy2201.pizzeria.ui.viewmodel.AvisoLogin
+import cl.duoc.pmy2201.pizzeria.ui.viewmodel.CampoCuenta
 import cl.duoc.pmy2201.pizzeria.ui.viewmodel.EstadoLogin
 import cl.duoc.pmy2201.pizzeria.ui.viewmodel.ModoLogin
 import org.junit.Assert.assertEquals
@@ -36,6 +37,7 @@ class PantallaLoginTest {
     private var vecesIngresar: Int = 0
     private var vecesIrARegistro: Int = 0
     private var vecesIrARecuperar: Int = 0
+    private val camposSinFoco: MutableList<CampoCuenta> = mutableListOf()
 
     private fun mostrarLogin(estado: EstadoLogin) {
         reglaCompose.setContent {
@@ -48,7 +50,8 @@ class PantallaLoginTest {
                     onIngresar = { vecesIngresar++ },
                     onConfigurar = {},
                     onIrARegistro = { vecesIrARegistro++ },
-                    onIrARecuperar = { vecesIrARecuperar++ }
+                    onIrARecuperar = { vecesIrARecuperar++ },
+                    onPerderFoco = { campo: CampoCuenta -> camposSinFoco.add(campo) }
                 )
             }
         }
@@ -128,6 +131,17 @@ class PantallaLoginTest {
 
         nodo(R.string.boton_mostrar).assertIsDisplayed()
         reglaCompose.onNodeWithText(contexto.getString(R.string.boton_ocultar)).assertDoesNotExist()
+    }
+
+    @Test
+    fun enConfiguracionSalirDeUnCampoAvisaOnPerderFocoConEseCampo() {
+        mostrarLogin(EstadoLogin(modo = ModoLogin.CONFIGURACION_INICIAL))
+
+        nodo(R.string.campo_contrasena).performClick()
+        nodo(R.string.campo_confirmar_contrasena).performClick()
+        cerrarTeclado()
+
+        assertEquals(listOf(CampoCuenta.CONTRASENA), camposSinFoco)
     }
 
     @Test

@@ -185,29 +185,88 @@ class CrearCuentaViewModelTest {
             estadoDe(viewModel).errores
         )
 
+        // El correo ya está tocado: el nuevo valor, corporativo, muestra su error sin esperar al envío.
         viewModel.cambiarCorreo("ana@lanonna.cl")
         assertEquals(
-            setOf(ErrorCuenta.DIRECCION_INVALIDA, ErrorCuenta.CONTRASENA_DEBIL, ErrorCuenta.CONTRASENAS_DISTINTAS),
+            setOf(
+                ErrorCuenta.CORREO_CORPORATIVO,
+                ErrorCuenta.DIRECCION_INVALIDA,
+                ErrorCuenta.CONTRASENA_DEBIL,
+                ErrorCuenta.CONTRASENAS_DISTINTAS
+            ),
             estadoDe(viewModel).errores
         )
 
         viewModel.cambiarDireccion(direccion)
         assertEquals(
-            setOf(ErrorCuenta.CONTRASENA_DEBIL, ErrorCuenta.CONTRASENAS_DISTINTAS),
+            setOf(ErrorCuenta.CORREO_CORPORATIVO, ErrorCuenta.CONTRASENA_DEBIL, ErrorCuenta.CONTRASENAS_DISTINTAS),
             estadoDe(viewModel).errores
         )
 
         viewModel.cambiarContrasena(contrasena)
-        assertEquals(setOf(ErrorCuenta.CONTRASENAS_DISTINTAS), estadoDe(viewModel).errores)
+        assertEquals(
+            setOf(ErrorCuenta.CORREO_CORPORATIVO, ErrorCuenta.CONTRASENAS_DISTINTAS),
+            estadoDe(viewModel).errores
+        )
 
         viewModel.cambiarConfirmacion(contrasena)
-        assertEquals(emptySet(), estadoDe(viewModel).errores)
+        assertEquals(setOf(ErrorCuenta.CORREO_CORPORATIVO), estadoDe(viewModel).errores)
 
         viewModel.crear()
         runCurrent()
         assertEquals(setOf(ErrorCuenta.CORREO_CORPORATIVO), estadoDe(viewModel).errores)
 
         viewModel.cambiarCorreo(correo)
+        assertEquals(emptySet(), estadoDe(viewModel).errores)
+    }
+
+    @Test
+    fun campoInvalidoNoMuestraErrorHastaTocarloYCorregirloLoQuita() {
+        val viewModel: CrearCuentaViewModel = crearViewModel()
+
+        viewModel.cambiarNombre("Ana2")
+        assertEquals(emptySet(), estadoDe(viewModel).errores)
+
+        viewModel.marcarTocado(CampoCuenta.NOMBRE)
+        assertEquals(setOf(ErrorCuenta.NOMBRE_INVALIDO), estadoDe(viewModel).errores)
+
+        viewModel.cambiarNombre(nombre)
+        assertEquals(emptySet(), estadoDe(viewModel).errores)
+    }
+
+    @Test
+    fun contrasenasDistintasSoloSeMarcanEnLaConfirmacionTocada() {
+        val viewModel: CrearCuentaViewModel = crearViewModel()
+        viewModel.cambiarContrasena(contrasena)
+        viewModel.cambiarConfirmacion("otra1234")
+
+        viewModel.marcarTocado(CampoCuenta.CONTRASENA)
+        assertEquals(emptySet(), estadoDe(viewModel).errores)
+
+        viewModel.marcarTocado(CampoCuenta.CONFIRMACION)
+        assertEquals(setOf(ErrorCuenta.CONTRASENAS_DISTINTAS), estadoDe(viewModel).errores)
+    }
+
+    @Test
+    fun correoEnUsoSeMantieneAlEditarOtroCampoYSeQuitaAlEditarElCorreo() = runTest(dispatcher) {
+        servicio.registrarCliente(
+            nombre = "Ana Soto",
+            telefono = "+56922222222",
+            correo = correo,
+            direccion = "Los Aromos 456",
+            contrasena = contrasena,
+            confirmacion = contrasena
+        )
+        servicio.cerrarSesion()
+        val viewModel: CrearCuentaViewModel = crearViewModel()
+        escribirDatosValidos(viewModel)
+        viewModel.crear()
+        runCurrent()
+
+        viewModel.cambiarNombre("Ana María Pérez")
+        assertEquals(setOf(ErrorCuenta.CORREO_EN_USO), estadoDe(viewModel).errores)
+
+        viewModel.cambiarCorreo("ana.perez@example.com")
         assertEquals(emptySet(), estadoDe(viewModel).errores)
     }
 
