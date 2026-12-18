@@ -4,9 +4,11 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import cl.duoc.pmy2201.pizzeria.ui.viewmodel.ConsultaViewModel
+import cl.duoc.pmy2201.pizzeria.ui.viewmodel.CrearCuentaViewModel
 import cl.duoc.pmy2201.pizzeria.ui.viewmodel.LoginViewModel
 import cl.duoc.pmy2201.pizzeria.ui.viewmodel.MainViewModel
 import cl.duoc.pmy2201.pizzeria.ui.viewmodel.PedidosViewModel
+import cl.duoc.pmy2201.pizzeria.ui.viewmodel.RecuperacionViewModel
 import cl.duoc.pmy2201.pizzeria.ui.viewmodel.RegistroViewModel
 
 /*
@@ -57,6 +59,20 @@ fun fabricaConsultaViewModel(contenedor: ContenedorDependencias): ViewModelProvi
 fun fabricaLoginViewModel(contenedor: ContenedorDependencias): ViewModelProvider.Factory = viewModelFactory {
     initializer {
         LoginViewModel(autenticacionService = contenedor.autenticacionService)
+    }
+}
+
+/** Retorna la fábrica de [CrearCuentaViewModel] con el servicio de autenticación de [contenedor]. */
+fun fabricaCrearCuentaViewModel(contenedor: ContenedorDependencias): ViewModelProvider.Factory = viewModelFactory {
+    initializer {
+        CrearCuentaViewModel(autenticacionService = contenedor.autenticacionService)
+    }
+}
+
+/** Retorna la fábrica de [RecuperacionViewModel] con el servicio de autenticación de [contenedor]. */
+fun fabricaRecuperacionViewModel(contenedor: ContenedorDependencias): ViewModelProvider.Factory = viewModelFactory {
+    initializer {
+        RecuperacionViewModel(autenticacionService = contenedor.autenticacionService)
     }
 }
 
