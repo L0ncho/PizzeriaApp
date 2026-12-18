@@ -3,15 +3,15 @@ package cl.duoc.pmy2201.pizzeria.service
 import cl.duoc.pmy2201.pizzeria.model.ErrorCuenta
 
 /**
- * Resultado de intentar crear una cuenta.
+ * Resultado de intentar crear una cuenta o restablecer su contraseña.
  */
 sealed class ResultadoCuenta {
 
-    /** La cuenta fue creada. */
+    /** La cuenta fue creada o su contraseña restablecida. */
     object Exitoso : ResultadoCuenta()
 
     /**
-     * Uno o más datos no son válidos; no se creó nada.
+     * Uno o más datos no son válidos; no se creó ni se cambió la contraseña.
      *
      * @property errores Todos los errores encontrados.
      */

@@ -9,6 +9,9 @@ package cl.duoc.pmy2201.pizzeria.model
  * @property hash Hash de la contraseña con [sal], en hexadecimal; la contraseña nunca se guarda en texto plano.
  * @property intentosFallidos Contraseñas incorrectas seguidas desde el último ingreso correcto o el último bloqueo.
  * @property bloqueadaHasta Momento, en milisegundos, hasta el que la cuenta está bloqueada, o null si no lo está.
+ * @property hashCodigo Hash del código de recuperación con [sal], o null si no hay código; el código nunca se guarda en texto.
+ * @property codigoVenceEn Momento, en milisegundos, en que vence el código de recuperación, o null si no hay código.
+ * @property intentosCodigo Códigos incorrectos ingresados para el código de recuperación actual.
  */
 data class Cuenta(
     val correo: String,
@@ -16,7 +19,10 @@ data class Cuenta(
     val sal: String,
     val hash: String,
     val intentosFallidos: Int = 0,
-    val bloqueadaHasta: Long? = null
+    val bloqueadaHasta: Long? = null,
+    val hashCodigo: String? = null,
+    val codigoVenceEn: Long? = null,
+    val intentosCodigo: Int = 0
 ) {
 
     companion object {

@@ -13,9 +13,11 @@ import cl.duoc.pmy2201.pizzeria.util.esCorreoValido
 import cl.duoc.pmy2201.pizzeria.util.esDireccionValida
 import cl.duoc.pmy2201.pizzeria.util.esNombreValido
 import cl.duoc.pmy2201.pizzeria.util.normalizarTelefono
+import java.security.SecureRandom
 
 /**
- * Configuración inicial del administrador, registro de clientes, inicio y cierre de sesión.
+ * Configuración inicial del administrador, registro de clientes, inicio y cierre de sesión,
+ * y recuperación de contraseña con un código temporal.
  * No guarda datos propios: usa [cuentaRepository], [sesionRepository] y [clienteService].
  * [reloj] entrega la hora actual en milisegundos, para calcular los bloqueos.
  */
@@ -123,6 +125,56 @@ class AutenticacionService(
         sesionRepository.cerrar()
     }
 
+    /**
+     * Genera un código de recuperación de 6 dígitos para la cuenta con [correo], guarda solo su hash con
+     * vencimiento en 10 minutos (reemplaza cualquier código anterior) y lo retorna para entregarlo al usuario.
+     * Retorna null si [correo] está vacío o no tiene cuenta.
+     */
+    fun solicitarRecuperacion(correo: String): String? {
+        if (correo.isBlank()) return null
+        val cuenta: Cuenta = cuentaRepository.buscar(Cuenta.normalizarCorreo(correo)) ?: return null
+
+        val codigo: String = SecureRandom().nextInt(LIMITE_CODIGO).toString().padStart(DIGITOS_CODIGO, '0')
+        cuentaRepository.guardar(
+            cuenta.copy(
+                hashCodigo = HashContrasena.calcularHash(contrasena = codigo, sal = cuenta.sal),
+                codigoVenceEn = reloj() + VIGENCIA_CODIGO,
+                intentosCodigo = 0
+            )
+        )
+        return codigo
+    }
+
+    /**
+     * Cambia la contraseña de la cuenta con [correo] si [codigo] es su código de recuperación vigente.
+     * Retorna [ResultadoCuenta.Invalido] con los errores de contraseña y [ErrorCuenta.CODIGO_INVALIDO] juntos.
+     * Un código incorrecto suma un intento y al quinto se anula; uno correcto con contraseña inválida no se consume.
+     * Al restablecer se borra el código y se desbloquea la cuenta; no inicia sesión.
+     */
+    fun restablecerContrasena(correo: String, codigo: String, nueva: String, confirmacion: String): ResultadoCuenta {
+        val cuenta: Cuenta? = cuentaRepository.buscar(Cuenta.normalizarCorreo(correo))
+        val codigoValido: Boolean = cuenta != null && verificarCodigo(cuenta = cuenta, codigo = codigo, ahora = reloj())
+        val errores: Set<ErrorCuenta> = buildSet {
+            addAll(validarContrasena(contrasena = nueva, confirmacion = confirmacion))
+            if (!codigoValido) add(ErrorCuenta.CODIGO_INVALIDO)
+        }
+        if (errores.isNotEmpty() || cuenta == null) return ResultadoCuenta.Invalido(errores = errores)
+
+        val sal: String = HashContrasena.generarSal()
+        cuentaRepository.guardar(
+            cuenta.copy(
+                sal = sal,
+                hash = HashContrasena.calcularHash(contrasena = nueva, sal = sal),
+                intentosFallidos = 0,
+                bloqueadaHasta = null,
+                hashCodigo = null,
+                codigoVenceEn = null,
+                intentosCodigo = 0
+            )
+        )
+        return ResultadoCuenta.Exitoso
+    }
+
     private fun validarContrasena(contrasena: String, confirmacion: String): Set<ErrorCuenta> = buildSet {
         if (!esContrasenaValida(contrasena)) add(ErrorCuenta.CONTRASENA_DEBIL)
         if (contrasena != confirmacion) add(ErrorCuenta.CONTRASENAS_DISTINTAS)
@@ -157,6 +209,27 @@ class AutenticacionService(
         return ResultadoLogin.Bloqueada(minutosRestantes = minutosHasta(momento = bloqueadaHasta, ahora = ahora))
     }
 
+    /**
+     * Indica si [codigo] es el código de recuperación vigente de [cuenta]. Si no hay código, venció o se agotaron
+     * sus intentos, retorna false sin verificarlo. Si no coincide, suma un intento y al quinto borra el código.
+     */
+    private fun verificarCodigo(cuenta: Cuenta, codigo: String, ahora: Long): Boolean {
+        val hashCodigo: String = cuenta.hashCodigo ?: return false
+        val codigoVenceEn: Long = cuenta.codigoVenceEn ?: return false
+        if (ahora >= codigoVenceEn || cuenta.intentosCodigo >= MAXIMO_INTENTOS_CODIGO) return false
+
+        if (HashContrasena.verificar(contrasena = codigo.trim(), sal = cuenta.sal, hashGuardado = hashCodigo)) return true
+
+        val intentos: Int = cuenta.intentosCodigo + 1
+        val actualizada: Cuenta = if (intentos < MAXIMO_INTENTOS_CODIGO) {
+            cuenta.copy(intentosCodigo = intentos)
+        } else {
+            cuenta.copy(intentosCodigo = intentos, hashCodigo = null, codigoVenceEn = null)
+        }
+        cuentaRepository.guardar(actualizada)
+        return false
+    }
+
     /** Minutos que faltan desde [ahora] hasta [momento], redondeados hacia arriba para no mostrar 0 antes de tiempo. */
     private fun minutosHasta(momento: Long, ahora: Long): Int =
         ((momento - ahora + MILISEGUNDOS_POR_MINUTO - 1) / MILISEGUNDOS_POR_MINUTO).toInt()
@@ -169,6 +242,10 @@ class AutenticacionService(
         private const val MAXIMO_INTENTOS: Int = 5
         private const val MINUTOS_BLOQUEO: Long = 5
         private const val MILISEGUNDOS_POR_MINUTO: Long = 60_000
+        private const val VIGENCIA_CODIGO: Long = 10 * MILISEGUNDOS_POR_MINUTO
+        private const val MAXIMO_INTENTOS_CODIGO: Int = 5
+        private const val LIMITE_CODIGO: Int = 1_000_000
+        private const val DIGITOS_CODIGO: Int = 6
 
         /** Sal de relleno: verificar contra ella cuando el correo no existe iguala el tiempo de respuesta y no lo revela. */
         private const val SAL_RELLENO: String = "00000000000000000000000000000000"

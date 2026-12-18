@@ -12,6 +12,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
+import kotlin.test.assertNotEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -24,6 +25,8 @@ class AutenticacionServiceTest {
     private val direccion: String = "Av. Siempre Viva 123"
     private val contrasena: String = "clave1234"
     private val cincoMinutos: Long = 5 * 60_000L
+    private val diezMinutos: Long = 10 * 60_000L
+    private val nuevaContrasena: String = "nueva5678"
 
     private var ahora: Long = 1_000_000L
     private val cuentaRepository: CuentaRepositoryFalso = CuentaRepositoryFalso()
@@ -61,6 +64,28 @@ class AutenticacionServiceTest {
     private fun fallarIntentos(cantidad: Int): List<ResultadoLogin> = (1..cantidad).map { _: Int ->
         servicio.iniciarSesion(correo = correo, contrasena = "incorrecta1")
     }
+
+    /** Pide un código de recuperación para [correo] y comprueba que se generó. */
+    private fun codigoPara(correo: String = this.correo): String = assertNotNull(servicio.solicitarRecuperacion(correo))
+
+    /** Retorna un código de 6 dígitos distinto de [codigo], cambiando su último dígito. */
+    private fun codigoDistintoDe(codigo: String): String {
+        val ultimo: Char = codigo.last()
+        val otro: Char = if (ultimo == '9') '0' else ultimo + 1
+        return codigo.dropLast(1) + otro
+    }
+
+    private fun restablecer(
+        codigo: String,
+        nueva: String = nuevaContrasena,
+        confirmacion: String = nueva,
+        correo: String = this.correo
+    ): ResultadoCuenta = servicio.restablecerContrasena(
+        correo = correo,
+        codigo = codigo,
+        nueva = nueva,
+        confirmacion = confirmacion
+    )
 
     private fun erroresDe(resultado: ResultadoCuenta): Set<ErrorCuenta> = assertIs<ResultadoCuenta.Invalido>(resultado).errores
 
@@ -367,6 +392,159 @@ class AutenticacionServiceTest {
 
         assertEquals(ResultadoLogin.Incorrecto, resultados.last())
         assertEquals(4, cuentaRepository.buscar(correo)?.intentosFallidos)
+    }
+
+    // Recuperación de contraseña
+
+    @Test
+    fun solicitarRecuperacionConCorreoExistenteRetornaSeisDigitosYGuardaSoloSuHash() {
+        registrarYCerrarSesion()
+
+        val codigo: String = codigoPara(" ANA@example.com ")
+
+        val cuenta: Cuenta = assertNotNull(cuentaRepository.buscar(correo))
+        val hashCodigo: String = assertNotNull(cuenta.hashCodigo)
+        assertTrue(Regex("""\d{6}""").matches(codigo))
+        assertNotEquals(codigo, hashCodigo)
+        assertTrue(HashContrasena.verificar(contrasena = codigo, sal = cuenta.sal, hashGuardado = hashCodigo))
+        assertEquals(ahora + diezMinutos, cuenta.codigoVenceEn)
+        assertEquals(0, cuenta.intentosCodigo)
+    }
+
+    @Test
+    fun solicitarRecuperacionConCorreoInexistenteRetornaNull() {
+        registrarYCerrarSesion()
+
+        assertNull(servicio.solicitarRecuperacion("nadie@example.com"))
+    }
+
+    @Test
+    fun solicitarRecuperacionConCorreoVacioRetornaNull() {
+        registrarYCerrarSesion()
+
+        assertNull(servicio.solicitarRecuperacion("  "))
+    }
+
+    @Test
+    fun restablecerConCodigoCorrectoCambiaLaContrasena() {
+        registrarYCerrarSesion()
+        val codigo: String = codigoPara()
+
+        val resultado: ResultadoCuenta = restablecer(codigo)
+
+        val cuenta: Cuenta = assertNotNull(cuentaRepository.buscar(correo))
+        assertEquals(ResultadoCuenta.Exitoso, resultado)
+        assertNull(sesionRepository.sesion.value)
+        assertNull(cuenta.hashCodigo)
+        assertNull(cuenta.codigoVenceEn)
+        assertEquals(ResultadoLogin.Incorrecto, servicio.iniciarSesion(correo = correo, contrasena = contrasena))
+        assertIs<ResultadoLogin.Exitoso>(servicio.iniciarSesion(correo = correo, contrasena = nuevaContrasena))
+    }
+
+    @Test
+    fun restablecerConCodigoIncorrectoDaCodigoInvalidoYSumaUnIntento() {
+        registrarYCerrarSesion()
+        val hashOriginal: String? = cuentaRepository.buscar(correo)?.hash
+        val codigo: String = codigoPara()
+
+        val resultado: ResultadoCuenta = restablecer(codigoDistintoDe(codigo))
+
+        val cuenta: Cuenta = assertNotNull(cuentaRepository.buscar(correo))
+        assertEquals(setOf(ErrorCuenta.CODIGO_INVALIDO), erroresDe(resultado))
+        assertEquals(1, cuenta.intentosCodigo)
+        assertEquals(hashOriginal, cuenta.hash)
+    }
+
+    @Test
+    fun restablecerConCodigoVencidoALosDiezMinutosDaCodigoInvalido() {
+        registrarYCerrarSesion()
+        val codigo: String = codigoPara()
+        ahora += diezMinutos
+
+        val resultado: ResultadoCuenta = restablecer(codigo)
+
+        assertEquals(setOf(ErrorCuenta.CODIGO_INVALIDO), erroresDe(resultado))
+        assertEquals(0, cuentaRepository.buscar(correo)?.intentosCodigo)
+    }
+
+    @Test
+    fun cincoCodigosIncorrectosAnulanElCodigoAunqueLuegoSeUseElCorrecto() {
+        registrarYCerrarSesion()
+        val hashOriginal: String? = cuentaRepository.buscar(correo)?.hash
+        val codigo: String = codigoPara()
+        repeat(5) { _: Int -> restablecer(codigoDistintoDe(codigo)) }
+
+        val resultado: ResultadoCuenta = restablecer(codigo)
+
+        val cuenta: Cuenta = assertNotNull(cuentaRepository.buscar(correo))
+        assertEquals(setOf(ErrorCuenta.CODIGO_INVALIDO), erroresDe(resultado))
+        assertNull(cuenta.hashCodigo)
+        assertNull(cuenta.codigoVenceEn)
+        assertEquals(hashOriginal, cuenta.hash)
+    }
+
+    @Test
+    fun unNuevoCodigoReemplazaAlAnterior() {
+        registrarYCerrarSesion()
+        val primero: String = codigoPara()
+        var segundo: String = codigoPara()
+        while (segundo == primero) segundo = codigoPara()
+
+        val conPrimero: ResultadoCuenta = restablecer(primero)
+        val conSegundo: ResultadoCuenta = restablecer(segundo)
+
+        assertEquals(setOf(ErrorCuenta.CODIGO_INVALIDO), erroresDe(conPrimero))
+        assertEquals(ResultadoCuenta.Exitoso, conSegundo)
+    }
+
+    @Test
+    fun codigoCorrectoConContrasenaDebilNoConsumeElCodigo() {
+        registrarYCerrarSesion()
+        val codigo: String = codigoPara()
+
+        val conDebil: ResultadoCuenta = restablecer(codigo, nueva = "corta")
+
+        val cuenta: Cuenta = assertNotNull(cuentaRepository.buscar(correo))
+        assertEquals(setOf(ErrorCuenta.CONTRASENA_DEBIL), erroresDe(conDebil))
+        assertNotNull(cuenta.hashCodigo)
+        assertEquals(0, cuenta.intentosCodigo)
+        assertEquals(ResultadoCuenta.Exitoso, restablecer(codigo))
+    }
+
+    @Test
+    fun restablecerSinCuentaDaCodigoInvalido() {
+        val resultado: ResultadoCuenta = restablecer(codigo = "123456", correo = "nadie@example.com")
+
+        assertEquals(setOf(ErrorCuenta.CODIGO_INVALIDO), erroresDe(resultado))
+        assertEquals(0, cuentaRepository.cantidad())
+    }
+
+    @Test
+    fun restablecerJuntaErroresDeCodigoYContrasena() {
+        registrarYCerrarSesion()
+        val codigo: String = codigoPara()
+
+        val resultado: ResultadoCuenta = restablecer(codigoDistintoDe(codigo), nueva = "corta", confirmacion = "otra")
+
+        assertEquals(
+            setOf(ErrorCuenta.CONTRASENA_DEBIL, ErrorCuenta.CONTRASENAS_DISTINTAS, ErrorCuenta.CODIGO_INVALIDO),
+            erroresDe(resultado)
+        )
+    }
+
+    @Test
+    fun restablecerDesbloqueaUnaCuentaBloqueada() {
+        registrarYCerrarSesion()
+        fallarIntentos(5)
+        val codigo: String = codigoPara()
+
+        val resultado: ResultadoCuenta = restablecer(codigo)
+
+        val cuenta: Cuenta = assertNotNull(cuentaRepository.buscar(correo))
+        assertEquals(ResultadoCuenta.Exitoso, resultado)
+        assertNull(cuenta.bloqueadaHasta)
+        assertEquals(0, cuenta.intentosFallidos)
+        assertIs<ResultadoLogin.Exitoso>(servicio.iniciarSesion(correo = correo, contrasena = nuevaContrasena))
     }
 
     // Cierre de sesión
