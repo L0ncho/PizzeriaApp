@@ -1,8 +1,10 @@
 package cl.duoc.pmy2201.pizzeria
 
+import android.content.SharedPreferences
 import android.content.res.AssetManager
 import cl.duoc.pmy2201.pizzeria.data.ClienteRepository
 import cl.duoc.pmy2201.pizzeria.data.ClienteRepositoryEnMemoria
+import cl.duoc.pmy2201.pizzeria.data.CuentaRepository
 import cl.duoc.pmy2201.pizzeria.data.InventarioRepository
 import cl.duoc.pmy2201.pizzeria.data.InventarioRepositoryCsv
 import cl.duoc.pmy2201.pizzeria.data.LectorCsv
@@ -12,7 +14,10 @@ import cl.duoc.pmy2201.pizzeria.data.ProductoRepository
 import cl.duoc.pmy2201.pizzeria.data.ProductoRepositoryCsv
 import cl.duoc.pmy2201.pizzeria.data.RepartidorRepository
 import cl.duoc.pmy2201.pizzeria.data.RepartidorRepositoryCsv
+import cl.duoc.pmy2201.pizzeria.data.SesionRepository
+import cl.duoc.pmy2201.pizzeria.data.SesionRepositoryEnMemoria
 import cl.duoc.pmy2201.pizzeria.service.AsignacionRepartidorService
+import cl.duoc.pmy2201.pizzeria.service.AutenticacionService
 import cl.duoc.pmy2201.pizzeria.service.ClienteService
 import cl.duoc.pmy2201.pizzeria.service.InventarioService
 import cl.duoc.pmy2201.pizzeria.service.PedidoService
@@ -27,8 +32,9 @@ import java.io.InputStream
  *
  * @param assetManager Assets de donde el [LectorCsv] abre los archivos CSV. Debe ser el de la aplicación,
  * no el de una Activity, porque el lector queda guardado en los repositorios y viven tanto como la app.
+ * @param preferenciasCuentas Preferencias donde se guardan las cuentas de acceso.
  */
-class ContenedorDependencias(assetManager: AssetManager) {
+class ContenedorDependencias(assetManager: AssetManager, preferenciasCuentas: SharedPreferences) {
 
     private val lectorCsv: LectorCsv = LectorCsv(abrirArchivo = { nombre: String ->
         try {
@@ -54,7 +60,20 @@ class ContenedorDependencias(assetManager: AssetManager) {
     val pedidoRepository: PedidoRepository =
         PedidoRepositoryEnMemoria(capacidad = PedidoService.CAPACIDAD_PEDIDOS_DIA)
 
+    private val cuentaRepository: CuentaRepository = CuentaRepositoryPreferencias(preferenciasCuentas)
+
+    /** Sesión iniciada, solo en memoria. */
+    val sesionRepository: SesionRepository = SesionRepositoryEnMemoria()
+
     private val clienteService: ClienteService = ClienteService(clienteRepository)
+
+    /** Configuración inicial, registro de clientes, inicio y cierre de sesión y recuperación de contraseña. */
+    val autenticacionService: AutenticacionService = AutenticacionService(
+        cuentaRepository = cuentaRepository,
+        sesionRepository = sesionRepository,
+        clienteService = clienteService,
+        reloj = System::currentTimeMillis
+    )
 
     /** Verificación, descuento y reabastecimiento del inventario. */
     val inventarioService: InventarioService = InventarioService(inventarioRepository)

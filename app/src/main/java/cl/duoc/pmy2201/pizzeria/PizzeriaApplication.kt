@@ -11,7 +11,7 @@ import kotlinx.coroutines.launch
 
 /**
  * Application de la app. Crea el [ContenedorDependencias] una sola vez, al iniciar el proceso,
- * con los assets de la aplicación. Como la Application vive mientras viva el proceso, el contenedor
+ * con los assets de la aplicación y las preferencias de cuentas ([ARCHIVO_CUENTAS]). Como la Application vive mientras viva el proceso, el contenedor
  * sobrevive a la rotación y todas las Activities y ViewModels usan las mismas instancias.
  *
  * Después de crear el contenedor lanza en segundo plano la carga de productos, inventario y repartidores.
@@ -45,7 +45,10 @@ class PizzeriaApplication : Application() {
 
     override fun onCreate() {
         super.onCreate()
-        contenedor = ContenedorDependencias(applicationContext.assets)
+        contenedor = ContenedorDependencias(
+            assetManager = applicationContext.assets,
+            preferenciasCuentas = getSharedPreferences(ARCHIVO_CUENTAS, MODE_PRIVATE)
+        )
         monitorConexion = MonitorConexion(contenedor.pedidoRepository)
         registerActivityLifecycleCallbacks(monitorConexion)
         crearCanalRepartos()
@@ -76,5 +79,11 @@ class PizzeriaApplication : Application() {
             .setDescription(getString(UiR.string.canal_repartos_descripcion))
             .build()
         NotificationManagerCompat.from(this).createNotificationChannel(canal)
+    }
+
+    companion object {
+
+        /** Nombre del archivo de preferencias donde se guardan las cuentas de acceso. */
+        private const val ARCHIVO_CUENTAS: String = "cuentas"
     }
 }
