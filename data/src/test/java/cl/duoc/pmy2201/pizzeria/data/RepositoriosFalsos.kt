@@ -1,6 +1,8 @@
 package cl.duoc.pmy2201.pizzeria.data
 
+import cl.duoc.pmy2201.pizzeria.model.Cuenta
 import cl.duoc.pmy2201.pizzeria.model.Repartidor
+import cl.duoc.pmy2201.pizzeria.model.Rol
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -54,4 +56,23 @@ class RepartidorRepositoryFalso(
             if (repartidor.id == id) repartidor.copiar(disponible = disponible) else repartidor
         }
     }
+}
+
+/**
+ * [CuentaRepository] falso para pruebas, sin persistencia: guarda las cuentas en un mapa por correo.
+ */
+class CuentaRepositoryFalso : CuentaRepository {
+
+    private val cuentas: MutableMap<String, Cuenta> = mutableMapOf()
+
+    override fun buscar(correo: String): Cuenta? = cuentas[correo]
+
+    override fun guardar(cuenta: Cuenta) {
+        cuentas[cuenta.correo] = cuenta
+    }
+
+    override fun existeCuentaCon(rol: Rol): Boolean = cuentas.values.any { cuenta: Cuenta -> cuenta.rol == rol }
+
+    /** Retorna la cantidad de cuentas guardadas, para revisar que no se creó ninguna. */
+    fun cantidad(): Int = cuentas.size
 }
