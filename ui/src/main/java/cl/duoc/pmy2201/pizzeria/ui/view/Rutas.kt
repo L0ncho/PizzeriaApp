@@ -134,12 +134,14 @@ fun RutaRecuperacion(
  *
  * @param onNavegar Se llama con la sección elegida en el menú o en los accesos directos.
  * @param onAtras Se llama con la flecha o el botón Atrás del sistema.
+ * @param onCerrarSesion Se llama con "Cerrar sesión" del menú.
  */
 @Composable
 fun RutaInicio(
     mainViewModel: MainViewModel,
     onNavegar: (Pantalla) -> Unit,
-    onAtras: () -> Unit
+    onAtras: () -> Unit,
+    onCerrarSesion: () -> Unit
 ) {
     val etapaCarga: EtapaCarga by mainViewModel.etapaCarga.observeAsState(EtapaCarga.CARGANDO_DATOS)
     val resumen: ResumenDia by mainViewModel.resumen.observeAsState(
@@ -151,7 +153,8 @@ fun RutaInicio(
         pantalla = Pantalla.INICIO,
         etapaCarga = etapaCarga,
         onNavegar = onNavegar,
-        onAtras = onAtras
+        onAtras = onAtras,
+        onCerrarSesion = onCerrarSesion
     ) {
         PantallaInicio(
             resumen = resumen,
@@ -168,12 +171,14 @@ fun RutaInicio(
  *
  * @param onNavegar Se llama con la sección elegida en el menú.
  * @param onAtras Se llama con la flecha o el botón Atrás del sistema.
+ * @param onCerrarSesion Se llama con "Cerrar sesión" del menú.
  */
 @Composable
 fun RutaNuevoPedido(
     registroViewModel: RegistroViewModel,
     onNavegar: (Pantalla) -> Unit,
-    onAtras: () -> Unit
+    onAtras: () -> Unit,
+    onCerrarSesion: () -> Unit
 ) {
     val productos: List<Producto> by registroViewModel.productos.observeAsState(emptyList())
     val disponibilidad: Map<Producto, Boolean> by registroViewModel.disponibilidad.observeAsState(emptyMap())
@@ -184,7 +189,8 @@ fun RutaNuevoPedido(
         pantalla = Pantalla.NUEVO_PEDIDO,
         etapaCarga = EtapaCarga.LISTA,
         onNavegar = onNavegar,
-        onAtras = onAtras
+        onAtras = onAtras,
+        onCerrarSesion = onCerrarSesion
     ) {
         PantallaNuevoPedido(
             estado = estadoFormulario,
@@ -214,6 +220,7 @@ fun RutaNuevoPedido(
  *
  * @param onNavegar Se llama con la sección elegida en el menú.
  * @param onAtras Se llama con la flecha o el botón Atrás del sistema.
+ * @param onCerrarSesion Se llama con "Cerrar sesión" del menú.
  * @param onCompartir Se llama con el texto del pedido que se quiere compartir (ver [textoCompartirPedido]).
  */
 @Composable
@@ -221,6 +228,7 @@ fun RutaPedidos(
     pedidosViewModel: PedidosViewModel,
     onNavegar: (Pantalla) -> Unit,
     onAtras: () -> Unit,
+    onCerrarSesion: () -> Unit,
     onCompartir: (String) -> Unit
 ) {
     val pedidos: List<Pedido> by pedidosViewModel.pedidos.observeAsState(emptyList())
@@ -251,6 +259,7 @@ fun RutaPedidos(
         etapaCarga = EtapaCarga.LISTA,
         onNavegar = onNavegar,
         onAtras = onAtras,
+        onCerrarSesion = onCerrarSesion,
         snackbarHostState = snackbarHostState
     ) {
         PantallaPedidos(
@@ -270,12 +279,14 @@ fun RutaPedidos(
  *
  * @param onNavegar Se llama con la sección elegida en el menú.
  * @param onAtras Se llama con la flecha o el botón Atrás del sistema.
+ * @param onCerrarSesion Se llama con "Cerrar sesión" del menú.
  */
 @Composable
 fun RutaClientes(
     consultaViewModel: ConsultaViewModel,
     onNavegar: (Pantalla) -> Unit,
-    onAtras: () -> Unit
+    onAtras: () -> Unit,
+    onCerrarSesion: () -> Unit
 ) {
     val clientes: List<Cliente> by consultaViewModel.clientes.observeAsState(emptyList())
 
@@ -283,7 +294,8 @@ fun RutaClientes(
         pantalla = Pantalla.CLIENTES,
         etapaCarga = EtapaCarga.LISTA,
         onNavegar = onNavegar,
-        onAtras = onAtras
+        onAtras = onAtras,
+        onCerrarSesion = onCerrarSesion
     ) {
         PantallaClientes(clientes = clientes, modifier = Modifier.fillMaxSize())
     }
@@ -294,12 +306,14 @@ fun RutaClientes(
  *
  * @param onNavegar Se llama con la sección elegida en el menú.
  * @param onAtras Se llama con la flecha o el botón Atrás del sistema.
+ * @param onCerrarSesion Se llama con "Cerrar sesión" del menú.
  */
 @Composable
 fun RutaRepartidores(
     consultaViewModel: ConsultaViewModel,
     onNavegar: (Pantalla) -> Unit,
-    onAtras: () -> Unit
+    onAtras: () -> Unit,
+    onCerrarSesion: () -> Unit
 ) {
     val repartidores: List<RepartidorEnVista> by consultaViewModel.repartidores.observeAsState(emptyList())
 
@@ -307,7 +321,8 @@ fun RutaRepartidores(
         pantalla = Pantalla.REPARTIDORES,
         etapaCarga = EtapaCarga.LISTA,
         onNavegar = onNavegar,
-        onAtras = onAtras
+        onAtras = onAtras,
+        onCerrarSesion = onCerrarSesion
     ) {
         PantallaRepartidores(repartidores = repartidores, modifier = Modifier.fillMaxSize())
     }
@@ -319,12 +334,14 @@ fun RutaRepartidores(
  *
  * @param onNavegar Se llama con la sección elegida en el menú.
  * @param onAtras Se llama con la flecha o el botón Atrás del sistema.
+ * @param onCerrarSesion Se llama con "Cerrar sesión" del menú.
  */
 @Composable
 fun RutaProductos(
     consultaViewModel: ConsultaViewModel,
     onNavegar: (Pantalla) -> Unit,
-    onAtras: () -> Unit
+    onAtras: () -> Unit,
+    onCerrarSesion: () -> Unit
 ) {
     val productos: List<Producto> by consultaViewModel.productos.observeAsState(emptyList())
     val disponibilidad: Map<Producto, Boolean> by consultaViewModel.disponibilidad.observeAsState(emptyMap())
@@ -333,7 +350,8 @@ fun RutaProductos(
         pantalla = Pantalla.PRODUCTOS,
         etapaCarga = EtapaCarga.LISTA,
         onNavegar = onNavegar,
-        onAtras = onAtras
+        onAtras = onAtras,
+        onCerrarSesion = onCerrarSesion
     ) {
         PantallaProductos(
             productos = productos,

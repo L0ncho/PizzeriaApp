@@ -28,10 +28,12 @@ class ReceptorConexionTest {
     @Before
     fun prepararPermisos() {
         concederNotificaciones()
+        iniciarSesionPersonal()
     }
 
     @After
     fun encenderWifi() {
+        cerrarSesionDePrueba()
         cambiarWifi(encendido = true)
     }
 

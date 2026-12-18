@@ -21,6 +21,7 @@ import androidx.test.espresso.Espresso
 import androidx.test.platform.app.InstrumentationRegistry
 import cl.duoc.pmy2201.pizzeria.model.ResumenDia
 import cl.duoc.pmy2201.pizzeria.ui.R
+import org.junit.After
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -45,6 +46,12 @@ class FlujoEntreActivitiesTest {
     @Before
     fun prepararPermisos() {
         concederNotificaciones()
+        iniciarSesionPersonal()
+    }
+
+    @After
+    fun cerrarSesion() {
+        cerrarSesionDePrueba()
     }
 
     /** Espera hasta que exista al menos un nodo que cumpla [condicion]. */

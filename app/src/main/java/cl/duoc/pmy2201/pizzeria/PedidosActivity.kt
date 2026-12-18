@@ -7,6 +7,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import androidx.core.content.ContextCompat
+import cl.duoc.pmy2201.pizzeria.model.Rol
 import cl.duoc.pmy2201.pizzeria.ui.theme.PizzeriaAppTheme
 import cl.duoc.pmy2201.pizzeria.ui.view.RutaPedidos
 import cl.duoc.pmy2201.pizzeria.ui.viewmodel.Pantalla
@@ -17,8 +18,10 @@ import cl.duoc.pmy2201.pizzeria.util.idPedidoDesdeEnlace
  * Activity de Pedidos. Crea [PedidosViewModel] con [fabricaPedidosViewModel] y muestra [RutaPedidos].
  * Atrás vuelve a Inicio con [abrirPantalla]. Compartir un pedido llama a [compartirTexto] con su texto,
  * y usa como asunto la primera línea, que es el título con el número del pedido.
+ * Exige una sesión del personal ([exigirRol]); "Cerrar sesión" del menú llama a [cerrarSesion].
  *
- * También se abre desde un enlace externo `pizzeria://pedido/{id}` (ver el intent filter del manifest).
+ * También se abre desde un enlace externo `pizzeria://pedido/{id}` (ver el intent filter del manifest); sin sesión
+ * del personal el enlace lleva al login.
  * Si el intent tiene la acción [Intent.ACTION_VIEW], el id se obtiene con [idPedidoDesdeEnlace] y se pasa a
  * [PedidosViewModel.destacar], que destaca el pedido o informa que no se encontró. El intent se revisa en:
  * - [onCreate], solo si `savedInstanceState` es null: al girar la pantalla la Activity se recrea con el mismo
@@ -39,6 +42,7 @@ class PedidosActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        if (!exigirRol(Rol.PERSONAL)) return
         if (savedInstanceState == null) {
             mostrarEnlace(intent)
         }
@@ -56,6 +60,7 @@ class PedidosActivity : ComponentActivity() {
                     pedidosViewModel = pedidosViewModel,
                     onNavegar = this::abrirPantalla,
                     onAtras = { abrirPantalla(Pantalla.INICIO) },
+                    onCerrarSesion = this::cerrarSesion,
                     onCompartir = { texto: String -> compartirTexto(asunto = texto.lines().first(), texto = texto) }
                 )
             }

@@ -33,7 +33,8 @@ class MarcoPantallaTest {
     private fun mostrarMarco(
         pantalla: Pantalla,
         onNavegar: (Pantalla) -> Unit = { _: Pantalla -> },
-        onAtras: () -> Unit = {}
+        onAtras: () -> Unit = {},
+        onCerrarSesion: () -> Unit = {}
     ) {
         reglaCompose.setContent {
             PizzeriaAppTheme {
@@ -41,7 +42,8 @@ class MarcoPantallaTest {
                     pantalla = pantalla,
                     etapaCarga = EtapaCarga.LISTA,
                     onNavegar = onNavegar,
-                    onAtras = onAtras
+                    onAtras = onAtras,
+                    onCerrarSesion = onCerrarSesion
                 ) {}
             }
         }
@@ -56,7 +58,8 @@ class MarcoPantallaTest {
                     pantalla = Pantalla.INICIO,
                     etapaCarga = etapa,
                     onNavegar = { _: Pantalla -> },
-                    onAtras = {}
+                    onAtras = {},
+                    onCerrarSesion = {}
                 ) {
                     PantallaInicio(
                         resumen = ResumenDia(totalClientes = 0, totalPedidos = 0, nombreUltimoCliente = null),
@@ -110,5 +113,22 @@ class MarcoPantallaTest {
         reglaCompose.onNodeWithText(contexto.getString(R.string.seccion_clientes)).performClick()
 
         assertEquals(listOf(Pantalla.CLIENTES), pantallasElegidas)
+    }
+
+    @Test
+    fun alElegirCerrarSesionEnElMenuSeLlamaAOnCerrarSesion() {
+        var vecesCerrarSesion: Int = 0
+        val pantallasElegidas: MutableList<Pantalla> = mutableListOf()
+        mostrarMarco(
+            pantalla = Pantalla.INICIO,
+            onNavegar = { pantalla: Pantalla -> pantallasElegidas.add(pantalla) },
+            onCerrarSesion = { vecesCerrarSesion++ }
+        )
+
+        reglaCompose.onNodeWithContentDescription(contexto.getString(R.string.descripcion_menu)).performClick()
+        reglaCompose.onNodeWithText(contexto.getString(R.string.opcion_cerrar_sesion)).performClick()
+
+        assertEquals(1, vecesCerrarSesion)
+        assertEquals(emptyList<Pantalla>(), pantallasElegidas)
     }
 }

@@ -27,6 +27,7 @@ import cl.duoc.pmy2201.pizzeria.ui.R
 import org.hamcrest.Matchers.allOf
 import org.hamcrest.Matchers.containsString
 import org.junit.After
+import org.junit.Before
 import org.junit.Test
 import org.junit.Rule
 
@@ -46,10 +47,16 @@ class CompartirTest {
 
     private lateinit var escenario: ActivityScenario<PedidosActivity>
 
+    @Before
+    fun iniciarSesion() {
+        iniciarSesionPersonal()
+    }
+
     @After
     fun cerrar() {
         Intents.release()
         escenario.close()
+        cerrarSesionDePrueba()
     }
 
     @Test

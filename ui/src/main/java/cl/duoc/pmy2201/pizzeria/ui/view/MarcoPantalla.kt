@@ -13,10 +13,12 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.ExitToApp
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -63,6 +65,7 @@ internal const val DURACION_FADE_MILLIS: Int = 400
  *   o salir de la app).
  * - El botón de menú abre un [DropdownMenu] con las [opcionesMenu]; al elegir una se cierra y se llama a [onNavegar].
  *   Queda deshabilitado mientras [etapaCarga] no es [EtapaCarga.LISTA].
+ * - Al final del menú, separada de las secciones, la opción "Cerrar sesión" lo cierra y llama a [onCerrarSesion].
  * - Mientras [etapaCarga] no es [EtapaCarga.LISTA] se muestra [IndicadorCarga] en vez del contenido.
  * - El contenido reserva el espacio del teclado (`imePadding`, tras descontar con `consumeWindowInsets` lo que
  *   ya cubre el padding del [Scaffold]): con edge-to-edge la ventana no se achica al abrir el teclado, y sin esto
@@ -84,6 +87,7 @@ fun MarcoPantalla(
     etapaCarga: EtapaCarga,
     onNavegar: (Pantalla) -> Unit,
     onAtras: () -> Unit,
+    onCerrarSesion: () -> Unit,
     modifier: Modifier = Modifier,
     snackbarHostState: SnackbarHostState? = null,
     contenido: @Composable () -> Unit
@@ -134,6 +138,17 @@ fun MarcoPantalla(
                                     }
                                 )
                             }
+                            HorizontalDivider()
+                            DropdownMenuItem(
+                                text = { Text(text = stringResource(R.string.opcion_cerrar_sesion)) },
+                                leadingIcon = {
+                                    Icon(imageVector = Icons.AutoMirrored.Filled.ExitToApp, contentDescription = null)
+                                },
+                                onClick = {
+                                    menuAbierto = false
+                                    onCerrarSesion()
+                                }
+                            )
                         }
                     }
                 },
@@ -192,7 +207,8 @@ fun MarcoPantallaPreview() {
             pantalla = Pantalla.INICIO,
             etapaCarga = EtapaCarga.LISTA,
             onNavegar = { _: Pantalla -> },
-            onAtras = {}
+            onAtras = {},
+            onCerrarSesion = {}
         ) {
             PantallaInicio(
                 resumen = ResumenDia(totalClientes = 0, totalPedidos = 0, nombreUltimoCliente = null),

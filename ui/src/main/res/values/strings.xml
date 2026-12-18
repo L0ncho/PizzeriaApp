@@ -11,6 +11,7 @@
     <string name="seccion_clientes">Clientes</string>
     <string name="seccion_repartidores">Repartidores</string>
     <string name="seccion_productos">Productos</string>
+    <string name="opcion_cerrar_sesion">Cerrar sesión</string>
     <string name="descripcion_menu">Abrir menú</string>
     <string name="descripcion_volver">Volver al inicio</string>
 

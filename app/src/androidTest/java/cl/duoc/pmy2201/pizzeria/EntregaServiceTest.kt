@@ -15,6 +15,7 @@ import cl.duoc.pmy2201.pizzeria.model.Pedido
 import cl.duoc.pmy2201.pizzeria.model.Repartidor
 import cl.duoc.pmy2201.pizzeria.service.ResultadoCambioEstado
 import cl.duoc.pmy2201.pizzeria.ui.R
+import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
@@ -44,6 +45,12 @@ class EntregaServiceTest {
     @Before
     fun prepararPermisos() {
         concederNotificaciones()
+        iniciarSesionPersonal()
+    }
+
+    @After
+    fun cerrarSesion() {
+        cerrarSesionDePrueba()
     }
 
     /** Indica si la app tiene una notificación activa con el texto [texto]. */

@@ -16,7 +16,9 @@ import androidx.test.core.app.ActivityScenario
 import androidx.test.platform.app.InstrumentationRegistry
 import cl.duoc.pmy2201.pizzeria.model.Pedido
 import cl.duoc.pmy2201.pizzeria.ui.R
+import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 
@@ -34,6 +36,16 @@ class EnlacePedidoTest {
     val reglaCompose: ComposeTestRule = createEmptyComposeRule()
 
     private val contexto: Context = InstrumentationRegistry.getInstrumentation().targetContext
+
+    @Before
+    fun iniciarSesion() {
+        iniciarSesionPersonal()
+    }
+
+    @After
+    fun cerrarSesion() {
+        cerrarSesionDePrueba()
+    }
 
     /** Intent VIEW con el enlace del pedido [idPedido], limitado al paquete de la app. */
     private fun intentDeEnlace(idPedido: Int): Intent =

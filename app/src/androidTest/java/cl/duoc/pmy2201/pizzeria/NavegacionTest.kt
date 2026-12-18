@@ -60,12 +60,14 @@ class NavegacionTest {
     @Before
     fun prepararPermisos() {
         concederNotificaciones()
+        iniciarSesionPersonal()
     }
 
     @After
     fun cerrar() {
         Intents.release()
         escenario.close()
+        cerrarSesionDePrueba()
     }
 
     /** Espera a que Inicio termine la carga y muestre su contenido. */

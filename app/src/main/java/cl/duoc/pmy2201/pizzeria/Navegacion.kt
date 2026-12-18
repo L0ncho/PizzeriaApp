@@ -3,6 +3,7 @@ package cl.duoc.pmy2201.pizzeria
 import android.app.Activity
 import android.content.Context
 import android.content.Intent
+import cl.duoc.pmy2201.pizzeria.model.Cuenta
 import cl.duoc.pmy2201.pizzeria.model.Rol
 import cl.duoc.pmy2201.pizzeria.ui.viewmodel.Pantalla
 
@@ -63,6 +64,34 @@ fun Activity.volverAlLogin(contrasenaRestablecida: Boolean = false) {
     }
     startActivity(intent)
     finish()
+}
+
+/**
+ * Retorna si la sesión iniciada es de [rol]. Si no hay sesión o es de otro rol, abre el login en una pila nueva,
+ * cierra esta Activity y retorna false; quien llama debe terminar su `onCreate` sin mostrar nada.
+ * Se cierra también con `finish` porque, si la abrió un enlace desde otra app, no está en la pila que se limpia.
+ */
+fun Activity.exigirRol(rol: Rol): Boolean {
+    val sesion: Cuenta? = (application as PizzeriaApplication).contenedor.sesionRepository.sesion.value
+    if (sesion == null || sesion.rol != rol) {
+        abrirLoginLimpiandoPila()
+        finish()
+        return false
+    }
+    return true
+}
+
+/** Cierra la sesión y abre el login en una pila nueva, para que Atrás no vuelva a las pantallas con sesión. */
+fun Activity.cerrarSesion() {
+    (application as PizzeriaApplication).contenedor.autenticacionService.cerrarSesion()
+    abrirLoginLimpiandoPila()
+}
+
+/** Abre el login en una pila nueva, sin ninguna Activity detrás. */
+private fun Activity.abrirLoginLimpiandoPila() {
+    val intent: Intent = Intent(this, LoginActivity::class.java)
+        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
+    startActivity(intent)
 }
 
 /** Abre Mis pedidos en una pila nueva, sin el login ni el registro detrás. */

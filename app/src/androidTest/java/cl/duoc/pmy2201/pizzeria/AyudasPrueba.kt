@@ -5,8 +5,10 @@ import android.app.Instrumentation
 import android.os.Build
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.platform.app.InstrumentationRegistry
+import cl.duoc.pmy2201.pizzeria.model.Cuenta
 import cl.duoc.pmy2201.pizzeria.model.Pedido
 import cl.duoc.pmy2201.pizzeria.model.Producto
+import cl.duoc.pmy2201.pizzeria.model.Rol
 import cl.duoc.pmy2201.pizzeria.service.ResultadoSolicitud
 import cl.duoc.pmy2201.pizzeria.service.SolicitudPedido
 import org.junit.Assert.assertTrue
@@ -46,6 +48,32 @@ fun concederNotificaciones() {
             Manifest.permission.POST_NOTIFICATIONS
         )
     }
+}
+
+/** Retorna el contenedor de la Application, que comparten todas las pruebas del proceso. */
+private fun contenedorDeLaApp(): ContenedorDependencias =
+    ApplicationProvider.getApplicationContext<PizzeriaApplication>().contenedor
+
+/** Inicia la sesión de una cuenta de prueba con [rol] directo en el repositorio de sesión, sin guardar la cuenta. */
+private fun iniciarSesionDePrueba(rol: Rol) {
+    contenedorDeLaApp().sesionRepository.iniciar(
+        Cuenta(correo = "sesion.prueba@example.com", rol = rol, sal = "", hash = "")
+    )
+}
+
+/** Inicia una sesión del personal, necesaria para abrir sus Activities. */
+fun iniciarSesionPersonal() {
+    iniciarSesionDePrueba(Rol.PERSONAL)
+}
+
+/** Inicia una sesión de cliente, necesaria para abrir [ClienteActivity]. */
+fun iniciarSesionCliente() {
+    iniciarSesionDePrueba(Rol.CLIENTE)
+}
+
+/** Cierra la sesión iniciada en la prueba, para que no pase a las siguientes. */
+fun cerrarSesionDePrueba() {
+    contenedorDeLaApp().sesionRepository.cerrar()
 }
 
 /**
