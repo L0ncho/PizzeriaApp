@@ -142,6 +142,11 @@ class LoginViewModel(
         )
     }
 
+    /** Muestra el aviso [AvisoLogin.ContrasenaRestablecida], al volver al login después de restablecer la contraseña. */
+    fun avisarContrasenaRestablecida() {
+        _estado.value = estadoActual().copy(aviso = AvisoLogin.ContrasenaRestablecida)
+    }
+
     /** Deja [cuentaIngresada] en null después de navegar con la cuenta publicada. */
     fun ingresoAtendido() {
         _cuentaIngresada.value = null

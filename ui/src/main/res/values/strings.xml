@@ -118,4 +118,44 @@
     </plurals>
     <string name="conexion_datos_moviles">Wi-Fi desconectado: usando datos móviles</string>
     <string name="conexion_sin_internet">Sin conexión a internet</string>
+
+    <string name="titulo_iniciar_sesion">Iniciar sesión</string>
+    <string name="campo_correo_cuenta">Correo</string>
+    <string name="campo_contrasena">Contraseña</string>
+    <string name="boton_mostrar">Mostrar</string>
+    <string name="boton_ocultar">Ocultar</string>
+    <string name="boton_ingresar">Ingresar</string>
+    <string name="boton_olvidaste_contrasena">¿Olvidaste tu contraseña?</string>
+    <string name="boton_registrate">Regístrate</string>
+    <string name="error_correo_vacio">Ingresa tu correo</string>
+    <string name="error_contrasena_vacia">Ingresa tu contraseña</string>
+    <string name="aviso_incorrecto">Correo o contraseña incorrectos</string>
+    <string name="aviso_bloqueada">Cuenta bloqueada por intentos fallidos. Intenta de nuevo en %1$d min.</string>
+    <string name="aviso_administrador_creado">Contraseña del administrador creada. Ya puedes ingresar.</string>
+    <string name="aviso_ya_configurado">La configuración inicial ya se había realizado. Ingresa con tu cuenta.</string>
+    <string name="aviso_contrasena_restablecida">Contraseña actualizada. Ya puedes ingresar.</string>
+
+    <string name="titulo_configuracion_inicial">Configuración inicial</string>
+    <string name="texto_configuracion_inicial">Crea la contraseña de la cuenta del administrador (%1$s).</string>
+    <string name="campo_confirmar_contrasena">Confirmar contraseña</string>
+    <string name="boton_guardar_contrasena">Guardar contraseña</string>
+
+    <string name="crear_cuenta">Crear cuenta</string>
+    <string name="boton_ya_tengo_cuenta">Ya tengo cuenta</string>
+
+    <string name="titulo_recuperar_contrasena">Recuperar contraseña</string>
+    <string name="texto_solicitar_codigo">Ingresa el correo de tu cuenta y te enviaremos un código.</string>
+    <string name="boton_enviar_codigo">Enviar código</string>
+    <string name="aviso_codigo_enviado">Si el correo está registrado, recibirás un código de 6 dígitos, válido por 10 minutos.</string>
+    <string name="campo_codigo">Código</string>
+    <string name="campo_nueva_contrasena">Nueva contraseña</string>
+    <string name="boton_cambiar_contrasena">Cambiar contraseña</string>
+    <string name="boton_pedir_otro_codigo">Pedir otro código</string>
+    <string name="boton_volver_iniciar_sesion">Volver a iniciar sesión</string>
+
+    <string name="error_contrasena_debil">Mínimo 8 caracteres, con al menos una letra y un número</string>
+    <string name="error_contrasenas_distintas">Las contraseñas no coinciden</string>
+    <string name="error_correo_corporativo">Los correos @lanonna.cl son del personal</string>
+    <string name="error_correo_en_uso">Ya existe una cuenta con este correo</string>
+    <string name="error_codigo_invalido">Código incorrecto o vencido</string>
 </resources>

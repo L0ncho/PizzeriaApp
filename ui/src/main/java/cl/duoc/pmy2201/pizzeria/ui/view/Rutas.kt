@@ -18,11 +18,17 @@ import cl.duoc.pmy2201.pizzeria.service.ResultadoCambioEstado
 import cl.duoc.pmy2201.pizzeria.service.ResultadoSolicitud
 import cl.duoc.pmy2201.pizzeria.ui.R
 import cl.duoc.pmy2201.pizzeria.ui.viewmodel.ConsultaViewModel
+import cl.duoc.pmy2201.pizzeria.ui.viewmodel.CrearCuentaViewModel
+import cl.duoc.pmy2201.pizzeria.ui.viewmodel.EstadoCrearCuenta
 import cl.duoc.pmy2201.pizzeria.ui.viewmodel.EstadoFormulario
+import cl.duoc.pmy2201.pizzeria.ui.viewmodel.EstadoLogin
+import cl.duoc.pmy2201.pizzeria.ui.viewmodel.EstadoRecuperacion
 import cl.duoc.pmy2201.pizzeria.ui.viewmodel.EtapaCarga
+import cl.duoc.pmy2201.pizzeria.ui.viewmodel.LoginViewModel
 import cl.duoc.pmy2201.pizzeria.ui.viewmodel.MainViewModel
 import cl.duoc.pmy2201.pizzeria.ui.viewmodel.Pantalla
 import cl.duoc.pmy2201.pizzeria.ui.viewmodel.PedidosViewModel
+import cl.duoc.pmy2201.pizzeria.ui.viewmodel.RecuperacionViewModel
 import cl.duoc.pmy2201.pizzeria.ui.viewmodel.RegistroViewModel
 import cl.duoc.pmy2201.pizzeria.ui.viewmodel.RepartidorEnVista
 import kotlinx.coroutines.CoroutineScope
@@ -31,11 +37,92 @@ import kotlinx.coroutines.launch
 /*
  * Rutas de la interfaz: una por sección. Cada ruta conecta el ViewModel de su sección con su pantalla
  * y la envuelve en [MarcoPantalla]. La Activity de cada sección muestra solo su ruta.
+ * Las rutas de cuenta (login, crear cuenta y recuperación) no usan [MarcoPantalla]: sin sesión no hay menú
+ * de secciones. La navegación que depende de su resultado la decide la Activity observando el ViewModel.
  *
  * Varios `LiveData` de los ViewModels vienen de flujos y solo emiten con un observador activo;
  * `observeAsState` los mantiene observados mientras la ruta está en la composición. Los valores
  * iniciales (listas vacías y resumen en 0) cubren el instante antes de la primera emisión.
  */
+
+/**
+ * Login: observa el estado de [loginViewModel] y muestra [PantallaLogin], con la configuración inicial o el ingreso.
+ *
+ * @param onIrARegistro Se llama con "Regístrate".
+ * @param onIrARecuperar Se llama con "¿Olvidaste tu contraseña?".
+ */
+@Composable
+fun RutaLogin(
+    loginViewModel: LoginViewModel,
+    onIrARegistro: () -> Unit,
+    onIrARecuperar: () -> Unit
+) {
+    val estado: EstadoLogin by loginViewModel.estado.observeAsState(EstadoLogin())
+
+    PantallaLogin(
+        estado = estado,
+        onCambiarCorreo = loginViewModel::cambiarCorreo,
+        onCambiarContrasena = loginViewModel::cambiarContrasena,
+        onCambiarConfirmacion = loginViewModel::cambiarConfirmacion,
+        onIngresar = loginViewModel::ingresar,
+        onConfigurar = loginViewModel::configurar,
+        onIrARegistro = onIrARegistro,
+        onIrARecuperar = onIrARecuperar,
+        modifier = Modifier.fillMaxSize()
+    )
+}
+
+/**
+ * Crear cuenta: observa el estado de [crearCuentaViewModel] y muestra [PantallaCrearCuenta].
+ *
+ * @param onVolverAlLogin Se llama con "Ya tengo cuenta".
+ */
+@Composable
+fun RutaCrearCuenta(
+    crearCuentaViewModel: CrearCuentaViewModel,
+    onVolverAlLogin: () -> Unit
+) {
+    val estado: EstadoCrearCuenta by crearCuentaViewModel.estado.observeAsState(EstadoCrearCuenta())
+
+    PantallaCrearCuenta(
+        estado = estado,
+        onCambiarNombre = crearCuentaViewModel::cambiarNombre,
+        onCambiarTelefono = crearCuentaViewModel::cambiarTelefono,
+        onCambiarCorreo = crearCuentaViewModel::cambiarCorreo,
+        onCambiarDireccion = crearCuentaViewModel::cambiarDireccion,
+        onCambiarContrasena = crearCuentaViewModel::cambiarContrasena,
+        onCambiarConfirmacion = crearCuentaViewModel::cambiarConfirmacion,
+        onCrear = crearCuentaViewModel::crear,
+        onVolverAlLogin = onVolverAlLogin,
+        modifier = Modifier.fillMaxSize()
+    )
+}
+
+/**
+ * Recuperación de contraseña: observa el estado de [recuperacionViewModel] y muestra [PantallaRecuperacion].
+ *
+ * @param onVolverAlLogin Se llama con "Volver a iniciar sesión".
+ */
+@Composable
+fun RutaRecuperacion(
+    recuperacionViewModel: RecuperacionViewModel,
+    onVolverAlLogin: () -> Unit
+) {
+    val estado: EstadoRecuperacion by recuperacionViewModel.estado.observeAsState(EstadoRecuperacion())
+
+    PantallaRecuperacion(
+        estado = estado,
+        onCambiarCorreo = recuperacionViewModel::cambiarCorreo,
+        onCambiarCodigo = recuperacionViewModel::cambiarCodigo,
+        onCambiarNueva = recuperacionViewModel::cambiarNueva,
+        onCambiarConfirmacion = recuperacionViewModel::cambiarConfirmacion,
+        onSolicitarCodigo = recuperacionViewModel::solicitarCodigo,
+        onRestablecer = recuperacionViewModel::restablecer,
+        onVolverASolicitar = recuperacionViewModel::volverASolicitar,
+        onVolverAlLogin = onVolverAlLogin,
+        modifier = Modifier.fillMaxSize()
+    )
+}
 
 /**
  * Sección Inicio: observa [mainViewModel] y muestra [PantallaInicio].

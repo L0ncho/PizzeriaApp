@@ -46,8 +46,10 @@ import cl.duoc.pmy2201.pizzeria.ui.viewmodel.Pantalla
  * 400 ms es lo bastante largo para que el cambio se perciba como una transición suave y lo bastante corto
  * para no demorar al operador. También se usa como retraso del Fade In, para que el contenido empiece
  * a aparecer justo cuando el indicador terminó de desvanecerse y los dos no se vean superpuestos.
+ * Las pantallas de cuenta la usan también en sus avisos y en el cambio de modo o de paso, para tener una sola
+ * duración de fade en la app.
  */
-private const val DURACION_FADE_MILLIS: Int = 400
+internal const val DURACION_FADE_MILLIS: Int = 400
 
 /**
  * Estructura común de una sección de la app: barra superior con el título y el menú de secciones,

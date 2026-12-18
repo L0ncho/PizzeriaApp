@@ -277,6 +277,19 @@ class LoginViewModelTest {
     }
 
     @Test
+    fun avisarContrasenaRestablecidaPoneSuAviso() {
+        configurarAdministrador()
+        val viewModel: LoginViewModel = crearViewModel()
+
+        viewModel.avisarContrasenaRestablecida()
+
+        assertEquals(
+            EstadoLogin(modo = ModoLogin.INGRESO, aviso = AvisoLogin.ContrasenaRestablecida),
+            viewModel.estado.value
+        )
+    }
+
+    @Test
     fun segundaLlamadaMientrasProcesaSeIgnora() = runTest(dispatcher) {
         configurarAdministrador()
         val viewModel: LoginViewModel = crearViewModel()

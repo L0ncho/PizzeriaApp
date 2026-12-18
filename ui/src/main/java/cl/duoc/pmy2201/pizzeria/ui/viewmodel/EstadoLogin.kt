@@ -32,6 +32,9 @@ sealed class AvisoLogin {
 
     /** El administrador ya estaba configurado; no se creó nada. */
     object YaConfigurado : AvisoLogin()
+
+    /** La contraseña se acaba de restablecer; falta ingresar con la nueva. */
+    object ContrasenaRestablecida : AvisoLogin()
 }
 
 /**
