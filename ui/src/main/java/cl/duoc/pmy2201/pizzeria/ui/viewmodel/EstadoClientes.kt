@@ -44,7 +44,8 @@ sealed class AvisoClientes {
  * @property editando Cliente que se está editando, o null si el formulario es para uno nuevo.
  * @property nombre Nombre escrito en el formulario.
  * @property telefono Teléfono escrito en el formulario.
- * @property correo Correo escrito en el formulario; no se puede cambiar al editar.
+ * @property correo Correo escrito en el formulario; no se puede cambiar si el cliente editado ya tiene correo
+ * (ver [correoEditable]).
  * @property direccion Dirección escrita en el formulario.
  * @property preferencias Preferencias escritas en el formulario.
  * @property camposConError Campos que deben mostrar su error.
@@ -66,4 +67,9 @@ data class EstadoClientes(
     val camposConError: Set<CampoCliente> = emptySet(),
     val aviso: AvisoClientes? = null,
     val clienteAEliminar: Cliente? = null
-)
+) {
+
+    /** Indica si el correo del formulario se puede escribir: al crear un cliente o al editar uno sin correo. */
+    val correoEditable: Boolean
+        get() = editando?.correo == null
+}

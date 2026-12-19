@@ -129,7 +129,7 @@ class LoginViewModel(
     /**
      * Crea la cuenta del administrador con [AutenticacionService.configurarAdministrador]; se ignora si ya hay
      * una acción en curso. Marca la contraseña y la confirmación como tocadas. Exitoso pasa al ingreso con el correo
-     * del administrador escrito; YaConfigurado pasa al ingreso con su aviso; Invalido muestra los errores.
+     * vacío y su aviso; YaConfigurado pasa al ingreso con su aviso; Invalido muestra los errores.
      * Al pasar al ingreso se limpian los campos tocados.
      */
     fun configurar() {
@@ -149,7 +149,7 @@ class LoginViewModel(
                         limpiarValidacion()
                         estado.copy(
                             modo = ModoLogin.INGRESO,
-                            correo = AutenticacionService.CORREO_ADMINISTRADOR,
+                            correo = "",
                             contrasena = "",
                             confirmacion = "",
                             aviso = AvisoLogin.AdministradorCreado

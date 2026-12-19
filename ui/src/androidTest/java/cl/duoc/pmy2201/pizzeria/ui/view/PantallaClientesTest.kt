@@ -167,6 +167,30 @@ class PantallaClientesTest {
     }
 
     @Test
+    fun alEditarUnClienteSinCorreoElCorreoEstaHabilitado() {
+        mostrar(
+            EstadoClientes(
+                formularioAbierto = true,
+                editando = pedro,
+                nombre = pedro.nombre,
+                telefono = pedro.telefono,
+                direccion = pedro.direccion
+            )
+        )
+
+        reglaCompose.onNodeWithText(texto(R.string.titulo_editar_cliente)).performScrollTo().assertIsDisplayed()
+        reglaCompose.onNodeWithText(texto(R.string.campo_correo)).performScrollTo().assertIsEnabled()
+    }
+
+    @Test
+    fun alCrearUnClienteElCorreoEstaHabilitado() {
+        mostrar(EstadoClientes(formularioAbierto = true))
+
+        reglaCompose.onNodeWithText(texto(R.string.nuevo_cliente)).performScrollTo().assertIsDisplayed()
+        reglaCompose.onNodeWithText(texto(R.string.campo_correo)).performScrollTo().assertIsEnabled()
+    }
+
+    @Test
     fun eliminarAvisaOnPedirEliminarConElCliente() {
         mostrar(EstadoClientes(clientes = listOf(ClienteEnVista(cliente = ana, frecuente = false))))
 

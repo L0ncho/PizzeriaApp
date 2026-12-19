@@ -71,7 +71,10 @@ class ClientesViewModel(
         publicar(sinFormulario(estadoActual()).copy(formularioAbierto = true))
     }
 
-    /** Abre el formulario con los datos de [cliente] para editarlo; su correo no se puede cambiar. */
+    /**
+     * Abre el formulario con los datos de [cliente] para editarlo. Si ya tiene correo, no se puede cambiar;
+     * si no tiene, se le puede agregar (ver [EstadoClientes.correoEditable]).
+     */
     fun editar(cliente: Cliente) {
         camposTocados = emptySet()
         publicar(
@@ -87,13 +90,16 @@ class ClientesViewModel(
         )
     }
 
-    /** Cambia el valor de [campo] en el formulario. El correo se ignora al editar, porque no es editable. */
+    /**
+     * Cambia el valor de [campo] en el formulario. El correo se ignora si el cliente editado ya tiene correo
+     * (ver [EstadoClientes.correoEditable]).
+     */
     fun cambiarCampo(campo: CampoCliente, valor: String) {
         val estado: EstadoClientes = estadoActual()
         val nuevo: EstadoClientes = when (campo) {
             CampoCliente.NOMBRE -> estado.copy(nombre = valor)
             CampoCliente.TELEFONO -> estado.copy(telefono = valor)
-            CampoCliente.CORREO -> if (estado.editando != null) return else estado.copy(correo = valor)
+            CampoCliente.CORREO -> if (!estado.correoEditable) return else estado.copy(correo = valor)
             CampoCliente.DIRECCION -> estado.copy(direccion = valor)
         }
         publicar(nuevo)

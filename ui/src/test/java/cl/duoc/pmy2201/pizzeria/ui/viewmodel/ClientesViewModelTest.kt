@@ -340,6 +340,45 @@ class ClientesViewModelTest {
     }
 
     @Test
+    fun editarClienteSinCorreoPermiteEscribirleUnCorreoYGuardarlo() = runTest(dispatcher) {
+        registrarClientes()
+        val viewModel: ClientesViewModel = crearViewModel()
+        runCurrent()
+
+        viewModel.editar(luis)
+        assertTrue(estado(viewModel).correoEditable)
+        assertEquals("", estado(viewModel).correo)
+
+        viewModel.cambiarCampo(CampoCliente.CORREO, "luis@example.com")
+        assertEquals("luis@example.com", estado(viewModel).correo)
+        viewModel.guardar()
+        runCurrent()
+
+        assertEquals(AvisoClientes.Guardado, estado(viewModel).aviso)
+        assertFalse(estado(viewModel).formularioAbierto)
+        val editado: Cliente = clienteRepository.clientes.value[2]
+        assertEquals("Luis Rojas", editado.nombre)
+        assertEquals("luis@example.com", editado.correo)
+    }
+
+    @Test
+    fun correoEditableAlCrearYBloqueadoAlEditarUnClienteConCorreo() = runTest(dispatcher) {
+        registrarClientes()
+        val viewModel: ClientesViewModel = crearViewModel()
+        runCurrent()
+
+        viewModel.nuevoCliente()
+        assertTrue(estado(viewModel).correoEditable)
+        viewModel.cambiarCampo(CampoCliente.CORREO, "marta@example.com")
+        assertEquals("marta@example.com", estado(viewModel).correo)
+
+        viewModel.editar(pedro)
+        assertFalse(estado(viewModel).correoEditable)
+        viewModel.cambiarCampo(CampoCliente.CORREO, "otro@example.com")
+        assertEquals("pedro@example.com", estado(viewModel).correo)
+    }
+
+    @Test
     fun confirmarEliminarQuitaAlClienteConAvisoEliminado() = runTest(dispatcher) {
         registrarClientes()
         val viewModel: ClientesViewModel = crearViewModel()

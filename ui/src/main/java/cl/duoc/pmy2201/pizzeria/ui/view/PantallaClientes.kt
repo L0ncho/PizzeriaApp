@@ -270,7 +270,8 @@ private fun TarjetaCliente(
 
 /**
  * Formulario para crear o editar un cliente, con el error de cada campo que esté en
- * [EstadoClientes.camposConError]. Al editar, el correo se muestra deshabilitado.
+ * [EstadoClientes.camposConError]. El correo se muestra deshabilitado si el cliente editado ya tiene correo
+ * (ver [EstadoClientes.correoEditable]).
  */
 @Composable
 private fun FormularioCliente(
@@ -322,7 +323,7 @@ private fun FormularioCliente(
                     error = R.string.error_correo,
                     conError = CampoCliente.CORREO in estado.camposConError,
                     tipoTeclado = KeyboardType.Email,
-                    habilitado = estado.editando == null,
+                    habilitado = estado.correoEditable,
                     alPerderFoco = { onPerderFoco(CampoCliente.CORREO) }
                 )
                 CampoTexto(

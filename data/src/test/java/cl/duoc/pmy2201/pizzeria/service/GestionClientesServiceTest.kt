@@ -170,13 +170,67 @@ class GestionClientesServiceTest {
     }
 
     @Test
-    fun editarUnClienteSinCorreoNoLeAgregaCorreo() {
+    fun editarUnClienteSinCorreoConCorreoVacioLoDejaSinCorreo() {
         val luis: Cliente = crearCliente(datosPedro.copy(nombre = "Luis Rojas", correo = ""))
 
-        val resultado: ResultadoCliente = servicio.editar(anterior = luis, datos = datosPedro.copy(nombre = "Luis Rojas"))
+        val resultado: ResultadoCliente =
+            servicio.editar(anterior = luis, datos = datosPedro.copy(nombre = "Luis Rojas", correo = "  "))
 
         val editado: Cliente = assertIs<ResultadoCliente.Guardado>(resultado).cliente
         assertNull(editado.correo)
+    }
+
+    @Test
+    fun editarUnClienteSinCorreoLeAgregaElCorreoYSusPedidosQuedanConEseCorreo() {
+        val luis: Cliente = crearCliente(datosPedro.copy(nombre = "Luis Rojas", correo = ""))
+        agregarPedido(cliente = luis, estado = EstadoPedido.RECEPCIONADO)
+        agregarPedido(cliente = luis, estado = EstadoPedido.ENTREGADO)
+
+        val resultado: ResultadoCliente = servicio.editar(
+            anterior = luis,
+            datos = datosPedro.copy(nombre = "Luis Rojas", correo = " luis@example.com ")
+        )
+
+        val editado: Cliente = assertIs<ResultadoCliente.Guardado>(resultado).cliente
+        assertEquals("luis@example.com", editado.correo)
+        assertEquals(listOf(editado), clienteRepository.clientes.value)
+        val pedidosEditado: List<Pedido> = servicio.pedidosDe(editado)
+        assertEquals(listOf(1, 2), pedidosEditado.map { pedido: Pedido -> pedido.idPedido })
+        assertTrue(pedidosEditado.all { pedido: Pedido -> pedido.cliente.correo == "luis@example.com" })
+        assertTrue(servicio.pedidosDe(luis).isEmpty())
+    }
+
+    @Test
+    fun editarUnClienteSinCorreoConCorreoInvalidoRetornaInvalidoYNoCambiaNada() {
+        val luis: Cliente = crearCliente(datosPedro.copy(nombre = "Luis Rojas", correo = ""))
+        val pedido: Pedido = agregarPedido(cliente = luis)
+
+        val resultado: ResultadoCliente =
+            servicio.editar(anterior = luis, datos = datosPedro.copy(nombre = "Luis Rojas", correo = "luis@"))
+
+        assertEquals(ResultadoCliente.Invalido(campos = setOf(CampoCliente.CORREO)), resultado)
+        assertSame(luis, clienteRepository.clientes.value.single())
+        assertSame(pedido, pedidoRepository.pedidos.value.single())
+    }
+
+    @Test
+    fun editarUnClienteSinCorreoQuedandoIgualAOtroConCorreoRetornaDuplicado() {
+        val conCorreo: Cliente = crearCliente(
+            datosPedro.copy(nombre = "Luis Rojas", telefono = "+56922223333", correo = "luis@example.com")
+        )
+        val sinCorreo: Cliente = crearCliente(
+            datosPedro.copy(nombre = "Luis Rojas", telefono = "+56944445555", correo = "")
+        )
+
+        val resultado: ResultadoCliente = servicio.editar(
+            anterior = sinCorreo,
+            datos = datosPedro.copy(nombre = "Luis Rojas", telefono = "+56944445555", correo = "LUIS@example.com")
+        )
+
+        assertEquals(ResultadoCliente.Duplicado, resultado)
+        assertEquals(listOf(conCorreo, sinCorreo), clienteRepository.clientes.value)
+        assertSame(sinCorreo, clienteRepository.clientes.value[1])
+        assertNull(clienteRepository.clientes.value[1].correo)
     }
 
     @Test

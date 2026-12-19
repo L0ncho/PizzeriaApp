@@ -84,7 +84,7 @@ class LoginViewModelTest {
     }
 
     @Test
-    fun configurarConExitoPasaAIngresoConCorreoDelAdministradorYAviso() = runTest(dispatcher) {
+    fun configurarConExitoPasaAIngresoConCorreoVacioYAviso() = runTest(dispatcher) {
         val viewModel: LoginViewModel = crearViewModel()
         viewModel.cambiarContrasena(contrasena)
         viewModel.cambiarConfirmacion(contrasena)
@@ -95,7 +95,7 @@ class LoginViewModelTest {
         assertEquals(
             EstadoLogin(
                 modo = ModoLogin.INGRESO,
-                correo = correoAdministrador,
+                correo = "",
                 aviso = AvisoLogin.AdministradorCreado
             ),
             viewModel.estado.value

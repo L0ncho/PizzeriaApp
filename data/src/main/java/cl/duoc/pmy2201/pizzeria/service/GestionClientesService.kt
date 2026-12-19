@@ -47,12 +47,13 @@ class GestionClientesService(
     }
 
     /**
-     * Edita [anterior] con [datos], igual que [crear], pero conserva el correo de [anterior] (el de [datos] se ignora).
+     * Edita [anterior] con [datos], igual que [crear]. Si [anterior] ya tiene correo, lo conserva (el de [datos] se
+     * ignora); si no tiene, usa el de [datos], que es opcional y se valida como al crear.
      * Retorna [ResultadoCliente.Duplicado] si queda igual a otro cliente distinto de [anterior].
-     * Al guardar, sus pedidos pasan al cliente editado para que sigan siendo suyos.
+     * Al guardar, sus pedidos pasan al cliente editado para que sigan siendo suyos y queden con su correo.
      */
     fun editar(anterior: Cliente, datos: DatosCliente): ResultadoCliente {
-        val datosConCorreo: DatosCliente = datos.copy(correo = anterior.correo.orEmpty())
+        val datosConCorreo: DatosCliente = datos.copy(correo = anterior.correo ?: datos.correo)
         val campos: Set<CampoCliente> = validar(datosConCorreo)
         val telefono: String? = normalizarTelefono(datosConCorreo.telefono)
         if (campos.isNotEmpty() || telefono == null) return ResultadoCliente.Invalido(campos = campos)
