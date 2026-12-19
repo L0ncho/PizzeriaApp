@@ -3,6 +3,7 @@ package cl.duoc.pmy2201.pizzeria.ui.view
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import cl.duoc.pmy2201.pizzeria.model.Producto
+import cl.duoc.pmy2201.pizzeria.model.TamanoPizza
 import cl.duoc.pmy2201.pizzeria.service.CampoPedido
 import cl.duoc.pmy2201.pizzeria.service.ResultadoSolicitud
 import cl.duoc.pmy2201.pizzeria.ui.viewmodel.EstadoFormulario
@@ -24,6 +25,7 @@ fun FormularioPedido(
     onContinuar: () -> Unit,
     onVolver: () -> Unit,
     onCambiarCantidad: (Producto, Int) -> Unit,
+    onCambiarTamano: (TamanoPizza) -> Unit,
     onCambiarNotas: (String) -> Unit,
     onRegistrar: () -> Unit,
     modifier: Modifier = Modifier
@@ -46,6 +48,7 @@ fun FormularioPedido(
             mensaje = mensaje,
             onVolver = onVolver,
             onCambiarCantidad = onCambiarCantidad,
+            onCambiarTamano = onCambiarTamano,
             onCambiarNotas = onCambiarNotas,
             onRegistrar = onRegistrar,
             modifier = modifier

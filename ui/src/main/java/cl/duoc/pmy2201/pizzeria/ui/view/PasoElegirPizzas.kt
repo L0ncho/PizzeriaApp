@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -20,16 +21,19 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import cl.duoc.pmy2201.pizzeria.model.Producto
+import cl.duoc.pmy2201.pizzeria.model.TamanoPizza
 import cl.duoc.pmy2201.pizzeria.service.CampoPedido
 import cl.duoc.pmy2201.pizzeria.ui.R
 import cl.duoc.pmy2201.pizzeria.ui.viewmodel.EstadoFormulario
+import cl.duoc.pmy2201.pizzeria.util.FormatoMoneda
 import cl.duoc.pmy2201.pizzeria.util.RANGO_CANTIDAD_PIZZAS
 import cl.duoc.pmy2201.pizzeria.util.formatearTelefono
 import cl.duoc.pmy2201.pizzeria.util.normalizarTelefono
 
 /**
- * Paso 2 del formulario: el cliente de [estado] con "Cambiar datos", un [CuadroPizza] por producto en filas de 2,
- * el total de pizzas, los errores de pizzas, la leyenda, las notas, "Registrar" y el [mensaje] del último resultado.
+ * Paso 2 del formulario: el cliente de [estado] con "Cambiar datos", el tamaño (Mediana o Familiar con su recargo),
+ * un [CuadroPizza] por producto en filas de 2, el total de pizzas, los errores de pizzas, la leyenda, las preferencias
+ * de entrega, "Registrar" y el [mensaje] del último resultado.
  * "+" se deshabilita si la pizza no está disponible según [disponibilidad] o el total llegó a [RANGO_CANTIDAD_PIZZAS].
  */
 @Composable
@@ -40,6 +44,7 @@ internal fun PasoElegirPizzas(
     mensaje: MensajeOperador?,
     onVolver: () -> Unit,
     onCambiarCantidad: (Producto, Int) -> Unit,
+    onCambiarTamano: (TamanoPizza) -> Unit,
     onCambiarNotas: (String) -> Unit,
     onRegistrar: () -> Unit,
     modifier: Modifier = Modifier
@@ -70,6 +75,27 @@ internal fun PasoElegirPizzas(
                 TextButton(onClick = onVolver) {
                     Text(text = stringResource(R.string.boton_cambiar_datos))
                 }
+            }
+
+            Text(text = stringResource(R.string.etiqueta_tamano), style = MaterialTheme.typography.titleSmall)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FilterChip(
+                    selected = estado.tamano == TamanoPizza.MEDIANA,
+                    onClick = { onCambiarTamano(TamanoPizza.MEDIANA) },
+                    label = { Text(text = stringResource(R.string.tamano_mediana)) }
+                )
+                FilterChip(
+                    selected = estado.tamano == TamanoPizza.FAMILIAR,
+                    onClick = { onCambiarTamano(TamanoPizza.FAMILIAR) },
+                    label = {
+                        Text(
+                            text = stringResource(
+                                R.string.tamano_familiar_recargo,
+                                FormatoMoneda.formatear(TamanoPizza.FAMILIAR.recargo)
+                            )
+                        )
+                    }
+                )
             }
 
             productos.chunked(2).forEach { fila: List<Producto> ->

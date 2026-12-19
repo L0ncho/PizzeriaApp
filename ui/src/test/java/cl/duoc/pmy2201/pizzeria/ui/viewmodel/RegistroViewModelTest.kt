@@ -6,9 +6,11 @@ import androidx.lifecycle.Observer
 import cl.duoc.pmy2201.pizzeria.data.ClienteRepositoryEnMemoria
 import cl.duoc.pmy2201.pizzeria.data.PedidoRepositoryEnMemoria
 import cl.duoc.pmy2201.pizzeria.model.Cliente
+import cl.duoc.pmy2201.pizzeria.model.ItemPedido
 import cl.duoc.pmy2201.pizzeria.model.PizzaClasica
 import cl.duoc.pmy2201.pizzeria.model.Producto
 import cl.duoc.pmy2201.pizzeria.model.Repartidor
+import cl.duoc.pmy2201.pizzeria.model.TamanoPizza
 import cl.duoc.pmy2201.pizzeria.service.AsignacionRepartidorService
 import cl.duoc.pmy2201.pizzeria.service.CampoPedido
 import cl.duoc.pmy2201.pizzeria.service.ClienteService
@@ -278,6 +280,48 @@ class RegistroViewModelTest {
             assertIs<ResultadoSolicitud.Registrado>(viewModel.ultimoResultado.value)
         assertEquals(listOf(registrado.pedido), pedidoRepository.pedidos.value)
         assertEquals(EstadoFormulario(), estado(viewModel))
+    }
+
+    @Test
+    fun cambiarTamanoActualizaElEstado() = runTest(dispatcher) {
+        val viewModel: RegistroViewModel = crearViewModel()
+        val inicial: TamanoPizza = estado(viewModel).tamano
+
+        viewModel.cambiarTamano(TamanoPizza.FAMILIAR)
+
+        assertEquals(TamanoPizza.MEDIANA, inicial)
+        assertEquals(TamanoPizza.FAMILIAR, estado(viewModel).tamano)
+    }
+
+    @Test
+    fun registrarConFamiliarCreaItemsFamiliar() = runTest(dispatcher) {
+        val viewModel: RegistroViewModel = crearViewModel()
+        llenarCliente(viewModel)
+        viewModel.continuar()
+        viewModel.cambiarCantidad(pepperoni, 2)
+        viewModel.cambiarCantidad(napolitana, 1)
+        viewModel.cambiarTamano(TamanoPizza.FAMILIAR)
+
+        viewModel.registrar()
+
+        val registrado: ResultadoSolicitud.Registrado =
+            assertIs<ResultadoSolicitud.Registrado>(viewModel.ultimoResultado.value)
+        assertEquals(2, registrado.pedido.items.size)
+        assertTrue(registrado.pedido.items.all { item: ItemPedido -> item.tamano == TamanoPizza.FAMILIAR })
+    }
+
+    @Test
+    fun registrarConExitoVuelveAMediana() = runTest(dispatcher) {
+        val viewModel: RegistroViewModel = crearViewModel()
+        llenarCliente(viewModel)
+        viewModel.continuar()
+        viewModel.cambiarCantidad(pepperoni, 1)
+        viewModel.cambiarTamano(TamanoPizza.FAMILIAR)
+
+        viewModel.registrar()
+
+        assertIs<ResultadoSolicitud.Registrado>(viewModel.ultimoResultado.value)
+        assertEquals(TamanoPizza.MEDIANA, estado(viewModel).tamano)
     }
 
     @Test

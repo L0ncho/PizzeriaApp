@@ -15,11 +15,13 @@ import androidx.test.espresso.Espresso
 import androidx.test.platform.app.InstrumentationRegistry
 import cl.duoc.pmy2201.pizzeria.model.PizzaClasica
 import cl.duoc.pmy2201.pizzeria.model.Producto
+import cl.duoc.pmy2201.pizzeria.model.TamanoPizza
 import cl.duoc.pmy2201.pizzeria.service.CampoPedido
 import cl.duoc.pmy2201.pizzeria.ui.R
 import cl.duoc.pmy2201.pizzeria.ui.theme.PizzeriaAppTheme
 import cl.duoc.pmy2201.pizzeria.ui.viewmodel.EstadoFormulario
 import cl.duoc.pmy2201.pizzeria.ui.viewmodel.PasoFormulario
+import cl.duoc.pmy2201.pizzeria.util.FormatoMoneda
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -45,6 +47,7 @@ class FormularioPedidoTest {
     private val datosCambiados: MutableList<Pair<CampoPedido, String>> = mutableListOf()
     private val camposSinFoco: MutableList<CampoPedido> = mutableListOf()
     private val cantidadesCambiadas: MutableList<Pair<Producto, Int>> = mutableListOf()
+    private val tamanosCambiados: MutableList<TamanoPizza> = mutableListOf()
     private var vecesContinuar: Int = 0
 
     private fun mostrarFormulario(estado: EstadoFormulario) {
@@ -60,6 +63,7 @@ class FormularioPedidoTest {
                     onContinuar = { vecesContinuar++ },
                     onVolver = {},
                     onCambiarCantidad = { producto: Producto, cantidad: Int -> cantidadesCambiadas.add(producto to cantidad) },
+                    onCambiarTamano = { tamano: TamanoPizza -> tamanosCambiados.add(tamano) },
                     onCambiarNotas = { _: String -> },
                     onRegistrar = {}
                 )
@@ -142,5 +146,22 @@ class FormularioPedidoTest {
             .performClick()
 
         assertEquals(listOf<Pair<Producto, Int>>(pepperoni to 3), cantidadesCambiadas)
+    }
+
+    @Test
+    fun chipFamiliarEnElegirPizzasAvisaOnCambiarTamano() {
+        mostrarFormulario(
+            EstadoFormulario(
+                paso = PasoFormulario.ELEGIR_PIZZAS,
+                nombre = "Ana",
+                telefono = "912345678"
+            )
+        )
+
+        val textoFamiliar: String =
+            contexto.getString(R.string.tamano_familiar_recargo, FormatoMoneda.formatear(TamanoPizza.FAMILIAR.recargo))
+        reglaCompose.onNodeWithText(textoFamiliar).performScrollTo().performClick()
+
+        assertEquals(listOf(TamanoPizza.FAMILIAR), tamanosCambiados)
     }
 }

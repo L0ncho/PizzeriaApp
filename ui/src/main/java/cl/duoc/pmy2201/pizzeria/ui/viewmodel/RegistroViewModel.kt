@@ -7,6 +7,7 @@ import androidx.lifecycle.asLiveData
 import androidx.lifecycle.viewModelScope
 import cl.duoc.pmy2201.pizzeria.data.ProductoRepository
 import cl.duoc.pmy2201.pizzeria.model.Producto
+import cl.duoc.pmy2201.pizzeria.model.TamanoPizza
 import cl.duoc.pmy2201.pizzeria.service.CampoPedido
 import cl.duoc.pmy2201.pizzeria.service.InventarioService
 import cl.duoc.pmy2201.pizzeria.service.RegistroPedidoService
@@ -66,7 +67,7 @@ class RegistroViewModel(
     /** Resultado del último intento de registrar un pedido, o null si aún no hay intentos. */
     val ultimoResultado: LiveData<ResultadoSolicitud?> = _ultimoResultado
 
-    /** Estado del formulario de Nuevo pedido: paso, datos, pizzas elegidas, notas y campos con error. */
+    /** Estado del formulario de Nuevo pedido: paso, datos, pizzas elegidas, tamaño, notas y campos con error. */
     val estadoFormulario: LiveData<EstadoFormulario> = _estadoFormulario
 
     init {
@@ -148,6 +149,11 @@ class RegistroViewModel(
         publicar(estado.copy(cantidades = cantidades))
     }
 
+    /** Cambia el tamaño de todas las pizzas del pedido. */
+    fun cambiarTamano(tamano: TamanoPizza) {
+        publicar(estadoActual().copy(tamano = tamano))
+    }
+
     /** Cambia las notas del pedido. */
     fun cambiarNotas(valor: String) {
         publicar(estadoActual().copy(notas = valor))
@@ -168,7 +174,8 @@ class RegistroViewModel(
             cantidades = productoRepository.productos.value
                 .associateWith { producto: Producto -> estado.cantidades[producto] ?: 0 }
                 .filterValues { cantidad: Int -> cantidad > 0 },
-            notas = estado.notas
+            notas = estado.notas,
+            tamano = estado.tamano
         )
         camposEditados = emptySet()
         registrarPedido(solicitud)

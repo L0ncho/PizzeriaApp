@@ -39,7 +39,10 @@
     <string name="quitar_pizza">Quitar una %1$s</string>
     <string name="agregar_pizza">Agregar una %1$s</string>
     <string name="total_pizzas">Total de pizzas: %1$d</string>
-    <string name="campo_notas">Notas (opcional)</string>
+    <string name="etiqueta_tamano">Tamaño</string>
+    <string name="tamano_mediana">Mediana</string>
+    <string name="tamano_familiar_recargo">Familiar (+%1$s)</string>
+    <string name="campo_notas">Preferencias de entrega (opcional)</string>
     <string name="boton_registrar">Registrar pedido</string>
 
     <string name="error_nombre">Solo letras, mínimo 2</string>

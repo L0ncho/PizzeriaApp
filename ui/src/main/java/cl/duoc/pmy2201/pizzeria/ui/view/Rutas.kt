@@ -206,6 +206,7 @@ fun RutaNuevoPedido(
             onContinuar = registroViewModel::continuar,
             onVolver = registroViewModel::volverADatosCliente,
             onCambiarCantidad = registroViewModel::cambiarCantidad,
+            onCambiarTamano = registroViewModel::cambiarTamano,
             onCambiarNotas = registroViewModel::cambiarNotas,
             onRegistrar = registroViewModel::registrar,
             modifier = Modifier.fillMaxSize()

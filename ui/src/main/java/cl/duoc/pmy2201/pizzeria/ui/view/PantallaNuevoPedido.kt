@@ -7,6 +7,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import cl.duoc.pmy2201.pizzeria.model.Producto
+import cl.duoc.pmy2201.pizzeria.model.TamanoPizza
 import cl.duoc.pmy2201.pizzeria.service.CampoPedido
 import cl.duoc.pmy2201.pizzeria.service.ResultadoSolicitud
 import cl.duoc.pmy2201.pizzeria.ui.theme.PizzeriaAppTheme
@@ -27,6 +28,7 @@ fun PantallaNuevoPedido(
     onContinuar: () -> Unit,
     onVolver: () -> Unit,
     onCambiarCantidad: (Producto, Int) -> Unit,
+    onCambiarTamano: (TamanoPizza) -> Unit,
     onCambiarNotas: (String) -> Unit,
     onRegistrar: () -> Unit,
     modifier: Modifier = Modifier
@@ -43,6 +45,7 @@ fun PantallaNuevoPedido(
                 onContinuar = onContinuar,
                 onVolver = onVolver,
                 onCambiarCantidad = onCambiarCantidad,
+                onCambiarTamano = onCambiarTamano,
                 onCambiarNotas = onCambiarNotas,
                 onRegistrar = onRegistrar
             )
@@ -65,6 +68,7 @@ fun PantallaNuevoPedidoPreview() {
             onContinuar = {},
             onVolver = {},
             onCambiarCantidad = { _: Producto, _: Int -> },
+            onCambiarTamano = { _: TamanoPizza -> },
             onCambiarNotas = { _: String -> },
             onRegistrar = {}
         )

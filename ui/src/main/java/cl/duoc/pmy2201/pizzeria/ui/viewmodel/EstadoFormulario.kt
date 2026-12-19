@@ -1,6 +1,7 @@
 package cl.duoc.pmy2201.pizzeria.ui.viewmodel
 
 import cl.duoc.pmy2201.pizzeria.model.Producto
+import cl.duoc.pmy2201.pizzeria.model.TamanoPizza
 import cl.duoc.pmy2201.pizzeria.service.CampoPedido
 
 /** Paso visible del formulario de Nuevo pedido. */
@@ -18,6 +19,7 @@ enum class PasoFormulario {
  * @property correo Correo del cliente escrito en el formulario.
  * @property direccion Dirección de entrega escrita en el formulario.
  * @property cantidades Cantidad elegida de cada pizza; solo incluye las que tienen cantidad mayor que 0.
+ * @property tamano Tamaño elegido para todas las pizzas del pedido.
  * @property notas Notas del pedido.
  * @property totalPizzas Suma de [cantidades].
  * @property camposConError Campos que deben mostrar su error.
@@ -29,6 +31,7 @@ data class EstadoFormulario(
     val correo: String = "",
     val direccion: String = "",
     val cantidades: Map<Producto, Int> = emptyMap(),
+    val tamano: TamanoPizza = TamanoPizza.MEDIANA,
     val notas: String = "",
     val totalPizzas: Int = 0,
     val camposConError: Set<CampoPedido> = emptySet()
