@@ -134,7 +134,8 @@ class PantallaClientesTest {
     fun nuevoClienteAvisaOnNuevoCliente() {
         mostrar(EstadoClientes())
 
-        reglaCompose.onNodeWithText(texto(R.string.nuevo_cliente)).performClick()
+        // El texto está fundido en el botón flotante: se busca sin fusionar y el toque sobre el texto lo recibe el botón.
+        reglaCompose.onNodeWithText(texto(R.string.nuevo_cliente), useUnmergedTree = true).performClick()
 
         assertEquals(1, vecesNuevoCliente)
     }
