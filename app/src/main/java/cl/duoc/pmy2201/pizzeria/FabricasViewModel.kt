@@ -8,6 +8,7 @@ import cl.duoc.pmy2201.pizzeria.ui.viewmodel.ConsultaViewModel
 import cl.duoc.pmy2201.pizzeria.ui.viewmodel.CrearCuentaViewModel
 import cl.duoc.pmy2201.pizzeria.ui.viewmodel.LoginViewModel
 import cl.duoc.pmy2201.pizzeria.ui.viewmodel.MainViewModel
+import cl.duoc.pmy2201.pizzeria.ui.viewmodel.MisPedidosViewModel
 import cl.duoc.pmy2201.pizzeria.ui.viewmodel.PedidosViewModel
 import cl.duoc.pmy2201.pizzeria.ui.viewmodel.RecuperacionViewModel
 import cl.duoc.pmy2201.pizzeria.ui.viewmodel.RegistroViewModel
@@ -84,6 +85,17 @@ fun fabricaCrearCuentaViewModel(contenedor: ContenedorDependencias): ViewModelPr
 fun fabricaRecuperacionViewModel(contenedor: ContenedorDependencias): ViewModelProvider.Factory = viewModelFactory {
     initializer {
         RecuperacionViewModel(autenticacionService = contenedor.autenticacionService)
+    }
+}
+
+/** Retorna la fábrica de [MisPedidosViewModel] con los repositorios y servicios de [contenedor]. */
+fun fabricaMisPedidosViewModel(contenedor: ContenedorDependencias): ViewModelProvider.Factory = viewModelFactory {
+    initializer {
+        MisPedidosViewModel(
+            pedidoService = contenedor.pedidoService,
+            pedidoRepository = contenedor.pedidoRepository,
+            sesionRepository = contenedor.sesionRepository
+        )
     }
 }
 

@@ -107,6 +107,9 @@ fun recursoEstado(estado: EstadoPedido): Int = when (estado) {
  * Si está [destacada], la tarjeta lleva un borde de 2 dp en el color primario. Además, todas las tarjetas
  * informan en su semántica si están seleccionadas, así los lectores de pantalla y las pruebas saben cuál
  * es la destacada.
+ *
+ * Con [soloLectura] (la vista del cliente) se ocultan avanzar, cancelar, eliminar y compartir; quedan los datos
+ * del pedido y "Ver historial".
  */
 @Composable
 fun TarjetaPedido(
@@ -117,7 +120,8 @@ fun TarjetaPedido(
     onSolicitarCancelar: (Int) -> Unit,
     onPedirEliminar: (Int) -> Unit,
     onCompartir: (Pedido) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    soloLectura: Boolean = false
 ) {
     val contexto: Context = LocalContext.current
     val cancelado: Boolean = pedido.estado == EstadoPedido.CANCELADO_EN_RECEPCION ||
@@ -171,7 +175,7 @@ fun TarjetaPedido(
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
-            if (puedeAvanzar || puedeCancelar) {
+            if (!soloLectura && (puedeAvanzar || puedeCancelar)) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -231,7 +235,7 @@ fun TarjetaPedido(
                         )
                     )
                 }
-                if (!pedido.estado.enCurso) {
+                if (!soloLectura && !pedido.estado.enCurso) {
                     TextButton(
                         onClick = { onPedirEliminar(pedido.idPedido) },
                         colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)
@@ -240,13 +244,15 @@ fun TarjetaPedido(
                     }
                 }
             }
-            TextButton(
-                onClick = { onCompartir(pedido) },
-                modifier = Modifier.align(Alignment.End)
-            ) {
-                Icon(imageVector = Icons.Default.Share, contentDescription = null)
-                Spacer(modifier = Modifier.width(ButtonDefaults.IconSpacing))
-                Text(text = stringResource(R.string.boton_compartir))
+            if (!soloLectura) {
+                TextButton(
+                    onClick = { onCompartir(pedido) },
+                    modifier = Modifier.align(Alignment.End)
+                ) {
+                    Icon(imageVector = Icons.Default.Share, contentDescription = null)
+                    Spacer(modifier = Modifier.width(ButtonDefaults.IconSpacing))
+                    Text(text = stringResource(R.string.boton_compartir))
+                }
             }
         }
     }

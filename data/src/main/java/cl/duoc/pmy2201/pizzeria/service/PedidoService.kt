@@ -3,6 +3,7 @@ package cl.duoc.pmy2201.pizzeria.service
 import cl.duoc.pmy2201.pizzeria.data.PedidoRepository
 import cl.duoc.pmy2201.pizzeria.model.CambioEstado
 import cl.duoc.pmy2201.pizzeria.model.Cliente
+import cl.duoc.pmy2201.pizzeria.model.Cuenta
 import cl.duoc.pmy2201.pizzeria.model.EstadoPedido
 import cl.duoc.pmy2201.pizzeria.model.ItemPedido
 import cl.duoc.pmy2201.pizzeria.model.Pedido
@@ -192,6 +193,18 @@ class PedidoService(
                 normalizarBusqueda(pedido.cliente.telefono).contains(buscado)
             pasaFiltro && coincide
         }
+    }
+
+    /**
+     * Retorna los pedidos cuyo cliente tiene el [correo] indicado, sin distinguir mayúsculas ni espacios en los
+     * extremos (ver [Cuenta.normalizarCorreo]), del más reciente al más antiguo. Un correo vacío no coincide con nadie.
+     */
+    fun pedidosDelCorreo(correo: String): List<Pedido> {
+        val buscado: String = Cuenta.normalizarCorreo(correo)
+        if (buscado.isEmpty()) return emptyList()
+        return pedidoRepository.pedidos.value.filter { pedido: Pedido ->
+            pedido.cliente.correo?.let { correoCliente: String -> Cuenta.normalizarCorreo(correoCliente) } == buscado
+        }.reversed()
     }
 
     /** Devuelve los pedidos registrados en el día como arreglo, en orden de registro. */

@@ -30,6 +30,7 @@ import cl.duoc.pmy2201.pizzeria.ui.viewmodel.EstadoRecuperacion
 import cl.duoc.pmy2201.pizzeria.ui.viewmodel.EtapaCarga
 import cl.duoc.pmy2201.pizzeria.ui.viewmodel.LoginViewModel
 import cl.duoc.pmy2201.pizzeria.ui.viewmodel.MainViewModel
+import cl.duoc.pmy2201.pizzeria.ui.viewmodel.MisPedidosViewModel
 import cl.duoc.pmy2201.pizzeria.ui.viewmodel.Pantalla
 import cl.duoc.pmy2201.pizzeria.ui.viewmodel.PedidosViewModel
 import cl.duoc.pmy2201.pizzeria.ui.viewmodel.RecuperacionViewModel
@@ -43,6 +44,7 @@ import kotlinx.coroutines.launch
  * y la envuelve en [MarcoPantalla]. La Activity de cada sección muestra solo su ruta.
  * Las rutas de cuenta (login, crear cuenta y recuperación) no usan [MarcoPantalla]: sin sesión no hay menú
  * de secciones. La navegación que depende de su resultado la decide la Activity observando el ViewModel.
+ * La ruta "Mis pedidos" del cliente tampoco usa [MarcoPantalla]: el cliente no tiene menú de secciones.
  *
  * Varios `LiveData` de los ViewModels vienen de flujos y solo emiten con un observador activo;
  * `observeAsState` los mantiene observados mientras la ruta está en la composición. Los valores
@@ -127,6 +129,28 @@ fun RutaRecuperacion(
         onVolverASolicitar = recuperacionViewModel::volverASolicitar,
         onVolverAlLogin = onVolverAlLogin,
         onPerderFoco = recuperacionViewModel::marcarTocado,
+        modifier = Modifier.fillMaxSize()
+    )
+}
+
+/**
+ * Mis pedidos del cliente: observa los pedidos en curso y anteriores de [misPedidosViewModel] y muestra
+ * [PantallaMisPedidos].
+ *
+ * @param onCerrarSesion Se llama con "Cerrar sesión".
+ */
+@Composable
+fun RutaMisPedidos(
+    misPedidosViewModel: MisPedidosViewModel,
+    onCerrarSesion: () -> Unit
+) {
+    val enCurso: List<Pedido> by misPedidosViewModel.enCurso.observeAsState(emptyList())
+    val anteriores: List<Pedido> by misPedidosViewModel.anteriores.observeAsState(emptyList())
+
+    PantallaMisPedidos(
+        enCurso = enCurso,
+        anteriores = anteriores,
+        onCerrarSesion = onCerrarSesion,
         modifier = Modifier.fillMaxSize()
     )
 }

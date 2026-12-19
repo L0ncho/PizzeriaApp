@@ -210,4 +210,5 @@
 
     <string name="titulo_mis_pedidos">Mis pedidos</string>
     <string name="mis_pedidos_vacio">Aún no tienes pedidos</string>
+    <string name="mis_pedidos_anteriores">Pedidos anteriores</string>
 </resources>

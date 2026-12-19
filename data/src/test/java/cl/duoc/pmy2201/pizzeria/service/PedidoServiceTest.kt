@@ -670,6 +670,60 @@ class PedidoServiceTest {
         assertTrue(esperando.isEmpty())
     }
 
+    @Test
+    fun pedidosDelCorreoRetornaSoloLosDelClienteConEseCorreo() {
+        val servicio: PedidoService = crearServicio()
+        registrarPedidosParaListar(servicio)
+
+        val pedidos: List<Pedido> = servicio.pedidosDelCorreo("ana@example.com")
+
+        assertEquals(setOf(1, 3, 5), ids(pedidos).toSet())
+        assertTrue(pedidos.all { pedido: Pedido -> pedido.cliente == cliente })
+    }
+
+    @Test
+    fun pedidosDelCorreoNoDistingueMayusculasNiEspaciosEnLosExtremos() {
+        val servicio: PedidoService = crearServicio()
+        val pedroEnMayusculas: Cliente = Cliente(
+            nombre = "Pedro Soto",
+            telefono = "+56987654321",
+            correo = " Pedro@Example.COM ",
+            direccion = "Calle Falsa 456"
+        )
+        val pedido: Pedido = registrarPedidoDe(servicio = servicio, clienteDelPedido = pedroEnMayusculas)
+
+        val pedidos: List<Pedido> = servicio.pedidosDelCorreo("  PEDRO@example.com ")
+
+        assertEquals(listOf(pedido.idPedido), ids(pedidos))
+    }
+
+    @Test
+    fun pedidosDelCorreoRetornaElMasRecientePrimero() {
+        val servicio: PedidoService = crearServicio()
+        registrarPedidosParaListar(servicio)
+
+        val pedidos: List<Pedido> = servicio.pedidosDelCorreo("ana@example.com")
+
+        assertEquals(listOf(5, 3, 1), ids(pedidos))
+    }
+
+    @Test
+    fun pedidosDelCorreoNoIncluyeClientesSinCorreoNiCoincideConCorreoVacio() {
+        val servicio: PedidoService = crearServicio()
+        val sinCorreo: Cliente = Cliente(
+            nombre = "Luis Díaz",
+            telefono = "+56955555555",
+            correo = null,
+            direccion = "Pasaje Uno 12"
+        )
+        registrarPedidoDe(servicio = servicio, clienteDelPedido = sinCorreo)
+        registrarPedidoDe(servicio = servicio, clienteDelPedido = cliente)
+
+        assertTrue(servicio.pedidosDelCorreo("").isEmpty())
+        assertTrue(servicio.pedidosDelCorreo("   ").isEmpty())
+        assertTrue(servicio.pedidosDelCorreo("luis@example.com").isEmpty())
+    }
+
     private fun registrarPedidoDe(servicio: PedidoService, clienteDelPedido: Cliente): Pedido {
         val resultado: ResultadoRegistro =
             servicio.registrarPedido(cliente = clienteDelPedido, items = itemsDeUnaPizza, notas = null)
