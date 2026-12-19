@@ -13,7 +13,9 @@ import androidx.compose.ui.res.stringResource
 import cl.duoc.pmy2201.pizzeria.model.Pedido
 import cl.duoc.pmy2201.pizzeria.model.Producto
 import cl.duoc.pmy2201.pizzeria.model.ResumenDia
+import cl.duoc.pmy2201.pizzeria.service.FiltroPedidos
 import cl.duoc.pmy2201.pizzeria.service.ResultadoCambioEstado
+import cl.duoc.pmy2201.pizzeria.service.ResultadoEliminacionPedido
 import cl.duoc.pmy2201.pizzeria.service.ResultadoSolicitud
 import cl.duoc.pmy2201.pizzeria.ui.R
 import cl.duoc.pmy2201.pizzeria.ui.viewmodel.AvisoClientes
@@ -212,13 +214,13 @@ fun RutaNuevoPedido(
 }
 
 /**
- * Sección Pedidos: observa [pedidosViewModel], muestra [PantallaPedidos] con el pedido destacado y le pasa
- * avanzar, cancelar y compartir.
+ * Sección Pedidos: observa [pedidosViewModel], muestra [PantallaPedidos] con el pedido destacado, el filtro,
+ * la búsqueda y la eliminación pendiente, y le pasa avanzar, cancelar, compartir, filtrar, buscar y eliminar.
  *
- * Si el último cambio de estado no se aplicó (no es [ResultadoCambioEstado.Actualizado]), muestra su mensaje
- * en un Snackbar y llama a [PedidosViewModel.mensajeMostrado] para no repetirlo. El Snackbar se lanza en un
- * scope recordado y no en el `LaunchedEffect`, porque al limpiar el resultado el efecto se reinicia y
- * cancelaría el Snackbar que se está mostrando.
+ * Si el último cambio de estado no se aplicó (no es [ResultadoCambioEstado.Actualizado]), o si hay un resultado
+ * de eliminación pendiente, muestra su mensaje en un Snackbar y llama a [PedidosViewModel.mensajeMostrado] para
+ * no repetirlo. El Snackbar se lanza en un scope recordado y no en el `LaunchedEffect`, porque al limpiar el
+ * resultado el efecto se reinicia y cancelaría el Snackbar que se está mostrando.
  *
  * @param onNavegar Se llama con la sección elegida en el menú.
  * @param onAtras Se llama con la flecha o el botón Atrás del sistema.
@@ -237,19 +239,30 @@ fun RutaPedidos(
     val hayRepartidorDisponible: Boolean by pedidosViewModel.hayRepartidorDisponible.observeAsState(false)
     val ultimoResultado: ResultadoCambioEstado? by pedidosViewModel.ultimoResultado.observeAsState()
     val pedidoDestacado: Int? by pedidosViewModel.pedidoDestacado.observeAsState(null)
+    val filtro: FiltroPedidos by pedidosViewModel.filtro.observeAsState(FiltroPedidos.TODOS)
+    val busqueda: String by pedidosViewModel.busqueda.observeAsState("")
+    val pedidoAEliminar: Int? by pedidosViewModel.pedidoAEliminar.observeAsState(null)
+    val avisoEliminacion: ResultadoEliminacionPedido? by pedidosViewModel.avisoEliminacion.observeAsState()
     val snackbarHostState: SnackbarHostState = remember { SnackbarHostState() }
     val scope: CoroutineScope = rememberCoroutineScope()
 
     val resultado: ResultadoCambioEstado? = ultimoResultado
-    val idMensaje: Int? = when (resultado) {
+    val aviso: ResultadoEliminacionPedido? = avisoEliminacion
+    val idMensajeCambio: Int? = when (resultado) {
         ResultadoCambioEstado.SinRepartidor -> R.string.mensaje_sin_repartidor
         ResultadoCambioEstado.NoPermitido -> R.string.mensaje_no_permitido
         ResultadoCambioEstado.NoEncontrado -> R.string.mensaje_pedido_no_encontrado
         is ResultadoCambioEstado.Actualizado, null -> null
     }
-    val mensaje: String? = idMensaje?.let { id: Int -> stringResource(id) }
+    val idMensajeEliminacion: Int? = when (aviso) {
+        ResultadoEliminacionPedido.Eliminado -> R.string.aviso_pedido_eliminado
+        ResultadoEliminacionPedido.EnCurso -> R.string.aviso_pedido_en_curso
+        ResultadoEliminacionPedido.NoEncontrado -> R.string.mensaje_pedido_no_encontrado
+        null -> null
+    }
+    val mensaje: String? = (idMensajeCambio ?: idMensajeEliminacion)?.let { id: Int -> stringResource(id) }
 
-    LaunchedEffect(resultado) {
+    LaunchedEffect(resultado, aviso) {
         if (mensaje != null) {
             pedidosViewModel.mensajeMostrado()
             scope.launch { snackbarHostState.showSnackbar(mensaje) }
@@ -268,9 +281,17 @@ fun RutaPedidos(
             pedidos = pedidos,
             hayRepartidorDisponible = hayRepartidorDisponible,
             idDestacado = pedidoDestacado,
+            filtro = filtro,
+            busqueda = busqueda,
+            pedidoAEliminar = pedidoAEliminar,
             onAvanzar = pedidosViewModel::avanzar,
             onCancelar = pedidosViewModel::cancelar,
             onCompartir = onCompartir,
+            onCambiarFiltro = pedidosViewModel::cambiarFiltro,
+            onCambiarBusqueda = pedidosViewModel::cambiarBusqueda,
+            onPedirEliminar = pedidosViewModel::pedirEliminar,
+            onConfirmarEliminar = pedidosViewModel::confirmarEliminar,
+            onCancelarEliminar = pedidosViewModel::cancelarEliminar,
             modifier = Modifier.fillMaxSize()
         )
     }

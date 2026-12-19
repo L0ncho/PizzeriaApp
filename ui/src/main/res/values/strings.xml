@@ -95,6 +95,18 @@
     <string name="mensaje_no_permitido">El pedido ya no admite ese cambio</string>
     <string name="mensaje_pedido_no_encontrado">Pedido no encontrado</string>
 
+    <string name="pedidos_buscar">Buscar por cliente</string>
+    <string name="filtro_en_curso">En curso</string>
+    <string name="filtro_entregados">Entregados</string>
+    <string name="filtro_cancelados">Cancelados</string>
+    <string name="tamano_familiar">Familiar</string>
+    <string name="boton_ver_historial">Ver historial</string>
+    <string name="boton_ocultar_historial">Ocultar historial</string>
+    <string name="dialogo_eliminar_pedido_titulo">¿Eliminar el pedido #%1$d?</string>
+    <string name="dialogo_eliminar_pedido_texto">Esta acción no se puede deshacer.</string>
+    <string name="aviso_pedido_eliminado">Pedido eliminado</string>
+    <string name="aviso_pedido_en_curso">Solo se pueden eliminar pedidos entregados o cancelados</string>
+
     <string name="clientes_buscar">Buscar por nombre o teléfono</string>
     <string name="filtro_todos">Todos</string>
     <string name="filtro_frecuentes">Frecuentes</string>

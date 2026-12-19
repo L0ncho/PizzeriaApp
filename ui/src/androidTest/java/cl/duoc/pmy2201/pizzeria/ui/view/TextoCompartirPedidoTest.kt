@@ -8,6 +8,7 @@ import cl.duoc.pmy2201.pizzeria.model.ItemPedido
 import cl.duoc.pmy2201.pizzeria.model.Pedido
 import cl.duoc.pmy2201.pizzeria.model.PizzaClasica
 import cl.duoc.pmy2201.pizzeria.model.Repartidor
+import cl.duoc.pmy2201.pizzeria.model.TamanoPizza
 import cl.duoc.pmy2201.pizzeria.ui.R
 import cl.duoc.pmy2201.pizzeria.util.FormatoMoneda
 import org.junit.Assert.assertEquals
@@ -62,7 +63,10 @@ class TextoCompartirPedidoTest {
         val esperadas: List<String> = listOf(
             contexto.getString(R.string.compartir_titulo, 7),
             contexto.getString(R.string.compartir_cliente, ana.nombre),
-            contexto.getString(R.string.compartir_pizzas, textoPizzas(pedido.items)),
+            contexto.getString(
+                R.string.compartir_pizzas,
+                textoPizzas(pedido.items) { tamano: TamanoPizza -> nombreTamano(tamano, contexto) }
+            ),
             contexto.getString(R.string.pedido_entrega, "Calle Larga 456"),
             contexto.getString(R.string.compartir_estado, contexto.getString(R.string.estado_en_camino)),
             contexto.getString(R.string.pedido_repartidor, matias.id, matias.nombre),

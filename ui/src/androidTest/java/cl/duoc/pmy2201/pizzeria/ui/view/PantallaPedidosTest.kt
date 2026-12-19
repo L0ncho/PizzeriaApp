@@ -1,6 +1,10 @@
 package cl.duoc.pmy2201.pizzeria.ui.view
 
 import android.content.Context
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
@@ -16,16 +20,23 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextInput
 import androidx.test.platform.app.InstrumentationRegistry
+import cl.duoc.pmy2201.pizzeria.model.CambioEstado
 import cl.duoc.pmy2201.pizzeria.model.Cliente
 import cl.duoc.pmy2201.pizzeria.model.EstadoPedido
 import cl.duoc.pmy2201.pizzeria.model.ItemPedido
 import cl.duoc.pmy2201.pizzeria.model.Pedido
 import cl.duoc.pmy2201.pizzeria.model.PizzaClasica
 import cl.duoc.pmy2201.pizzeria.model.Repartidor
+import cl.duoc.pmy2201.pizzeria.model.TamanoPizza
+import cl.duoc.pmy2201.pizzeria.service.FiltroPedidos
 import cl.duoc.pmy2201.pizzeria.ui.R
 import cl.duoc.pmy2201.pizzeria.ui.theme.PizzeriaAppTheme
 import cl.duoc.pmy2201.pizzeria.util.FormatoMoneda
+import cl.duoc.pmy2201.pizzeria.util.formatearHora
+import java.time.LocalDate
+import java.time.ZoneId
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -65,10 +76,24 @@ class PantallaPedidosTest {
     /** Textos recibidos por `onCompartir` en cada prueba. */
     private val compartidos: MutableList<String> = mutableListOf()
 
-    private fun crearPedido(estado: EstadoPedido, repartidor: Repartidor? = null, idPedido: Int = 7): Pedido = Pedido(
+    /** Filtros, búsquedas e ids recibidos por `onCambiarFiltro`, `onCambiarBusqueda` y `onPedirEliminar`. */
+    private val filtrosElegidos: MutableList<FiltroPedidos> = mutableListOf()
+    private val busquedas: MutableList<String> = mutableListOf()
+    private val porEliminar: MutableList<Int> = mutableListOf()
+
+    /** Veces que se llamó a `onConfirmarEliminar` y a `onCancelarEliminar`. */
+    private var confirmacionesEliminar: Int = 0
+    private var cancelacionesEliminar: Int = 0
+
+    private fun crearPedido(
+        estado: EstadoPedido,
+        repartidor: Repartidor? = null,
+        idPedido: Int = 7,
+        items: List<ItemPedido> = listOf(ItemPedido(producto = pepperoni, cantidad = 2))
+    ): Pedido = Pedido(
         idPedido = idPedido,
         cliente = ana,
-        items = listOf(ItemPedido(producto = pepperoni, cantidad = 2)),
+        items = items,
         notas = null,
         repartidor = repartidor,
         estado = estado
@@ -81,23 +106,51 @@ class PantallaPedidosTest {
     private fun mostrarPedidos(
         pedidos: List<Pedido>,
         hayRepartidorDisponible: Boolean = true,
-        idDestacado: Int? = null
+        idDestacado: Int? = null,
+        pedidoAEliminar: Int? = null
     ) {
         reglaCompose.setContent {
             PizzeriaAppTheme {
-                PantallaPedidos(
+                PantallaDePrueba(
                     pedidos = pedidos,
                     hayRepartidorDisponible = hayRepartidorDisponible,
                     idDestacado = idDestacado,
-                    onAvanzar = { idPedido: Int -> avanzados.add(idPedido) },
-                    onCancelar = { idPedido: Int -> cancelados.add(idPedido) },
-                    onCompartir = { texto: String -> compartidos.add(texto) }
+                    pedidoAEliminar = pedidoAEliminar
                 )
             }
         }
     }
 
+    /** [PantallaPedidos] con filtro TODOS y búsqueda vacía, que registra en las listas de la prueba cada evento. */
+    @Composable
+    private fun PantallaDePrueba(
+        pedidos: List<Pedido>,
+        hayRepartidorDisponible: Boolean = true,
+        idDestacado: Int? = null,
+        pedidoAEliminar: Int? = null
+    ) {
+        PantallaPedidos(
+            pedidos = pedidos,
+            hayRepartidorDisponible = hayRepartidorDisponible,
+            idDestacado = idDestacado,
+            filtro = FiltroPedidos.TODOS,
+            busqueda = "",
+            pedidoAEliminar = pedidoAEliminar,
+            onAvanzar = { idPedido: Int -> avanzados.add(idPedido) },
+            onCancelar = { idPedido: Int -> cancelados.add(idPedido) },
+            onCompartir = { texto: String -> compartidos.add(texto) },
+            onCambiarFiltro = { filtro: FiltroPedidos -> filtrosElegidos.add(filtro) },
+            onCambiarBusqueda = { texto: String -> busquedas.add(texto) },
+            onPedirEliminar = { idPedido: Int -> porEliminar.add(idPedido) },
+            onConfirmarEliminar = { confirmacionesEliminar++ },
+            onCancelarEliminar = { cancelacionesEliminar++ }
+        )
+    }
+
     private fun texto(id: Int): String = contexto.getString(id)
+
+    private fun textoPizzasDe(items: List<ItemPedido>): String =
+        textoPizzas(items) { tamano: TamanoPizza -> nombreTamano(tamano, contexto) }
 
     @Test
     fun recepcionadoMuestraSusDatosYPasarAPreparacionYCancelar() {
@@ -105,7 +158,7 @@ class PantallaPedidosTest {
 
         reglaCompose.onNodeWithText(ana.nombre).performScrollTo().assertIsDisplayed()
         reglaCompose.onNodeWithText(texto(R.string.estado_recepcionado)).performScrollTo().assertIsDisplayed()
-        reglaCompose.onNodeWithText(textoPizzas(listOf(ItemPedido(producto = pepperoni, cantidad = 2))))
+        reglaCompose.onNodeWithText(textoPizzasDe(listOf(ItemPedido(producto = pepperoni, cantidad = 2))))
             .performScrollTo()
             .assertIsDisplayed()
         reglaCompose.onNodeWithText(contexto.getString(R.string.pedido_entrega, ana.direccion))
@@ -232,4 +285,125 @@ class PantallaPedidosTest {
         reglaCompose.onNode(tarjetaDe(pedidos[18])).assertIsNotSelected()
         reglaCompose.onAllNodes(isSelected()).assertCountEquals(1)
     }
+
+    @Test
+    fun chipsDeFiltroAvisanElFiltroElegido() {
+        mostrar(crearPedido(EstadoPedido.RECEPCIONADO))
+
+        listOf(
+            R.string.filtro_en_curso,
+            R.string.filtro_entregados,
+            R.string.filtro_cancelados,
+            R.string.filtro_todos
+        ).forEach { id: Int ->
+            reglaCompose.onNodeWithText(texto(id)).performScrollTo().performClick()
+        }
+
+        assertEquals(
+            listOf(FiltroPedidos.EN_CURSO, FiltroPedidos.ENTREGADOS, FiltroPedidos.CANCELADOS, FiltroPedidos.TODOS),
+            filtrosElegidos
+        )
+    }
+
+    @Test
+    fun escribirEnLaBusquedaAvisaElTexto() {
+        mostrar(crearPedido(EstadoPedido.RECEPCIONADO))
+
+        reglaCompose.onNodeWithText(texto(R.string.pedidos_buscar)).performTextInput("Ana")
+
+        assertEquals("Ana", busquedas.last())
+    }
+
+    @Test
+    fun eliminarSoloApareceEnPedidosEntregadosOCancelados() {
+        val conEliminar: Set<EstadoPedido> = setOf(
+            EstadoPedido.ENTREGADO,
+            EstadoPedido.CANCELADO_EN_RECEPCION,
+            EstadoPedido.CANCELADO_EN_PREPARACION
+        )
+        var estadoMostrado: EstadoPedido by mutableStateOf(EstadoPedido.RECEPCIONADO)
+        reglaCompose.setContent {
+            PizzeriaAppTheme {
+                PantallaDePrueba(pedidos = listOf(crearPedido(estadoMostrado)))
+            }
+        }
+
+        EstadoPedido.entries.forEach { estado: EstadoPedido ->
+            estadoMostrado = estado
+            reglaCompose.waitForIdle()
+            if (estado in conEliminar) {
+                reglaCompose.onNodeWithText(texto(R.string.boton_eliminar)).performScrollTo().assertIsDisplayed()
+            } else {
+                reglaCompose.onNodeWithText(texto(R.string.boton_eliminar)).assertDoesNotExist()
+            }
+        }
+    }
+
+    @Test
+    fun tocarEliminarAvisaElIdDelPedido() {
+        mostrar(crearPedido(EstadoPedido.ENTREGADO, repartidor = matias))
+
+        reglaCompose.onNodeWithText(texto(R.string.boton_eliminar)).performScrollTo().performClick()
+
+        assertEquals(listOf(7), porEliminar)
+    }
+
+    @Test
+    fun dialogoDeEliminarMuestraSusTextosYSiEliminarAvisa() {
+        mostrarPedidos(pedidos = listOf(crearPedido(EstadoPedido.ENTREGADO, repartidor = matias)), pedidoAEliminar = 7)
+
+        reglaCompose.onNodeWithText(contexto.getString(R.string.dialogo_eliminar_pedido_titulo, 7)).assertIsDisplayed()
+        reglaCompose.onNodeWithText(texto(R.string.dialogo_eliminar_pedido_texto)).assertIsDisplayed()
+        reglaCompose.onNodeWithText(texto(R.string.dialogo_si_eliminar)).performClick()
+
+        assertEquals(1, confirmacionesEliminar)
+        assertEquals(0, cancelacionesEliminar)
+    }
+
+    @Test
+    fun responderNoAlDialogoDeEliminarAvisaCancelar() {
+        mostrarPedidos(pedidos = listOf(crearPedido(EstadoPedido.CANCELADO_EN_RECEPCION)), pedidoAEliminar = 7)
+
+        reglaCompose.onNodeWithText(texto(R.string.dialogo_no)).performClick()
+
+        assertEquals(1, cancelacionesEliminar)
+        assertEquals(0, confirmacionesEliminar)
+    }
+
+    @Test
+    fun verHistorialMuestraLosCambiosConSuHoraYOcultarLosEsconde() {
+        val historial: List<CambioEstado> = listOf(
+            CambioEstado(estado = EstadoPedido.RECEPCIONADO, momento = momentoDe(hora = 9, minuto = 5)),
+            CambioEstado(estado = EstadoPedido.EN_PREPARACION, momento = momentoDe(hora = 9, minuto = 20)),
+            CambioEstado(estado = EstadoPedido.CANCELADO_EN_PREPARACION, momento = momentoDe(hora = 9, minuto = 41))
+        )
+        mostrar(crearPedido(EstadoPedido.CANCELADO_EN_PREPARACION).copiar(historial = historial))
+        val lineas: List<String> = historial.map { cambio: CambioEstado ->
+            "${texto(recursoEstado(cambio.estado))} · ${formatearHora(cambio.momento)}"
+        }
+        lineas.forEach { linea: String -> reglaCompose.onNodeWithText(linea).assertDoesNotExist() }
+
+        reglaCompose.onNodeWithText(texto(R.string.boton_ver_historial)).performScrollTo().performClick()
+
+        lineas.forEach { linea: String -> reglaCompose.onNodeWithText(linea).performScrollTo().assertIsDisplayed() }
+        reglaCompose.onNodeWithText(texto(R.string.boton_ocultar_historial)).performScrollTo().performClick()
+        lineas.forEach { linea: String -> reglaCompose.onNodeWithText(linea).assertDoesNotExist() }
+        reglaCompose.onNodeWithText(texto(R.string.boton_ver_historial)).performScrollTo().assertIsDisplayed()
+    }
+
+    @Test
+    fun tarjetaMuestraElTamanoFamiliarYNoLaMediana() {
+        val items: List<ItemPedido> = listOf(
+            ItemPedido(producto = pepperoni, cantidad = 2, tamano = TamanoPizza.FAMILIAR),
+            ItemPedido(producto = pepperoni, cantidad = 1, tamano = TamanoPizza.MEDIANA)
+        )
+        mostrar(crearPedido(EstadoPedido.RECEPCIONADO, items = items))
+
+        val esperado: String = "2 x ${pepperoni.nombre} (${texto(R.string.tamano_familiar)}), 1 x ${pepperoni.nombre}"
+        reglaCompose.onNodeWithText(esperado).performScrollTo().assertIsDisplayed()
+    }
+
+    /** Momento, en milisegundos, de hoy a la hora indicada en la zona del dispositivo. */
+    private fun momentoDe(hora: Int, minuto: Int): Long =
+        LocalDate.now().atTime(hora, minuto).atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
 }

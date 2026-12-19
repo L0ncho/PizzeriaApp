@@ -11,9 +11,11 @@ import cl.duoc.pmy2201.pizzeria.model.Pedido
 import cl.duoc.pmy2201.pizzeria.model.PizzaClasica
 import cl.duoc.pmy2201.pizzeria.model.Repartidor
 import cl.duoc.pmy2201.pizzeria.service.AsignacionRepartidorService
+import cl.duoc.pmy2201.pizzeria.service.FiltroPedidos
 import cl.duoc.pmy2201.pizzeria.service.InventarioService
 import cl.duoc.pmy2201.pizzeria.service.PedidoService
 import cl.duoc.pmy2201.pizzeria.service.ResultadoCambioEstado
+import cl.duoc.pmy2201.pizzeria.service.ResultadoEliminacionPedido
 import cl.duoc.pmy2201.pizzeria.ui.InventarioRepositoryFalso
 import cl.duoc.pmy2201.pizzeria.ui.RepartidorRepositoryFalso
 import kotlinx.coroutines.Dispatchers
@@ -31,6 +33,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class PedidosViewModelTest {
@@ -51,6 +54,13 @@ class PedidosViewModelTest {
         telefono = "+56931717552",
         correo = "ana@example.com",
         direccion = "Av. Siempre Viva 123"
+    )
+
+    private val pedro: Cliente = Cliente(
+        nombre = "Pedro Soto",
+        telefono = "+56987654321",
+        correo = "pedro@example.com",
+        direccion = "Calle Falsa 456"
     )
 
     private val inventarioRepository: InventarioRepositoryFalso = InventarioRepositoryFalso(
@@ -306,4 +316,167 @@ class PedidosViewModelTest {
         assertEquals(ResultadoCambioEstado.NoEncontrado, viewModel.ultimoResultado.value)
         assertNull(viewModel.pedidoDestacado.value)
     }
+
+    @Test
+    fun cambiarFiltroRecalculaLaListaDeInmediato() = runTest(dispatcher) {
+        val repartidores: RepartidorRepositoryFalso = crearRepartidores(disponible = true)
+        val pedidoService: PedidoService = crearPedidoService(repartidores)
+        val viewModel: PedidosViewModel = crearViewModel(repartidores, pedidoService)
+        val recepcionado: Pedido = registrarPedido(pedidoService)
+        val cancelado: Pedido = registrarPedido(pedidoService)
+        pedidoService.cancelar(cancelado.idPedido)
+
+        viewModel.cambiarFiltro(FiltroPedidos.CANCELADOS)
+        val cancelados: List<Int> = ids(viewModel.pedidos.value)
+        viewModel.cambiarFiltro(FiltroPedidos.EN_CURSO)
+        val enCurso: List<Int> = ids(viewModel.pedidos.value)
+
+        assertEquals(listOf(cancelado.idPedido), cancelados)
+        assertEquals(listOf(recepcionado.idPedido), enCurso)
+        assertEquals(FiltroPedidos.EN_CURSO, viewModel.filtro.value)
+    }
+
+    @Test
+    fun cambiarBusquedaFiltraPorNombreOTelefonoDeInmediato() = runTest(dispatcher) {
+        val repartidores: RepartidorRepositoryFalso = crearRepartidores(disponible = true)
+        val pedidoService: PedidoService = crearPedidoService(repartidores)
+        val viewModel: PedidosViewModel = crearViewModel(repartidores, pedidoService)
+        val deAna: Pedido = registrarPedido(pedidoService)
+        val dePedro: Pedido = registrarPedidoDe(pedidoService = pedidoService, cliente = pedro)
+
+        viewModel.cambiarBusqueda(" PEDRO so ")
+        val porNombre: List<Int> = ids(viewModel.pedidos.value)
+        viewModel.cambiarBusqueda("3171")
+        val porTelefono: List<Int> = ids(viewModel.pedidos.value)
+
+        assertEquals(listOf(dePedro.idPedido), porNombre)
+        assertEquals(listOf(deAna.idPedido), porTelefono)
+        assertEquals("3171", viewModel.busqueda.value)
+    }
+
+    @Test
+    fun laListaSeActualizaConUnPedidoNuevoSegunElFiltro() = runTest(dispatcher) {
+        val repartidores: RepartidorRepositoryFalso = crearRepartidores(disponible = true)
+        val pedidoService: PedidoService = crearPedidoService(repartidores)
+        val viewModel: PedidosViewModel = crearViewModel(repartidores, pedidoService)
+        viewModel.cambiarFiltro(FiltroPedidos.EN_CURSO)
+        runCurrent()
+        assertTrue(viewModel.pedidos.value.orEmpty().isEmpty())
+
+        val nuevo: Pedido = registrarPedido(pedidoService)
+        runCurrent()
+        val conElNuevo: List<Int> = ids(viewModel.pedidos.value)
+        pedidoService.cancelar(nuevo.idPedido)
+        runCurrent()
+
+        assertEquals(listOf(nuevo.idPedido), conElNuevo)
+        assertTrue(viewModel.pedidos.value.orEmpty().isEmpty())
+    }
+
+    @Test
+    fun confirmarEliminarPedidoEntregadoLoQuitaYPublicaEliminado() = runTest(dispatcher) {
+        val repartidores: RepartidorRepositoryFalso = crearRepartidores(disponible = true)
+        val pedidoService: PedidoService = crearPedidoService(repartidores)
+        val viewModel: PedidosViewModel = crearViewModel(repartidores, pedidoService)
+        val pedido: Pedido = registrarPedido(pedidoService)
+        repeat(3) { pedidoService.avanzarEstado(pedido.idPedido) }
+        assertEquals(EstadoPedido.ENTREGADO, pedidoService.buscarPorId(pedido.idPedido)?.estado)
+
+        viewModel.pedirEliminar(pedido.idPedido)
+        val pendiente: Int? = viewModel.pedidoAEliminar.value
+        viewModel.confirmarEliminar()
+
+        assertEquals(pedido.idPedido, pendiente)
+        assertNull(viewModel.pedidoAEliminar.value)
+        assertEquals(ResultadoEliminacionPedido.Eliminado, viewModel.avisoEliminacion.value)
+        assertTrue(viewModel.pedidos.value.orEmpty().isEmpty())
+        assertNull(pedidoService.buscarPorId(pedido.idPedido))
+    }
+
+    @Test
+    fun cancelarEliminarLimpiaElPendienteSinEliminar() = runTest(dispatcher) {
+        val repartidores: RepartidorRepositoryFalso = crearRepartidores(disponible = true)
+        val pedidoService: PedidoService = crearPedidoService(repartidores)
+        val viewModel: PedidosViewModel = crearViewModel(repartidores, pedidoService)
+        val pedido: Pedido = registrarPedido(pedidoService)
+        pedidoService.cancelar(pedido.idPedido)
+        viewModel.pedirEliminar(pedido.idPedido)
+
+        viewModel.cancelarEliminar()
+        viewModel.confirmarEliminar()
+
+        assertNull(viewModel.pedidoAEliminar.value)
+        assertNull(viewModel.avisoEliminacion.value)
+        assertEquals(EstadoPedido.CANCELADO_EN_RECEPCION, pedidoService.buscarPorId(pedido.idPedido)?.estado)
+    }
+
+    @Test
+    fun confirmarEliminarPedidoEnCursoPublicaEnCursoYLoConserva() = runTest(dispatcher) {
+        val repartidores: RepartidorRepositoryFalso = crearRepartidores(disponible = true)
+        val pedidoService: PedidoService = crearPedidoService(repartidores)
+        val viewModel: PedidosViewModel = crearViewModel(repartidores, pedidoService)
+        val pedido: Pedido = registrarPedido(pedidoService)
+
+        viewModel.pedirEliminar(pedido.idPedido)
+        viewModel.confirmarEliminar()
+
+        assertEquals(ResultadoEliminacionPedido.EnCurso, viewModel.avisoEliminacion.value)
+        assertNull(viewModel.pedidoAEliminar.value)
+        assertEquals(listOf(pedido.idPedido), ids(viewModel.pedidos.value))
+    }
+
+    @Test
+    fun mensajeMostradoLimpiaElAvisoDeEliminacion() = runTest(dispatcher) {
+        val repartidores: RepartidorRepositoryFalso = crearRepartidores(disponible = true)
+        val pedidoService: PedidoService = crearPedidoService(repartidores)
+        val viewModel: PedidosViewModel = crearViewModel(repartidores, pedidoService)
+        val pedido: Pedido = registrarPedido(pedidoService)
+        viewModel.pedirEliminar(pedido.idPedido)
+        viewModel.confirmarEliminar()
+        assertEquals(ResultadoEliminacionPedido.EnCurso, viewModel.avisoEliminacion.value)
+
+        viewModel.mensajeMostrado()
+
+        assertNull(viewModel.avisoEliminacion.value)
+    }
+
+    @Test
+    fun destacarConIdVuelveATodosConBusquedaVaciaYMuestraElPedido() = runTest(dispatcher) {
+        val repartidores: RepartidorRepositoryFalso = crearRepartidores(disponible = true)
+        val pedidoService: PedidoService = crearPedidoService(repartidores)
+        val viewModel: PedidosViewModel = crearViewModel(repartidores, pedidoService)
+        val pedido: Pedido = registrarPedido(pedidoService)
+        viewModel.cambiarFiltro(FiltroPedidos.CANCELADOS)
+        viewModel.cambiarBusqueda("Pedro")
+        assertTrue(viewModel.pedidos.value.orEmpty().isEmpty())
+
+        viewModel.destacar(pedido.idPedido)
+
+        assertEquals(FiltroPedidos.TODOS, viewModel.filtro.value)
+        assertEquals("", viewModel.busqueda.value)
+        assertEquals(listOf(pedido.idPedido), ids(viewModel.pedidos.value))
+        assertEquals(pedido.idPedido, viewModel.pedidoDestacado.value)
+    }
+
+    @Test
+    fun destacarNullNoCambiaFiltroNiBusqueda() = runTest(dispatcher) {
+        val viewModel: PedidosViewModel = crearViewModel()
+        viewModel.cambiarFiltro(FiltroPedidos.ENTREGADOS)
+        viewModel.cambiarBusqueda("ana")
+
+        viewModel.destacar(idPedido = null)
+
+        assertEquals(FiltroPedidos.ENTREGADOS, viewModel.filtro.value)
+        assertEquals("ana", viewModel.busqueda.value)
+        assertEquals(ResultadoCambioEstado.NoEncontrado, viewModel.ultimoResultado.value)
+    }
+
+    /** Registra un pedido de un Pepperoni de [cliente] con [pedidoService]. */
+    private fun registrarPedidoDe(pedidoService: PedidoService, cliente: Cliente): Pedido {
+        val items: List<ItemPedido> = listOf(ItemPedido(producto = pepperoni, cantidad = 1))
+        pedidoService.registrarPedido(cliente = cliente, items = items, notas = null)
+        return pedidoRepository.pedidos.value.last()
+    }
+
+    private fun ids(pedidos: List<Pedido>?): List<Int> = pedidos.orEmpty().map { pedido: Pedido -> pedido.idPedido }
 }
