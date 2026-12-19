@@ -12,12 +12,14 @@ import cl.duoc.pmy2201.pizzeria.ui.view.PantallaMisPedidos
  * Activity del cliente con sesión iniciada: muestra [PantallaMisPedidos]. Por ahora no tiene ViewModel;
  * sus pedidos se agregan en otra sección.
  * Exige una sesión de cliente ([exigirRol]); el botón "Cerrar sesión" llama a [cerrarSesion].
+ * Al abrirse por primera vez (sin estado guardado, así no se repite al rotar) notifica la promoción vigente.
  */
 class ClienteActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         if (!exigirRol(Rol.CLIENTE)) return
+        if (savedInstanceState == null) notificarPromocion()
         enableEdgeToEdge()
         setContent {
             PizzeriaAppTheme {

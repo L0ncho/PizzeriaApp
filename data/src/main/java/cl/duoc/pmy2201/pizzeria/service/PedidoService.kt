@@ -209,8 +209,24 @@ class PedidoService(
         pedido.estado == EstadoPedido.EN_CAMINO && pedido.repartidor?.id == idRepartidor
     }
 
+    /**
+     * Devuelve los pedidos en [EstadoPedido.RECEPCIONADO] cuyo último cambio del historial ocurrió hace más de
+     * [minutos] respecto de [ahora] (en milisegundos). Justo en el límite todavía no cuentan.
+     */
+    fun pedidosEsperandoPreparacion(ahora: Long, minutos: Int): List<Pedido> {
+        val limiteMillis: Long = minutos * MILLIS_POR_MINUTO
+        return pedidoRepository.pedidos.value.filter { pedido: Pedido ->
+            val ultimoCambio: CambioEstado? = pedido.historial.lastOrNull()
+            pedido.estado == EstadoPedido.RECEPCIONADO &&
+                ultimoCambio != null &&
+                ahora - ultimoCambio.momento > limiteMillis
+        }
+    }
+
     companion object {
         const val CAPACIDAD_PEDIDOS_DIA: Int = 100
+
+        private const val MILLIS_POR_MINUTO: Long = 60_000L
 
         private val ESTADOS_CANCELADOS: Set<EstadoPedido> =
             setOf(EstadoPedido.CANCELADO_EN_RECEPCION, EstadoPedido.CANCELADO_EN_PREPARACION)

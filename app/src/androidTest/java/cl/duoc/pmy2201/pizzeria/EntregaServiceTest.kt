@@ -1,11 +1,8 @@
 package cl.duoc.pmy2201.pizzeria
 
-import android.app.Notification
-import android.app.NotificationManager
 import android.content.ContentUris
 import android.content.Context
 import android.database.Cursor
-import android.service.notification.StatusBarNotification
 import androidx.core.content.ContextCompat
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
@@ -51,15 +48,6 @@ class EntregaServiceTest {
     @After
     fun cerrarSesion() {
         cerrarSesionDePrueba()
-    }
-
-    /** Indica si la app tiene una notificación activa con el texto [texto]. */
-    private fun hayNotificacionConTexto(texto: String): Boolean {
-        val notificaciones: Array<StatusBarNotification> =
-            contexto.getSystemService(NotificationManager::class.java).activeNotifications
-        return notificaciones.any { activa: StatusBarNotification ->
-            activa.notification.extras.getCharSequence(Notification.EXTRA_TEXT)?.toString() == texto
-        }
     }
 
     /** Registra un pedido para [nombre] y lo avanza hasta En camino con el servicio del contenedor. */

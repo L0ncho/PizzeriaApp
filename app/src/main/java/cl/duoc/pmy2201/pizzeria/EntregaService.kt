@@ -2,13 +2,11 @@ package cl.duoc.pmy2201.pizzeria
 
 import android.Manifest
 import android.app.Notification
-import android.app.PendingIntent
 import android.app.Service
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.pm.ServiceInfo
-import android.net.Uri
 import android.os.Build
 import android.os.IBinder
 import androidx.annotation.StringRes
@@ -30,7 +28,8 @@ import cl.duoc.pmy2201.pizzeria.ui.R as UiR
 
 /**
  * Servicio que simula el reparto de los pedidos En camino: espera [DURACION_REPARTO_MILLIS], avanza el pedido
- * a Entregado con [PedidoService.avanzarEstado] (su repartidor vuelve a quedar disponible) y avisa con notificaciones.
+ * a Entregado con [PedidoService.avanzarEstado] (su repartidor vuelve a quedar disponible) y avisa con notificaciones:
+ * en camino, próximo a entregar (a los [TiemposNotificaciones.AVISO_PROXIMO_A_ENTREGAR_MILLIS]) y entregado.
  * Se inicia con [crearIntent], que lleva el id del pedido en [EXTRA_ID_PEDIDO]. Si ese pedido ya tiene un reparto
  * activo, no se crea otro. Puede llevar varios repartos a la vez.
  *
@@ -50,8 +49,8 @@ import cl.duoc.pmy2201.pizzeria.ui.R as UiR
  * Android crea el servicio con su constructor vacío, así que no puede recibir dependencias por constructor:
  * igual que las Activities, toma [PedidoService] del [ContenedorDependencias] de [PizzeriaApplication].
  *
- * Las notificaciones de cada pedido usan el id del pedido como id de notificación y, al tocarlas, abren
- * ese pedido con el enlace `pizzeria://pedido/{id}` del intent filter de [PedidosActivity]. Si en API 33+
+ * Las notificaciones de cada pedido usan el id del pedido como id de notificación (cada aviso reemplaza al anterior)
+ * y, al tocarlas, abren ese pedido con [alTocarAbrirPedido]. Si en API 33+
  * no está concedido [Manifest.permission.POST_NOTIFICATIONS], no se publican, pero el reparto se completa igual.
  */
 class EntregaService : Service() {
@@ -86,13 +85,21 @@ class EntregaService : Service() {
         super.onDestroy()
     }
 
-    /** Avisa que [idPedido] va en camino y, tras [DURACION_REPARTO_MILLIS], lo entrega y avisa si quedó entregado. */
+    /**
+     * Avisa que [idPedido] va en camino; tras [TiemposNotificaciones.AVISO_PROXIMO_A_ENTREGAR_MILLIS], si sigue
+     * En camino, actualiza la misma notificación con "llega en unos minutos"; y tras [DURACION_REPARTO_MILLIS]
+     * lo entrega y avisa si quedó entregado.
+     */
     private fun iniciarReparto(idPedido: Int) {
         pedidoService.buscarPorId(idPedido)?.let { pedido: Pedido ->
             publicarNotificacionPedido(pedido, UiR.string.notificacion_en_camino)
         }
         alcance.launch {
-            delay(DURACION_REPARTO_MILLIS)
+            delay(TiemposNotificaciones.AVISO_PROXIMO_A_ENTREGAR_MILLIS)
+            pedidoService.buscarPorId(idPedido)
+                ?.takeIf { pedido: Pedido -> pedido.estado == EstadoPedido.EN_CAMINO }
+                ?.let { pedido: Pedido -> publicarNotificacionPedido(pedido, UiR.string.notificacion_proximo_a_entregar) }
+            delay(DURACION_REPARTO_MILLIS - TiemposNotificaciones.AVISO_PROXIMO_A_ENTREGAR_MILLIS)
             val resultado: ResultadoCambioEstado = pedidoService.avanzarEstado(idPedido)
             if (resultado is ResultadoCambioEstado.Actualizado && resultado.pedido.estado == EstadoPedido.ENTREGADO) {
                 publicarNotificacionPedido(resultado.pedido, UiR.string.notificacion_entregado)
@@ -137,19 +144,11 @@ class EntregaService : Service() {
         ) {
             return
         }
-        val abrirPedido: Intent = Intent(Intent.ACTION_VIEW, Uri.parse("pizzeria://pedido/${pedido.idPedido}"))
-            .setPackage(packageName)
-        val alTocar: PendingIntent = PendingIntent.getActivity(
-            this,
-            pedido.idPedido,
-            abrirPedido,
-            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
-        )
         val notificacion: Notification = NotificationCompat.Builder(this, CANAL_REPARTOS)
             .setSmallIcon(R.drawable.ic_notificacion_reparto)
             .setContentTitle(getString(R.string.app_name))
             .setContentText(getString(idTexto, pedido.idPedido, pedido.cliente.nombre))
-            .setContentIntent(alTocar)
+            .setContentIntent(alTocarAbrirPedido(pedido.idPedido))
             .setAutoCancel(true)
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .build()

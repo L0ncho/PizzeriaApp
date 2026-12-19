@@ -23,7 +23,10 @@ import kotlinx.coroutines.launch
  * También crea el canal de notificaciones de repartos ([EntregaService.CANAL_REPARTOS]). Desde API 26 toda
  * notificación necesita un canal; crearlo aquí asegura que exista antes de la primera, y crearlo de nuevo
  * no cambia nada. En versiones anteriores [NotificationManagerCompat] lo ignora. De la misma forma crea el canal
- * de la cuenta ([CANAL_CUENTA]), por el que llegan los códigos de recuperación de contraseña.
+ * de la cuenta ([CANAL_CUENTA]), por el que llegan los códigos de recuperación de contraseña, el de recordatorios
+ * al personal ([RecordatorioPedidos.CANAL_RECORDATORIOS]) y el de promociones ([CANAL_PROMOCIONES]).
+ *
+ * Inicia en su scope el [RecordatorioPedidos], que avisa al personal de los pedidos que esperan pasar a preparación.
  *
  * Además crea el [MonitorConexion] y lo registra como callback del ciclo de vida de las Activities, para que
  * cada Activity visible escuche los cambios de red sin que cada una tenga que registrarlo por su cuenta.
@@ -44,6 +47,9 @@ class PizzeriaApplication : Application() {
     lateinit var monitorConexion: MonitorConexion
         private set
 
+    /** Recordatorio de pedidos pendientes al personal; se crea e inicia en [onCreate]. */
+    private lateinit var recordatorioPedidos: RecordatorioPedidos
+
     override fun onCreate() {
         super.onCreate()
         contenedor = ContenedorDependencias(
@@ -54,11 +60,20 @@ class PizzeriaApplication : Application() {
         registerActivityLifecycleCallbacks(monitorConexion)
         crearCanalRepartos()
         crearCanalCuenta()
+        crearCanalRecordatorios()
+        crearCanalPromociones()
         alcanceAplicacion.launch {
             contenedor.productoRepository.cargar()
             contenedor.inventarioRepository.cargar()
             contenedor.repartidorRepository.cargar()
         }
+        recordatorioPedidos = RecordatorioPedidos(
+            contexto = this,
+            pedidoService = contenedor.pedidoService,
+            sesionRepository = contenedor.sesionRepository,
+            reloj = System::currentTimeMillis
+        )
+        recordatorioPedidos.iniciar(alcanceAplicacion)
     }
 
     /**
@@ -94,6 +109,30 @@ class PizzeriaApplication : Application() {
         )
             .setName(getString(UiR.string.canal_cuenta_nombre))
             .setDescription(getString(UiR.string.canal_cuenta_descripcion))
+            .build()
+        NotificationManagerCompat.from(this).createNotificationChannel(canal)
+    }
+
+    /** Crea el canal de recordatorios al personal con su nombre y descripción de strings.xml. */
+    private fun crearCanalRecordatorios() {
+        val canal: NotificationChannelCompat = NotificationChannelCompat.Builder(
+            RecordatorioPedidos.CANAL_RECORDATORIOS,
+            NotificationManagerCompat.IMPORTANCE_DEFAULT
+        )
+            .setName(getString(UiR.string.canal_recordatorios_nombre))
+            .setDescription(getString(UiR.string.canal_recordatorios_descripcion))
+            .build()
+        NotificationManagerCompat.from(this).createNotificationChannel(canal)
+    }
+
+    /** Crea el canal de promociones al cliente con su nombre y descripción de strings.xml. */
+    private fun crearCanalPromociones() {
+        val canal: NotificationChannelCompat = NotificationChannelCompat.Builder(
+            CANAL_PROMOCIONES,
+            NotificationManagerCompat.IMPORTANCE_DEFAULT
+        )
+            .setName(getString(UiR.string.canal_promociones_nombre))
+            .setDescription(getString(UiR.string.canal_promociones_descripcion))
             .build()
         NotificationManagerCompat.from(this).createNotificationChannel(canal)
     }

@@ -2,7 +2,11 @@ package cl.duoc.pmy2201.pizzeria
 
 import android.Manifest
 import android.app.Instrumentation
+import android.app.Notification
+import android.app.NotificationManager
+import android.content.Context
 import android.os.Build
+import android.service.notification.StatusBarNotification
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.platform.app.InstrumentationRegistry
 import cl.duoc.pmy2201.pizzeria.model.Cuenta
@@ -49,6 +53,19 @@ fun concederNotificaciones() {
         )
     }
 }
+
+/** Cuenta las notificaciones activas de la app cuyo texto es [texto]. */
+fun contarNotificacionesConTexto(texto: String): Int {
+    val contexto: Context = InstrumentationRegistry.getInstrumentation().targetContext
+    val notificaciones: Array<StatusBarNotification> =
+        contexto.getSystemService(NotificationManager::class.java).activeNotifications
+    return notificaciones.count { activa: StatusBarNotification ->
+        activa.notification.extras.getCharSequence(Notification.EXTRA_TEXT)?.toString() == texto
+    }
+}
+
+/** Indica si la app tiene una notificación activa con el texto [texto]. */
+fun hayNotificacionConTexto(texto: String): Boolean = contarNotificacionesConTexto(texto) > 0
 
 /** Retorna el contenedor de la Application, que comparten todas las pruebas del proceso. */
 private fun contenedorDeLaApp(): ContenedorDependencias =

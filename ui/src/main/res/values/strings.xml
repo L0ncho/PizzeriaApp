@@ -145,6 +145,13 @@
     <string name="canal_repartos_descripcion">Avisos de pedidos en camino y entregados</string>
     <string name="notificacion_en_camino">Pedido #%1$d de %2$s: en camino</string>
     <string name="notificacion_entregado">Pedido #%1$d de %2$s: entregado</string>
+    <string name="notificacion_proximo_a_entregar">Pedido #%1$d de %2$s: llega en unos minutos</string>
+    <string name="canal_recordatorios_nombre">Recordatorios</string>
+    <string name="canal_recordatorios_descripcion">Avisos al personal sobre pedidos pendientes</string>
+    <string name="notificacion_recordatorio">Pedido #%1$d espera pasar a preparación</string>
+    <string name="canal_promociones_nombre">Promociones</string>
+    <string name="canal_promociones_descripcion">Ofertas de la pizzería</string>
+    <string name="promocion_descuento" formatted="false">Promoción: 10% de descuento llevando más de 3 pizzas</string>
     <string name="notificacion_servicio">Repartos en curso: %1$d</string>
     <string name="aviso_notificaciones_desactivadas">Las notificaciones están desactivadas</string>
 

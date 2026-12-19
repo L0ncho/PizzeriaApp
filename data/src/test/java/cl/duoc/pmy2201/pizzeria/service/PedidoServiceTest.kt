@@ -620,6 +620,56 @@ class PedidoServiceTest {
         assertEquals(listOf(1, 2, 3, 4, 5, 6), ids(servicio.listar(filtro = FiltroPedidos.TODOS, busqueda = "   ")))
     }
 
+    @Test
+    fun pedidosEsperandoPreparacionIncluyeElRecepcionadoQueSuperaLosMinutos() {
+        val servicio: PedidoService = crearServicio()
+        ahora = 1000L
+        val pedido: Pedido = registrarPedido(servicio)
+
+        val esperando: List<Pedido> = servicio.pedidosEsperandoPreparacion(ahora = 1000L + 60_001L, minutos = 1)
+
+        assertEquals(listOf(pedido.idPedido), ids(esperando))
+    }
+
+    @Test
+    fun pedidosEsperandoPreparacionNoIncluyeElQueLlevaJustoLosMinutos() {
+        val servicio: PedidoService = crearServicio()
+        ahora = 1000L
+        registrarPedido(servicio)
+
+        val esperando: List<Pedido> = servicio.pedidosEsperandoPreparacion(ahora = 1000L + 60_000L, minutos = 1)
+
+        assertTrue(esperando.isEmpty())
+    }
+
+    @Test
+    fun pedidosEsperandoPreparacionNoIncluyeElQueLlevaMenosDeLosMinutos() {
+        val servicio: PedidoService = crearServicio()
+        ahora = 1000L
+        registrarPedido(servicio)
+
+        val esperando: List<Pedido> = servicio.pedidosEsperandoPreparacion(ahora = 1000L + 59_999L, minutos = 1)
+
+        assertTrue(esperando.isEmpty())
+    }
+
+    @Test
+    fun pedidosEsperandoPreparacionNoIncluyeOtrosEstados() {
+        val servicio: PedidoService = crearServicio()
+        ahora = 1000L
+        listOf(
+            EstadoPedido.EN_PREPARACION,
+            EstadoPedido.EN_CAMINO,
+            EstadoPedido.ENTREGADO,
+            EstadoPedido.CANCELADO_EN_RECEPCION,
+            EstadoPedido.CANCELADO_EN_PREPARACION
+        ).forEach { estado: EstadoPedido -> registrarPedidoEnEstado(servicio = servicio, estado = estado) }
+
+        val esperando: List<Pedido> = servicio.pedidosEsperandoPreparacion(ahora = 1000L + 600_000L, minutos = 1)
+
+        assertTrue(esperando.isEmpty())
+    }
+
     private fun registrarPedidoDe(servicio: PedidoService, clienteDelPedido: Cliente): Pedido {
         val resultado: ResultadoRegistro =
             servicio.registrarPedido(cliente = clienteDelPedido, items = itemsDeUnaPizza, notas = null)
