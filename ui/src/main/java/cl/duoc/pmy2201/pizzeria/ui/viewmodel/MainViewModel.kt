@@ -6,13 +6,11 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.asLiveData
 import androidx.lifecycle.viewModelScope
 import cl.duoc.pmy2201.pizzeria.data.ClienteRepository
-import cl.duoc.pmy2201.pizzeria.data.InventarioRepository
 import cl.duoc.pmy2201.pizzeria.data.PedidoRepository
-import cl.duoc.pmy2201.pizzeria.data.ProductoRepository
-import cl.duoc.pmy2201.pizzeria.data.RepartidorRepository
 import cl.duoc.pmy2201.pizzeria.model.Cliente
 import cl.duoc.pmy2201.pizzeria.model.Pedido
 import cl.duoc.pmy2201.pizzeria.model.ResumenDia
+import cl.duoc.pmy2201.pizzeria.service.CargaDatosService
 import cl.duoc.pmy2201.pizzeria.service.RegistroPedidoService
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Deferred
@@ -26,23 +24,21 @@ import kotlinx.coroutines.launch
 /**
  * Estado de la pantalla de Inicio y de la carga inicial de la app.
  *
- * La carga inicial pide a los repositorios que lean sus datos. Esa lectura es de entrada/salida y puede tardar,
+ * La carga inicial se delega a [CargaDatosService]. Esa lectura es de entrada/salida y puede tardar,
  * por eso se hace en [dispatcherCarga] (de fondo) y no bloquea el hilo principal. Pasa por las etapas de
  * [EtapaCarga]: primero se leen los datos, luego se muestra la etapa del resumen y al final queda lista.
  *
  * El [resumen] no se calcula aquí ni se actualiza a mano: se deriva de los clientes y pedidos de los repositorios,
  * que son la única fuente de verdad. Así se actualiza solo aunque el cliente o el pedido lo registre otro ViewModel.
  *
- * @param dispatcherCarga Dispatcher donde se cargan los repositorios; por defecto [Dispatchers.IO].
+ * @param dispatcherCarga Dispatcher donde se cargan los datos; por defecto [Dispatchers.IO].
  * Se recibe por parámetro para poder reemplazarlo en las pruebas.
  * @param duracionMinimaEtapaMillis Tiempo mínimo, en milisegundos, que cada etapa de carga queda visible,
  * para que el indicador de progreso no parpadee cuando la carga es muy rápida. La espera corre en paralelo
  * con el trabajo real de la etapa, no después: si el trabajo tarda más que este mínimo, no se agrega espera.
  */
 class MainViewModel(
-    private val productoRepository: ProductoRepository,
-    private val inventarioRepository: InventarioRepository,
-    private val repartidorRepository: RepartidorRepository,
+    private val cargaDatosService: CargaDatosService,
     clienteRepository: ClienteRepository,
     pedidoRepository: PedidoRepository,
     private val registroPedidoService: RegistroPedidoService,
@@ -74,14 +70,7 @@ class MainViewModel(
 
     init {
         viewModelScope.launch {
-            val errores: List<String> = conDuracionMinima {
-                productoRepository.cargar()
-                inventarioRepository.cargar()
-                repartidorRepository.cargar()
-                productoRepository.erroresDeCarga() +
-                    inventarioRepository.erroresDeCarga() +
-                    repartidorRepository.erroresDeCarga()
-            }
+            val errores: List<String> = conDuracionMinima { cargaDatosService.cargar() }
 
             _etapaCarga.value = EtapaCarga.GENERANDO_RESUMEN
             conDuracionMinima { }

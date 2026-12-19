@@ -17,6 +17,7 @@ import cl.duoc.pmy2201.pizzeria.model.Producto
 import cl.duoc.pmy2201.pizzeria.model.Repartidor
 import cl.duoc.pmy2201.pizzeria.model.ResumenDia
 import cl.duoc.pmy2201.pizzeria.service.AsignacionRepartidorService
+import cl.duoc.pmy2201.pizzeria.service.CargaDatosService
 import cl.duoc.pmy2201.pizzeria.service.ClienteService
 import cl.duoc.pmy2201.pizzeria.service.GestionClientesService
 import cl.duoc.pmy2201.pizzeria.service.InventarioService
@@ -91,6 +92,7 @@ class IntegracionViewModelsTest {
         val repartidorRepository: RepartidorRepository,
         val clienteRepository: ClienteRepository,
         val pedidoRepository: PedidoRepository,
+        val cargaDatosService: CargaDatosService,
         val inventarioService: InventarioService,
         val pedidoService: PedidoService,
         val registroPedidoService: RegistroPedidoService,
@@ -136,12 +138,19 @@ class IntegracionViewModelsTest {
             pedidoRepository = pedidoRepository,
             reloj = { 0L }
         )
+        val productoRepository: ProductoRepository =
+            ProductoRepositoryFalso(listOf(pepperoni, napolitana), vacioHastaCargar = true)
         return Grafo(
-            productoRepository = ProductoRepositoryFalso(listOf(pepperoni, napolitana), vacioHastaCargar = true),
+            productoRepository = productoRepository,
             inventarioRepository = inventarioRepository,
             repartidorRepository = repartidorRepository,
             clienteRepository = clienteRepository,
             pedidoRepository = pedidoRepository,
+            cargaDatosService = CargaDatosService(
+                productoRepository = productoRepository,
+                inventarioRepository = inventarioRepository,
+                repartidorRepository = repartidorRepository
+            ),
             inventarioService = inventarioService,
             pedidoService = pedidoService,
             registroPedidoService = RegistroPedidoService(
@@ -156,9 +165,7 @@ class IntegracionViewModelsTest {
     }
 
     private fun crearMain(grafo: Grafo): MainViewModel = MainViewModel(
-        productoRepository = grafo.productoRepository,
-        inventarioRepository = grafo.inventarioRepository,
-        repartidorRepository = grafo.repartidorRepository,
+        cargaDatosService = grafo.cargaDatosService,
         clienteRepository = grafo.clienteRepository,
         pedidoRepository = grafo.pedidoRepository,
         registroPedidoService = grafo.registroPedidoService,

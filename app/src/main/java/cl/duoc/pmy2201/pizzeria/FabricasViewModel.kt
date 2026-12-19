@@ -22,9 +22,7 @@ import cl.duoc.pmy2201.pizzeria.ui.viewmodel.RegistroViewModel
 fun fabricaMainViewModel(contenedor: ContenedorDependencias): ViewModelProvider.Factory = viewModelFactory {
     initializer {
         MainViewModel(
-            productoRepository = contenedor.productoRepository,
-            inventarioRepository = contenedor.inventarioRepository,
-            repartidorRepository = contenedor.repartidorRepository,
+            cargaDatosService = contenedor.cargaDatosService,
             clienteRepository = contenedor.clienteRepository,
             pedidoRepository = contenedor.pedidoRepository,
             registroPedidoService = contenedor.registroPedidoService

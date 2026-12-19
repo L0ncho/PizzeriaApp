@@ -13,6 +13,7 @@ import cl.duoc.pmy2201.pizzeria.model.PizzaClasica
 import cl.duoc.pmy2201.pizzeria.model.Repartidor
 import cl.duoc.pmy2201.pizzeria.model.ResumenDia
 import cl.duoc.pmy2201.pizzeria.service.AsignacionRepartidorService
+import cl.duoc.pmy2201.pizzeria.service.CargaDatosService
 import cl.duoc.pmy2201.pizzeria.service.ClienteService
 import cl.duoc.pmy2201.pizzeria.service.InventarioService
 import cl.duoc.pmy2201.pizzeria.service.PedidoService
@@ -100,9 +101,11 @@ class MainViewModelTest {
             reloj = { 0L }
         )
         return MainViewModel(
-            productoRepository = ProductoRepositoryFalso(listOf(pepperoni)),
-            inventarioRepository = inventarioRepository,
-            repartidorRepository = repartidorRepository,
+            cargaDatosService = CargaDatosService(
+                productoRepository = ProductoRepositoryFalso(listOf(pepperoni)),
+                inventarioRepository = inventarioRepository,
+                repartidorRepository = repartidorRepository
+            ),
             clienteRepository = clienteRepository,
             pedidoRepository = pedidoRepository,
             registroPedidoService = RegistroPedidoService(clienteService = clienteService, pedidoService = pedidoService),

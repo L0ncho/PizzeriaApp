@@ -103,15 +103,14 @@ fun nombreUnico(): String =
 
 /**
  * Registra con el contenedor de la Application un pedido de una Pepperoni para [nombre] y lo retorna.
- * Antes carga los CSV; si la Application ya los cargó, `cargar()` no vuelve a leerlos. Falla la prueba
+ * Antes carga los CSV con [ContenedorDependencias.cargaDatosService]; si la Application ya los cargó, no vuelve
+ * a leerlos. Falla la prueba
  * si el pedido no queda registrado.
  */
 fun registrarPedido(nombre: String): Pedido {
     val contenedor: ContenedorDependencias =
         ApplicationProvider.getApplicationContext<PizzeriaApplication>().contenedor
-    contenedor.productoRepository.cargar()
-    contenedor.inventarioRepository.cargar()
-    contenedor.repartidorRepository.cargar()
+    contenedor.cargaDatosService.cargar()
     val pepperoni: Producto = contenedor.productoRepository.productos.value
         .first { producto: Producto -> producto.nombre == "Pepperoni" }
 

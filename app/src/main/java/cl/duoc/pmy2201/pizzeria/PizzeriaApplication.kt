@@ -14,11 +14,12 @@ import kotlinx.coroutines.launch
  * con los assets de la aplicación y las preferencias de cuentas ([ARCHIVO_CUENTAS]). Como la Application vive mientras viva el proceso, el contenedor
  * sobrevive a la rotación y todas las Activities y ViewModels usan las mismas instancias.
  *
- * Después de crear el contenedor lanza en segundo plano la carga de productos, inventario y repartidores.
- * Así los datos existen aunque Android abra la app directamente en una Activity distinta de Inicio
- * (por ejemplo, al restaurar la sección que estaba al frente), donde [cl.duoc.pmy2201.pizzeria.ui.viewmodel.MainViewModel]
- * no se crea. Cuando sí se abre Inicio, el ViewModel también llama a `cargar()` para mostrar sus etapas;
- * no hay doble lectura porque `cargar()` es `@Synchronized` y no vuelve a leer los archivos si ya se cargaron.
+ * Después de crear el contenedor lanza en segundo plano la carga de datos con
+ * [ContenedorDependencias.cargaDatosService]. Así los datos existen aunque Android abra la app directamente en una
+ * Activity distinta de Inicio (por ejemplo, al restaurar la sección que estaba al frente), donde
+ * [cl.duoc.pmy2201.pizzeria.ui.viewmodel.MainViewModel] no se crea. Cuando sí se abre Inicio, el ViewModel usa el mismo
+ * servicio para mostrar sus etapas; no hay doble lectura porque el `cargar()` de cada repositorio es `@Synchronized`
+ * y no vuelve a leer los archivos si ya se cargaron.
  *
  * También crea el canal de notificaciones de repartos ([EntregaService.CANAL_REPARTOS]). Desde API 26 toda
  * notificación necesita un canal; crearlo aquí asegura que exista antes de la primera, y crearlo de nuevo
@@ -63,9 +64,7 @@ class PizzeriaApplication : Application() {
         crearCanalRecordatorios()
         crearCanalPromociones()
         alcanceAplicacion.launch {
-            contenedor.productoRepository.cargar()
-            contenedor.inventarioRepository.cargar()
-            contenedor.repartidorRepository.cargar()
+            contenedor.cargaDatosService.cargar()
         }
         recordatorioPedidos = RecordatorioPedidos(
             contexto = this,

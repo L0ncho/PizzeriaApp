@@ -18,6 +18,7 @@ import cl.duoc.pmy2201.pizzeria.data.SesionRepository
 import cl.duoc.pmy2201.pizzeria.data.SesionRepositoryEnMemoria
 import cl.duoc.pmy2201.pizzeria.service.AsignacionRepartidorService
 import cl.duoc.pmy2201.pizzeria.service.AutenticacionService
+import cl.duoc.pmy2201.pizzeria.service.CargaDatosService
 import cl.duoc.pmy2201.pizzeria.service.ClienteService
 import cl.duoc.pmy2201.pizzeria.service.GestionClientesService
 import cl.duoc.pmy2201.pizzeria.service.InventarioService
@@ -53,6 +54,13 @@ class ContenedorDependencias(assetManager: AssetManager, preferenciasCuentas: Sh
 
     /** Repartidores leídos desde `repartidores.csv`. */
     val repartidorRepository: RepartidorRepository = RepartidorRepositoryCsv(lectorCsv)
+
+    /** Carga inicial de productos, inventario y repartidores. */
+    val cargaDatosService: CargaDatosService = CargaDatosService(
+        productoRepository = productoRepository,
+        inventarioRepository = inventarioRepository,
+        repartidorRepository = repartidorRepository
+    )
 
     /** Clientes registrados en el día, solo en memoria. */
     val clienteRepository: ClienteRepository = ClienteRepositoryEnMemoria()
