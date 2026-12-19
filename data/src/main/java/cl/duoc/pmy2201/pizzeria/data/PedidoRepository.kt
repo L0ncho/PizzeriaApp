@@ -12,6 +12,9 @@ interface PedidoRepository {
     /** Pedidos del día, en orden de registro. */
     val pedidos: StateFlow<List<Pedido>>
 
+    /** Cantidad de pedidos agregados en el día, incluidos los que después se eliminaron. */
+    val totalRegistrados: Int
+
     /** Agrega [pedido] al final de [pedidos]. */
     fun agregar(pedido: Pedido)
 
@@ -20,4 +23,7 @@ interface PedidoRepository {
      * Se usa para guardar la copia de un pedido que cambió de estado o de repartidor.
      */
     fun reemplazar(pedido: Pedido)
+
+    /** Quita de [pedidos] el pedido con id [idPedido] y publica la lista. No reduce [totalRegistrados]. */
+    fun eliminar(idPedido: Int)
 }

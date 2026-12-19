@@ -36,6 +36,11 @@ fun normalizarTelefono(texto: String): String? {
 }
 
 /**
+ * Retorna [texto] en minúsculas y sin espacios, para comparar búsquedas sin distinguir mayúsculas ni espacios.
+ */
+fun normalizarBusqueda(texto: String): String = texto.lowercase().replace(" ", "")
+
+/**
  * Da formato a un teléfono normalizado:
  * - chileno (+56 seguido de 9 dígitos) como `+56 (X) XXXX-XXXX`, por ejemplo `"+56931717552"` → `"+56 (9) 3171-7552"`;
  * - internacional (+ y código de 2 dígitos seguido de 10 dígitos) como `+XX (XXX) XXX-XXXX`,

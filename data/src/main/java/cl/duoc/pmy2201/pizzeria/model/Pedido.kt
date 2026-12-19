@@ -16,8 +16,11 @@ import java.time.LocalDate
  * @property direccionEntrega Dirección donde se entrega este pedido; por defecto, la dirección del [cliente].
  * Es propia de cada pedido para que un cliente registrado pueda pedir a otra dirección sin cambiar la suya.
  * @property estado Estado actual del pedido; por defecto, [EstadoPedido.RECEPCIONADO].
+ * @property historial Estados por los que pasó el pedido, en orden y con su momento; por defecto, solo el
+ * [estado] inicial con la hora actual.
  *
- * El pedido no se modifica después de creado: cada cambio de [estado] o [repartidor] crea una copia con [copiar].
+ * El pedido no se modifica después de creado: cada cambio de [estado] o [repartidor] crea una copia con [copiar]
+ * o [cambiarEstado].
  */
 class Pedido(
     val idPedido: Int,
@@ -27,7 +30,8 @@ class Pedido(
     val repartidor: Repartidor? = null,
     val fecha: LocalDate = LocalDate.now(),
     val direccionEntrega: String = cliente.direccion,
-    val estado: EstadoPedido = EstadoPedido.RECEPCIONADO
+    val estado: EstadoPedido = EstadoPedido.RECEPCIONADO,
+    val historial: List<CambioEstado> = listOf(CambioEstado(estado = estado, momento = System.currentTimeMillis()))
 ) {
 
     /**
@@ -64,7 +68,8 @@ class Pedido(
      * El nuevo pedido recibe un identificador propio desde [ID_INICIAL_COMBINADOS], usa el [cliente], la [fecha]
      * y la [direccionEntrega] de este pedido, no tiene repartidor
      * y parte en estado [EstadoPedido.RECEPCIONADO] (Recepcionado).
-     * Los items se suman; si un producto está en ambos (según `==`), queda una sola línea con la cantidad sumada.
+     * Los items se suman; si un producto (según `==`) está en ambos con el mismo tamaño, queda una sola línea
+     * con la cantidad sumada. El mismo producto en tamaños distintos queda en líneas separadas.
      * Las notas que no son null se unen con " / ". El total se recalcula con [calcularTotal], incluidos los descuentos.
      * No modifica los pedidos originales.
      *
@@ -84,8 +89,8 @@ class Pedido(
         require(direccionEntrega.trim().equals(otro.direccionEntrega.trim(), ignoreCase = true)) {
             "No se pueden combinar los pedidos $idPedido y ${otro.idPedido}: tienen direcciones de entrega distintas."
         }
-        val cantidadesPorProducto: Map<Producto, Int> = (items + otro.items)
-            .groupingBy { item: ItemPedido -> item.producto }
+        val cantidadesPorProducto: Map<Pair<Producto, TamanoPizza>, Int> = (items + otro.items)
+            .groupingBy { item: ItemPedido -> Pair(item.producto, item.tamano) }
             .fold(0) { acumulado: Int, item: ItemPedido -> acumulado + item.cantidad }
         require(cantidadesPorProducto.values.all { cantidad: Int -> esCantidadValida(cantidad) }) {
             "No se pueden combinar los pedidos $idPedido y ${otro.idPedido}: " +
@@ -95,9 +100,10 @@ class Pedido(
             "No se pueden combinar los pedidos $idPedido y ${otro.idPedido}: " +
                 "el total superaría el máximo de ${RANGO_CANTIDAD_PIZZAS.last} pizzas."
         }
-        val itemsCombinados: List<ItemPedido> = cantidadesPorProducto.map { entrada: Map.Entry<Producto, Int> ->
-            ItemPedido(producto = entrada.key, cantidad = entrada.value)
-        }
+        val itemsCombinados: List<ItemPedido> =
+            cantidadesPorProducto.map { entrada: Map.Entry<Pair<Producto, TamanoPizza>, Int> ->
+                ItemPedido(producto = entrada.key.first, cantidad = entrada.value, tamano = entrada.key.second)
+            }
         val notasCombinadas: String? = listOfNotNull(notas, otro.notas)
             .joinToString(" / ")
             .takeIf { texto: String -> texto.isNotEmpty() }
@@ -140,15 +146,16 @@ class Pedido(
 
     /**
      * Retorna un pedido nuevo con el mismo [idPedido], [items], [notas], [fecha] y [direccionEntrega],
-     * y con el [estado], el [repartidor] y el [cliente] indicados. No modifica este pedido.
-     * No valida la transición de estado: eso lo hacen los servicios.
+     * y con el [estado], el [repartidor], el [cliente] y el [historial] indicados. No modifica este pedido.
+     * No valida la transición de estado ni agrega al historial: para un cambio de estado usar [cambiarEstado].
      * Se crea una copia en vez de modificar el pedido para que el repositorio publique una lista distinta
      * y su `StateFlow` emita.
      */
     fun copiar(
         estado: EstadoPedido = this.estado,
         repartidor: Repartidor? = this.repartidor,
-        cliente: Cliente = this.cliente
+        cliente: Cliente = this.cliente,
+        historial: List<CambioEstado> = this.historial
     ): Pedido = Pedido(
         idPedido = idPedido,
         cliente = cliente,
@@ -157,7 +164,18 @@ class Pedido(
         repartidor = repartidor,
         fecha = fecha,
         direccionEntrega = direccionEntrega,
-        estado = estado
+        estado = estado,
+        historial = historial
+    )
+
+    /**
+     * Retorna una copia en [estado], con el [repartidor] indicado, y agrega al [historial] el cambio con su [momento].
+     * No modifica este pedido ni valida la transición: eso lo hacen los servicios.
+     */
+    fun cambiarEstado(estado: EstadoPedido, momento: Long, repartidor: Repartidor? = this.repartidor): Pedido = copiar(
+        estado = estado,
+        repartidor = repartidor,
+        historial = historial + CambioEstado(estado = estado, momento = momento)
     )
 
     companion object {

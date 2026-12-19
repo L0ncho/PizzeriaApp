@@ -12,5 +12,12 @@ enum class EstadoPedido(val descripcion: String, val completado: Boolean) {
     EN_CAMINO("En camino", false),
     ENTREGADO("Entregado", true),
     CANCELADO_EN_RECEPCION("Cancelado en recepción", false),
-    CANCELADO_EN_PREPARACION("Cancelado en preparación", false)
+    CANCELADO_EN_PREPARACION("Cancelado en preparación", false);
+
+    /** Indica si el pedido todavía no termina: es `true` en [RECEPCIONADO], [EN_PREPARACION] y [EN_CAMINO]. */
+    val enCurso: Boolean
+        get() = when (this) {
+            RECEPCIONADO, EN_PREPARACION, EN_CAMINO -> true
+            ENTREGADO, CANCELADO_EN_RECEPCION, CANCELADO_EN_PREPARACION -> false
+        }
 }

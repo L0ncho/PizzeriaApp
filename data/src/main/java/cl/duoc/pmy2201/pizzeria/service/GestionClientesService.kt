@@ -3,11 +3,11 @@ package cl.duoc.pmy2201.pizzeria.service
 import cl.duoc.pmy2201.pizzeria.data.ClienteRepository
 import cl.duoc.pmy2201.pizzeria.data.PedidoRepository
 import cl.duoc.pmy2201.pizzeria.model.Cliente
-import cl.duoc.pmy2201.pizzeria.model.EstadoPedido
 import cl.duoc.pmy2201.pizzeria.model.Pedido
 import cl.duoc.pmy2201.pizzeria.util.esCorreoValido
 import cl.duoc.pmy2201.pizzeria.util.esDireccionValida
 import cl.duoc.pmy2201.pizzeria.util.esNombreValido
+import cl.duoc.pmy2201.pizzeria.util.normalizarBusqueda
 import cl.duoc.pmy2201.pizzeria.util.normalizarTelefono
 
 /**
@@ -74,7 +74,7 @@ class GestionClientesService(
      * En preparación o En camino; si no, [ResultadoEliminacion.Eliminado]. Sus pedidos terminados se conservan.
      */
     fun eliminar(cliente: Cliente): ResultadoEliminacion {
-        val conPedidosEnCurso: Boolean = pedidosDe(cliente).any { pedido: Pedido -> pedido.estado in ESTADOS_EN_CURSO }
+        val conPedidosEnCurso: Boolean = pedidosDe(cliente).any { pedido: Pedido -> pedido.estado.enCurso }
         if (conPedidosEnCurso) return ResultadoEliminacion.ConPedidosEnCurso
 
         clienteRepository.eliminar(cliente)
@@ -115,11 +115,4 @@ class GestionClientesService(
         direccion = datos.direccion.trim(),
         preferencias = datos.preferencias.trim()
     )
-
-    private fun normalizarBusqueda(texto: String): String = texto.lowercase().replace(" ", "")
-
-    private companion object {
-        val ESTADOS_EN_CURSO: Set<EstadoPedido> =
-            setOf(EstadoPedido.RECEPCIONADO, EstadoPedido.EN_PREPARACION, EstadoPedido.EN_CAMINO)
-    }
 }

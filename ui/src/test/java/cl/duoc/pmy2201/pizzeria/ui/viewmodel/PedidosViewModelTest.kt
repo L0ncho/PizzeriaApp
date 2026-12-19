@@ -83,7 +83,8 @@ class PedidosViewModelTest {
     private fun crearPedidoService(repartidorRepository: RepartidorRepositoryFalso): PedidoService = PedidoService(
         inventarioService = InventarioService(inventarioRepository),
         asignacionRepartidorService = AsignacionRepartidorService(repartidorRepository),
-        pedidoRepository = pedidoRepository
+        pedidoRepository = pedidoRepository,
+        reloj = { 0L }
     )
 
     private fun crearViewModel(

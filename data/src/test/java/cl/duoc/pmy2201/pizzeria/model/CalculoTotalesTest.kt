@@ -150,4 +150,60 @@ class CalculoTotalesTest {
         assertFalse(estaEnPeriodoPromocion(LocalDate.of(2026, 11, 2)))
         assertFalse(estaEnPeriodoPromocion(LocalDate.of(2026, 11, 18)))
     }
+
+    @Test
+    fun unaFamiliarSumaElRecargoAlSubtotal() {
+        val totales: TotalesPedido = calcularTotales(
+            items = listOf(ItemPedido(producto = pepperoni, cantidad = 1, tamano = TamanoPizza.FAMILIAR)),
+            fecha = fechaFueraDePromocion
+        )
+
+        assertEquals(15990.0, totales.subtotal, tolerancia)
+        assertEquals(0.0, totales.descuentoCantidad, tolerancia)
+        assertEquals(0.0, totales.descuentoPromocion, tolerancia)
+        assertEquals(15990.0, totales.total, tolerancia)
+    }
+
+    @Test
+    fun cuatroFamiliaresTienenDescuentoDel10PorCientoSobreElSubtotalConRecargo() {
+        val totales: TotalesPedido = calcularTotales(
+            items = listOf(ItemPedido(producto = pepperoni, cantidad = 4, tamano = TamanoPizza.FAMILIAR)),
+            fecha = fechaFueraDePromocion
+        )
+
+        assertEquals(63960.0, totales.subtotal, tolerancia)
+        assertEquals(6396.0, totales.descuentoCantidad, tolerancia)
+        assertEquals(0.0, totales.descuentoPromocion, tolerancia)
+        assertEquals(57564.0, totales.total, tolerancia)
+    }
+
+    @Test
+    fun familiarPromocionableEnPeriodoAplicaPromocionSobreElSubtotalConRecargo() {
+        val totales: TotalesPedido = calcularTotales(
+            items = listOf(
+                ItemPedido(producto = jamonChampinon, cantidad = 1, tamano = TamanoPizza.FAMILIAR),
+                ItemPedido(producto = cuatroQuesos, cantidad = 1, tamano = TamanoPizza.FAMILIAR)
+            ),
+            fecha = fechaEnPromocion
+        )
+
+        assertEquals(33480.0, totales.subtotal, tolerancia)
+        assertEquals(0.0, totales.descuentoCantidad, tolerancia)
+        assertEquals(2323.5, totales.descuentoPromocion, tolerancia)
+        assertEquals(31156.5, totales.total, tolerancia)
+    }
+
+    @Test
+    fun medianaYFamiliarSeSumanCadaUnaConSuPrecio() {
+        val totales: TotalesPedido = calcularTotales(
+            items = listOf(
+                ItemPedido(producto = pepperoni, cantidad = 1, tamano = TamanoPizza.MEDIANA),
+                ItemPedido(producto = pepperoni, cantidad = 1, tamano = TamanoPizza.FAMILIAR)
+            ),
+            fecha = fechaFueraDePromocion
+        )
+
+        assertEquals(27980.0, totales.subtotal, tolerancia)
+        assertEquals(27980.0, totales.total, tolerancia)
+    }
 }

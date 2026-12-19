@@ -328,6 +328,95 @@ class PedidoTest {
         assertNull(original.repartidor)
     }
 
+    @Test
+    fun plusAgrupaPorProductoYTamano() {
+        val primero: Pedido = Pedido(
+            idPedido = 1,
+            cliente = ana,
+            items = listOf(
+                ItemPedido(producto = pepperoni, cantidad = 2, tamano = TamanoPizza.MEDIANA),
+                ItemPedido(producto = pepperoni, cantidad = 1, tamano = TamanoPizza.FAMILIAR)
+            ),
+            notas = null,
+            fecha = fecha
+        )
+        val segundo: Pedido = Pedido(
+            idPedido = 2,
+            cliente = ana,
+            items = listOf(
+                ItemPedido(producto = pepperoni, cantidad = 1, tamano = TamanoPizza.MEDIANA),
+                ItemPedido(producto = pepperoni, cantidad = 2, tamano = TamanoPizza.FAMILIAR),
+                ItemPedido(producto = napolitana, cantidad = 1, tamano = TamanoPizza.FAMILIAR)
+            ),
+            notas = null,
+            fecha = fecha
+        )
+
+        val combinado: Pedido = primero + segundo
+
+        assertEquals(
+            listOf(
+                ItemPedido(producto = pepperoni, cantidad = 3, tamano = TamanoPizza.MEDIANA),
+                ItemPedido(producto = pepperoni, cantidad = 3, tamano = TamanoPizza.FAMILIAR),
+                ItemPedido(producto = napolitana, cantidad = 1, tamano = TamanoPizza.FAMILIAR)
+            ),
+            combinado.items
+        )
+        assertEquals(98930.0, combinado.calcularTotal().subtotal, tolerancia)
+    }
+
+    @Test
+    fun pedidoNuevoTieneSuEstadoInicialEnElHistorial() {
+        val antes: Long = System.currentTimeMillis()
+
+        val pedido: Pedido = crearPedido(idPedido = 1, cliente = ana, producto = pepperoni, cantidad = 1)
+
+        val despues: Long = System.currentTimeMillis()
+        val cambio: CambioEstado = pedido.historial.single()
+        assertEquals(EstadoPedido.RECEPCIONADO, cambio.estado)
+        assertTrue(cambio.momento in antes..despues)
+    }
+
+    @Test
+    fun cambiarEstadoAgregaAlHistorialSinModificarElOriginal() {
+        val original: Pedido = Pedido(
+            idPedido = 7,
+            cliente = ana,
+            items = listOf(ItemPedido(producto = pepperoni, cantidad = 1)),
+            notas = null,
+            fecha = fecha,
+            historial = listOf(CambioEstado(estado = EstadoPedido.RECEPCIONADO, momento = 100L))
+        )
+        val repartidor: Repartidor = Repartidor(
+            id = 1,
+            nombre = "Matías Rojas",
+            telefono = "+56911111111",
+            disponible = false,
+            distanciaKm = 3.5
+        )
+
+        val enPreparacion: Pedido = original.cambiarEstado(estado = EstadoPedido.EN_PREPARACION, momento = 200L)
+        val enCamino: Pedido = enPreparacion.cambiarEstado(
+            estado = EstadoPedido.EN_CAMINO,
+            momento = 300L,
+            repartidor = repartidor
+        )
+
+        assertEquals(EstadoPedido.EN_CAMINO, enCamino.estado)
+        assertSame(repartidor, enCamino.repartidor)
+        assertEquals(
+            listOf(
+                CambioEstado(estado = EstadoPedido.RECEPCIONADO, momento = 100L),
+                CambioEstado(estado = EstadoPedido.EN_PREPARACION, momento = 200L),
+                CambioEstado(estado = EstadoPedido.EN_CAMINO, momento = 300L)
+            ),
+            enCamino.historial
+        )
+        assertEquals(listOf(CambioEstado(estado = EstadoPedido.RECEPCIONADO, momento = 100L)), original.historial)
+        assertEquals(EstadoPedido.RECEPCIONADO, original.estado)
+        assertEquals(enCamino.historial, enCamino.copiar(cliente = pedro).historial)
+    }
+
     private fun crearPedidoEnEstado(estado: EstadoPedido): Pedido =
         crearPedido(idPedido = 1, cliente = ana, producto = pepperoni, cantidad = 1).copiar(estado = estado)
 }

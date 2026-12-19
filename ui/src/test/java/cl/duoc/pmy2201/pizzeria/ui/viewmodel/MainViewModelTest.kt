@@ -96,7 +96,8 @@ class MainViewModelTest {
         val pedidoService: PedidoService = PedidoService(
             inventarioService = InventarioService(inventarioRepository),
             asignacionRepartidorService = AsignacionRepartidorService(repartidorRepository),
-            pedidoRepository = pedidoRepository
+            pedidoRepository = pedidoRepository,
+            reloj = { 0L }
         )
         return MainViewModel(
             productoRepository = ProductoRepositoryFalso(listOf(pepperoni)),

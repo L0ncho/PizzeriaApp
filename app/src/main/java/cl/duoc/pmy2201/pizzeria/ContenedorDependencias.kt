@@ -82,11 +82,12 @@ class ContenedorDependencias(assetManager: AssetManager, preferenciasCuentas: Sh
     private val asignacionRepartidorService: AsignacionRepartidorService =
         AsignacionRepartidorService(repartidorRepository)
 
-    /** Registro de pedidos y cambios de estado: avanzar y cancelar. */
+    /** Registro de pedidos, cambios de estado (avanzar y cancelar), eliminación y listado con filtro. */
     val pedidoService: PedidoService = PedidoService(
         inventarioService = inventarioService,
         asignacionRepartidorService = asignacionRepartidorService,
-        pedidoRepository = pedidoRepository
+        pedidoRepository = pedidoRepository,
+        reloj = System::currentTimeMillis
     )
 
     /** Validación y registro de una solicitud de pedido completa (cliente y pedido). */

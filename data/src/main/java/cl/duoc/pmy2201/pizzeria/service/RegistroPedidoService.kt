@@ -28,7 +28,7 @@ class RegistroPedidoService(
      *   - [CampoPedido.PRODUCTO] si no queda ningún item.
      *   - [CampoPedido.CANTIDAD] si hay items y alguna cantidad, o la suma de todas, no cumple [esCantidadValida].
      *     No se marca cuando no hay items, para no repetir el error de [CampoPedido.PRODUCTO].
-     * - El pedido se registra con todos los items.
+     * - El pedido se registra con todos los items, todos con el [SolicitudPedido.tamano] de la solicitud.
      * - Si el cliente no existe (ver [ClienteService.buscar]), se registra antes de intentar el pedido,
      *   por lo que queda agregado aunque el pedido luego no se registre.
      * - La dirección del formulario, sin espacios en los extremos, se usa como dirección de entrega del pedido.
@@ -43,7 +43,9 @@ class RegistroPedidoService(
         val correo: String? = solicitud.correo.trim().takeIf { texto: String -> texto.isNotEmpty() }
         val items: List<ItemPedido> = solicitud.cantidades
             .filter { entrada: Map.Entry<Producto, Int> -> entrada.value > 0 }
-            .map { entrada: Map.Entry<Producto, Int> -> ItemPedido(producto = entrada.key, cantidad = entrada.value) }
+            .map { entrada: Map.Entry<Producto, Int> ->
+                ItemPedido(producto = entrada.key, cantidad = entrada.value, tamano = solicitud.tamano)
+            }
         val cantidadesValidas: Boolean =
             items.all { item: ItemPedido -> esCantidadValida(item.cantidad) } &&
                 esCantidadValida(items.sumOf { item: ItemPedido -> item.cantidad })

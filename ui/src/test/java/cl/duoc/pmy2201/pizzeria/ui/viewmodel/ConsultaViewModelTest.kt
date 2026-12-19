@@ -87,7 +87,8 @@ class ConsultaViewModelTest {
     private val pedidoService: PedidoService = PedidoService(
         inventarioService = inventarioService,
         asignacionRepartidorService = AsignacionRepartidorService(repartidorRepository),
-        pedidoRepository = pedidoRepository
+        pedidoRepository = pedidoRepository,
+        reloj = { 0L }
     )
 
     /** Quita los observadores registrados con [observar]; se ejecutan al terminar cada prueba. */

@@ -1,6 +1,7 @@
 package cl.duoc.pmy2201.pizzeria.service
 
 import cl.duoc.pmy2201.pizzeria.data.PedidoRepository
+import cl.duoc.pmy2201.pizzeria.model.CambioEstado
 import cl.duoc.pmy2201.pizzeria.model.Cliente
 import cl.duoc.pmy2201.pizzeria.model.EstadoPedido
 import cl.duoc.pmy2201.pizzeria.model.ItemPedido
@@ -8,23 +9,26 @@ import cl.duoc.pmy2201.pizzeria.model.Pedido
 import cl.duoc.pmy2201.pizzeria.model.Repartidor
 import cl.duoc.pmy2201.pizzeria.util.RANGO_CANTIDAD_PIZZAS
 import cl.duoc.pmy2201.pizzeria.util.esCantidadValida
+import cl.duoc.pmy2201.pizzeria.util.normalizarBusqueda
 
 /**
- * Registra los pedidos del día y los hace avanzar o los cancela: verifica, descuenta y devuelve ingredientes,
- * asigna y libera repartidores, y crea cada pedido con idPedido autoincremental, partiendo en 1.
+ * Registra los pedidos del día, los hace avanzar, los cancela, los elimina y los lista: verifica, descuenta y
+ * devuelve ingredientes, asigna y libera repartidores, y crea cada pedido con idPedido autoincremental, partiendo en 1.
  * No guarda datos propios: los pedidos se guardan y se leen en [pedidoRepository].
+ * Cada cambio de estado se agrega al historial del pedido con la hora de [reloj], en milisegundos.
  *
  * El `repartidor` guardado en un pedido es una foto de quién lo lleva o lo entregó; su disponibilidad vigente
  * se lee del repositorio de repartidores, no del pedido.
  *
- * [registrarPedido], [avanzarEstado] y [cancelar] son `@Synchronized` porque leen y escriben pedidos, inventario
- * y repartidores en varios pasos, y más adelante un servicio de Android cambiará estados desde segundo plano
+ * [registrarPedido], [avanzarEstado], [cancelar] y [eliminar] son `@Synchronized` porque leen y escriben pedidos,
+ * inventario y repartidores en varios pasos, y un servicio de Android cambia estados desde segundo plano
  * mientras el operador usa la app. Así ninguna de estas operaciones ve ni deja un estado a medias.
  */
 class PedidoService(
     private val inventarioService: InventarioService,
     private val asignacionRepartidorService: AsignacionRepartidorService,
-    private val pedidoRepository: PedidoRepository
+    private val pedidoRepository: PedidoRepository,
+    private val reloj: () -> Long
 ) {
 
     /**
@@ -34,11 +38,12 @@ class PedidoService(
      * - [ResultadoRegistro.Rechazado] si faltan ingredientes; no se modifica el inventario.
      * - [ResultadoRegistro.Registrado] si hay ingredientes: descuenta las cantidades acumuladas de todos
      *   los items en una sola operación, crea el pedido en [EstadoPedido.RECEPCIONADO] y sin repartidor
-     *   (se asigna al pasar a En camino, ver [avanzarEstado]) y lo guarda en el repositorio.
-     *   Su idPedido es la cantidad de pedidos ya guardados + 1.
+     *   (se asigna al pasar a En camino, ver [avanzarEstado]), con Recepcionado en su historial, y lo guarda
+     *   en el repositorio. Su idPedido es [PedidoRepository.totalRegistrados] + 1, así nunca repite el de
+     *   un pedido eliminado.
      *
      * La capacidad se comprueba antes de guardar, porque el repositorio lanza una excepción si ya no caben pedidos.
-     * Los pedidos cancelados siguen guardados, así que también cuentan para la capacidad.
+     * Se cuenta con [PedidoRepository.totalRegistrados]: los pedidos cancelados y los eliminados también cuentan.
      * Es `@Synchronized` por lo explicado en el KDoc de la clase.
      *
      * @throws IllegalArgumentException si la cantidad de algún item, o la suma de todas, queda fuera de
@@ -58,19 +63,21 @@ class PedidoService(
         require(esCantidadValida(items.sumOf { item: ItemPedido -> item.cantidad })) {
             "No se puede registrar el pedido: el total supera el máximo de ${RANGO_CANTIDAD_PIZZAS.last} pizzas."
         }
-        val cantidadPedidos: Int = pedidoRepository.pedidos.value.size
-        if (cantidadPedidos >= CAPACIDAD_PEDIDOS_DIA) return ResultadoRegistro.SinCapacidad
+        val registrados: Int = pedidoRepository.totalRegistrados
+        if (registrados >= CAPACIDAD_PEDIDOS_DIA) return ResultadoRegistro.SinCapacidad
 
         return when (val verificacion: ResultadoVerificacion = inventarioService.verificar(items)) {
             is ResultadoVerificacion.Insuficiente -> ResultadoRegistro.Rechazado(resultado = verificacion)
             ResultadoVerificacion.Disponible -> {
                 inventarioService.prepararLote(items)
                 val pedido: Pedido = Pedido(
-                    idPedido = cantidadPedidos + 1,
+                    idPedido = registrados + 1,
                     cliente = cliente,
                     items = items,
                     notas = notas,
-                    direccionEntrega = direccionEntrega
+                    direccionEntrega = direccionEntrega,
+                    estado = EstadoPedido.RECEPCIONADO,
+                    historial = listOf(CambioEstado(estado = EstadoPedido.RECEPCIONADO, momento = reloj()))
                 )
                 pedidoRepository.agregar(pedido)
                 ResultadoRegistro.Registrado(pedido = pedido)
@@ -89,6 +96,7 @@ class PedidoService(
      *   no puede entregarlo, retorna [ResultadoCambioEstado.NoPermitido].
      * - En los demás casos solo cambia el estado.
      *
+     * Cada avance agrega el estado nuevo al historial del pedido; si no avanza, el historial no cambia.
      * El pedido nuevo reemplaza al anterior en el repositorio y se retorna en [ResultadoCambioEstado.Actualizado].
      * Es `@Synchronized` por lo explicado en el KDoc de la clase.
      */
@@ -101,16 +109,19 @@ class PedidoService(
             EstadoPedido.EN_CAMINO -> {
                 val repartidor: Repartidor = asignacionRepartidorService.asignar()
                     ?: return ResultadoCambioEstado.SinRepartidor
-                pedido.copiar(estado = siguiente, repartidor = repartidor)
+                pedido.cambiarEstado(estado = siguiente, momento = reloj(), repartidor = repartidor)
             }
             EstadoPedido.ENTREGADO -> {
                 val repartidor: Repartidor = pedido.repartidor ?: return ResultadoCambioEstado.NoPermitido
                 val entregado: Pedido = repartidor.entregarPedido(pedido) ?: return ResultadoCambioEstado.NoPermitido
-                pedidoRepository.reemplazar(entregado)
+                val conHistorial: Pedido = entregado.copiar(
+                    historial = entregado.historial + CambioEstado(estado = entregado.estado, momento = reloj())
+                )
+                pedidoRepository.reemplazar(conHistorial)
                 asignacionRepartidorService.liberar(idRepartidor = repartidor.id)
-                return ResultadoCambioEstado.Actualizado(pedido = entregado)
+                return ResultadoCambioEstado.Actualizado(pedido = conHistorial)
             }
-            else -> pedido.copiar(estado = siguiente)
+            else -> pedido.cambiarEstado(estado = siguiente, momento = reloj())
         }
 
         pedidoRepository.reemplazar(actualizado)
@@ -125,8 +136,8 @@ class PedidoService(
      *   porque todavía no se usaron.
      * - En En preparación pasa a Cancelado en preparación y los ingredientes no vuelven, porque ya se usaron.
      *
-     * El pedido cancelado reemplaza al anterior en el repositorio, por lo que sigue contando para
-     * [CAPACIDAD_PEDIDOS_DIA], y se retorna en [ResultadoCambioEstado.Actualizado].
+     * La cancelación se agrega al historial del pedido. El pedido cancelado reemplaza al anterior en el repositorio,
+     * por lo que sigue contando para [CAPACIDAD_PEDIDOS_DIA], y se retorna en [ResultadoCambioEstado.Actualizado].
      * Es `@Synchronized` por lo explicado en el KDoc de la clase.
      *
      * @throws IllegalArgumentException o [ArithmeticException] si no se pueden devolver los ingredientes
@@ -140,9 +151,47 @@ class PedidoService(
         if (cancelacion == EstadoPedido.CANCELADO_EN_RECEPCION) {
             inventarioService.devolver(pedido.items)
         }
-        val cancelado: Pedido = pedido.copiar(estado = cancelacion)
+        val cancelado: Pedido = pedido.cambiarEstado(estado = cancelacion, momento = reloj())
         pedidoRepository.reemplazar(cancelado)
         return ResultadoCambioEstado.Actualizado(pedido = cancelado)
+    }
+
+    /**
+     * Elimina el pedido con id [idPedido]: [ResultadoEliminacionPedido.NoEncontrado] si no existe,
+     * [ResultadoEliminacionPedido.EnCurso] si todavía está en curso (ver [EstadoPedido.enCurso]) y, si fue
+     * entregado o cancelado, lo quita del repositorio y retorna [ResultadoEliminacionPedido.Eliminado].
+     * No toca el inventario ni los repartidores. El pedido eliminado sigue contando para [CAPACIDAD_PEDIDOS_DIA]
+     * y su id no se reutiliza (ver [registrarPedido]).
+     * Es `@Synchronized` por lo explicado en el KDoc de la clase.
+     */
+    @Synchronized
+    fun eliminar(idPedido: Int): ResultadoEliminacionPedido {
+        val pedido: Pedido = buscarPorId(idPedido) ?: return ResultadoEliminacionPedido.NoEncontrado
+        if (pedido.estado.enCurso) return ResultadoEliminacionPedido.EnCurso
+
+        pedidoRepository.eliminar(idPedido)
+        return ResultadoEliminacionPedido.Eliminado
+    }
+
+    /**
+     * Retorna los pedidos que pasan el [filtro] y cuyo cliente tiene un nombre o teléfono que contiene [busqueda]
+     * (sin distinguir mayúsculas ni espacios, ver [normalizarBusqueda]), en orden de registro.
+     * Una búsqueda vacía incluye todos los pedidos.
+     */
+    fun listar(filtro: FiltroPedidos, busqueda: String): List<Pedido> {
+        val buscado: String = normalizarBusqueda(busqueda)
+        return pedidoRepository.pedidos.value.filter { pedido: Pedido ->
+            val pasaFiltro: Boolean = when (filtro) {
+                FiltroPedidos.TODOS -> true
+                FiltroPedidos.EN_CURSO -> pedido.estado.enCurso
+                FiltroPedidos.ENTREGADOS -> pedido.estado == EstadoPedido.ENTREGADO
+                FiltroPedidos.CANCELADOS -> pedido.estado in ESTADOS_CANCELADOS
+            }
+            val coincide: Boolean = buscado.isEmpty() ||
+                normalizarBusqueda(pedido.cliente.nombre).contains(buscado) ||
+                normalizarBusqueda(pedido.cliente.telefono).contains(buscado)
+            pasaFiltro && coincide
+        }
     }
 
     /** Devuelve los pedidos registrados en el día como arreglo, en orden de registro. */
@@ -162,5 +211,8 @@ class PedidoService(
 
     companion object {
         const val CAPACIDAD_PEDIDOS_DIA: Int = 100
+
+        private val ESTADOS_CANCELADOS: Set<EstadoPedido> =
+            setOf(EstadoPedido.CANCELADO_EN_RECEPCION, EstadoPedido.CANCELADO_EN_PREPARACION)
     }
 }

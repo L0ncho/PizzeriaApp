@@ -102,7 +102,8 @@ class RegistroViewModelTest {
                     )
                 )
             ),
-            pedidoRepository = pedidoRepository
+            pedidoRepository = pedidoRepository,
+            reloj = { 0L }
         )
         return RegistroViewModel(
             productoRepository = ProductoRepositoryFalso(listOf(pepperoni, napolitana)),

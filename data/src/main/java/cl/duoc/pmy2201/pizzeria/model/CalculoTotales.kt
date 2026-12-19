@@ -39,8 +39,10 @@ fun estaEnPeriodoPromocion(fecha: LocalDate): Boolean = fecha in PERIODO_PROMOCI
 /**
  * Calcula los totales de un pedido y desglosa el IVA del total. Los dos descuentos se suman:
  * - [PORCENTAJE_DESCUENTO] sobre el subtotal completo, cuando la cantidad total de pizzas supera [UMBRAL_PIZZAS_DESCUENTO].
- * - [PORCENTAJE_PROMOCION] solo sobre el subtotal de los items promocionables (precio × cantidad, ver [esPromocionable]),
+ * - [PORCENTAJE_PROMOCION] solo sobre el subtotal de los items promocionables (ver [esPromocionable]),
  *   cuando [fecha] está en [PERIODO_PROMOCION].
+ *
+ * El subtotal de cada item es el de [ItemPedido.subtotal], que incluye el recargo de su tamaño.
  *
  * @param items Productos del pedido, cada uno con su cantidad.
  * @param fecha Fecha del pedido; se recibe como parámetro para no depender del día actual.

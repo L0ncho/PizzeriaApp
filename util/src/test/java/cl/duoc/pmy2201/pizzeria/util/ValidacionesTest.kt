@@ -188,4 +188,17 @@ class ValidacionesTest {
         assertFalse(conSufijoEsCorporativo)
         assertFalse(conPrefijoEsCorporativo)
     }
+
+    @Test
+    fun normalizarBusquedaQuitaEspaciosYPasaAMinusculas() {
+        val normalizado: String = normalizarBusqueda("  Ana PÉREZ +56 9 3171 ")
+
+        assertEquals("anapérez+5693171", normalizado)
+    }
+
+    @Test
+    fun normalizarBusquedaDeTextoVacioRetornaVacio() {
+        assertEquals("", normalizarBusqueda(""))
+        assertEquals("", normalizarBusqueda("   "))
+    }
 }

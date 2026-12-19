@@ -133,7 +133,8 @@ class IntegracionViewModelsTest {
         val pedidoService: PedidoService = PedidoService(
             inventarioService = inventarioService,
             asignacionRepartidorService = AsignacionRepartidorService(repartidorRepository),
-            pedidoRepository = pedidoRepository
+            pedidoRepository = pedidoRepository,
+            reloj = { 0L }
         )
         return Grafo(
             productoRepository = ProductoRepositoryFalso(listOf(pepperoni, napolitana), vacioHastaCargar = true),

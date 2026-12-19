@@ -122,4 +122,65 @@ class PedidoRepositoryEnMemoriaTest {
         }
         assertEquals(listOf(pedido), repositorio.pedidos.value)
     }
+
+    @Test
+    fun eliminarQuitaElPedidoYNoReduceTotalRegistrados() {
+        val repositorio: PedidoRepositoryEnMemoria = PedidoRepositoryEnMemoria(capacidad = 3)
+        val primero: Pedido = crearPedido(idPedido = 1)
+        val segundo: Pedido = crearPedido(idPedido = 2)
+        val tercero: Pedido = crearPedido(idPedido = 3)
+        listOf(primero, segundo, tercero).forEach { pedido: Pedido -> repositorio.agregar(pedido) }
+        val listaAnterior: List<Pedido> = repositorio.pedidos.value
+
+        repositorio.eliminar(idPedido = 2)
+
+        assertEquals(listOf(primero, tercero), repositorio.pedidos.value)
+        assertNotSame(listaAnterior, repositorio.pedidos.value)
+        assertEquals(3, repositorio.totalRegistrados)
+    }
+
+    @Test
+    fun eliminarIdInexistenteLanzaExcepcion() {
+        val repositorio: PedidoRepositoryEnMemoria = PedidoRepositoryEnMemoria(capacidad = 2)
+        val pedido: Pedido = crearPedido(idPedido = 1)
+        repositorio.agregar(pedido)
+
+        assertFailsWith<IllegalArgumentException> {
+            repositorio.eliminar(idPedido = 2)
+        }
+        repositorio.eliminar(idPedido = 1)
+        assertFailsWith<IllegalArgumentException> {
+            repositorio.eliminar(idPedido = 1)
+        }
+        assertTrue(repositorio.pedidos.value.isEmpty())
+        assertEquals(1, repositorio.totalRegistrados)
+    }
+
+    @Test
+    fun despuesDeEliminarNoSeReutilizaElHuecoDelArreglo() {
+        val repositorio: PedidoRepositoryEnMemoria = PedidoRepositoryEnMemoria(capacidad = 2)
+        repositorio.agregar(crearPedido(idPedido = 1))
+        repositorio.agregar(crearPedido(idPedido = 2))
+        repositorio.eliminar(idPedido = 1)
+
+        assertFailsWith<IllegalArgumentException> {
+            repositorio.agregar(crearPedido(idPedido = 3))
+        }
+        assertEquals(listOf(2), repositorio.pedidos.value.map { pedido: Pedido -> pedido.idPedido })
+    }
+
+    @Test
+    fun reemplazarDespuesDeEliminarOtroPedidoSigueFuncionando() {
+        val repositorio: PedidoRepositoryEnMemoria = PedidoRepositoryEnMemoria(capacidad = 3)
+        val primero: Pedido = crearPedido(idPedido = 1)
+        val segundo: Pedido = crearPedido(idPedido = 2)
+        repositorio.agregar(primero)
+        repositorio.agregar(segundo)
+        repositorio.eliminar(idPedido = 1)
+        val segundoEnPreparacion: Pedido = segundo.copiar(estado = EstadoPedido.EN_PREPARACION)
+
+        repositorio.reemplazar(segundoEnPreparacion)
+
+        assertEquals(listOf(segundoEnPreparacion), repositorio.pedidos.value)
+    }
 }

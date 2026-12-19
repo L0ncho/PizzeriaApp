@@ -3,6 +3,7 @@ package cl.duoc.pmy2201.pizzeria.service
 import cl.duoc.pmy2201.pizzeria.data.InventarioRepositoryFalso
 import cl.duoc.pmy2201.pizzeria.data.PedidoRepositoryEnMemoria
 import cl.duoc.pmy2201.pizzeria.data.RepartidorRepositoryFalso
+import cl.duoc.pmy2201.pizzeria.model.CambioEstado
 import cl.duoc.pmy2201.pizzeria.model.Cliente
 import cl.duoc.pmy2201.pizzeria.model.EstadoPedido
 import cl.duoc.pmy2201.pizzeria.model.ItemPedido
@@ -34,6 +35,13 @@ class PedidoServiceTest {
         direccion = "Av. Siempre Viva 123"
     )
 
+    private val pedro: Cliente = Cliente(
+        nombre = "Pedro Soto",
+        telefono = "+56987654321",
+        correo = "pedro@example.com",
+        direccion = "Calle Falsa 456"
+    )
+
     private val itemsDeUnaPizza: List<ItemPedido> = listOf(ItemPedido(producto = pepperoni, cantidad = 1))
 
     /** Stock suficiente para más de 101 pedidos de una pizza Pepperoni. */
@@ -54,11 +62,15 @@ class PedidoServiceTest {
     private val pedidoRepository: PedidoRepositoryEnMemoria =
         PedidoRepositoryEnMemoria(capacidad = PedidoService.CAPACIDAD_PEDIDOS_DIA)
 
-    /** Crea el servicio con [inventario], [pedidoRepository] y, por defecto, [repartidorRepository]. */
+    /** Hora que entrega el reloj del servicio; cada prueba la cambia para fijar el momento de cada cambio. */
+    private var ahora: Long = 1000L
+
+    /** Crea el servicio con [inventario], [pedidoRepository], el reloj [ahora] y, por defecto, [repartidorRepository]. */
     private fun crearServicio(repartidores: RepartidorRepositoryFalso = repartidorRepository): PedidoService = PedidoService(
         inventarioService = InventarioService(InventarioRepositoryFalso(inventario)),
         asignacionRepartidorService = AsignacionRepartidorService(repartidores),
-        pedidoRepository = pedidoRepository
+        pedidoRepository = pedidoRepository,
+        reloj = { ahora }
     )
 
     private fun registrarPedidos(servicio: PedidoService, cantidad: Int) {
@@ -398,4 +410,238 @@ class PedidoServiceTest {
 
         assertNull(pedido)
     }
+
+    @Test
+    fun historialRegistraCadaCambioHastaEntregadoConSuMomento() {
+        val servicio: PedidoService = crearServicio()
+        ahora = 1000L
+        val pedido: Pedido = registrarPedido(servicio)
+        ahora = 2000L
+        avanzar(servicio = servicio, idPedido = pedido.idPedido, veces = 1)
+        ahora = 3000L
+        avanzar(servicio = servicio, idPedido = pedido.idPedido, veces = 1)
+        ahora = 4000L
+
+        val entregado: Pedido = avanzar(servicio = servicio, idPedido = pedido.idPedido, veces = 1)
+
+        val esperado: List<CambioEstado> = listOf(
+            CambioEstado(estado = EstadoPedido.RECEPCIONADO, momento = 1000L),
+            CambioEstado(estado = EstadoPedido.EN_PREPARACION, momento = 2000L),
+            CambioEstado(estado = EstadoPedido.EN_CAMINO, momento = 3000L),
+            CambioEstado(estado = EstadoPedido.ENTREGADO, momento = 4000L)
+        )
+        assertEquals(esperado, entregado.historial)
+        assertEquals(esperado, servicio.buscarPorId(pedido.idPedido)?.historial)
+    }
+
+    @Test
+    fun historialRegistraLaCancelacionEnRecepcionYEnPreparacion() {
+        val servicio: PedidoService = crearServicio()
+        ahora = 1000L
+        val enRecepcion: Pedido = registrarPedido(servicio)
+        val enPreparacion: Pedido = registrarPedido(servicio)
+        ahora = 2000L
+        avanzar(servicio = servicio, idPedido = enPreparacion.idPedido, veces = 1)
+        ahora = 3000L
+
+        val canceladoEnRecepcion: Pedido =
+            assertIs<ResultadoCambioEstado.Actualizado>(servicio.cancelar(enRecepcion.idPedido)).pedido
+        val canceladoEnPreparacion: Pedido =
+            assertIs<ResultadoCambioEstado.Actualizado>(servicio.cancelar(enPreparacion.idPedido)).pedido
+
+        assertEquals(
+            listOf(
+                CambioEstado(estado = EstadoPedido.RECEPCIONADO, momento = 1000L),
+                CambioEstado(estado = EstadoPedido.CANCELADO_EN_RECEPCION, momento = 3000L)
+            ),
+            canceladoEnRecepcion.historial
+        )
+        assertEquals(
+            listOf(
+                CambioEstado(estado = EstadoPedido.RECEPCIONADO, momento = 1000L),
+                CambioEstado(estado = EstadoPedido.EN_PREPARACION, momento = 2000L),
+                CambioEstado(estado = EstadoPedido.CANCELADO_EN_PREPARACION, momento = 3000L)
+            ),
+            canceladoEnPreparacion.historial
+        )
+    }
+
+    @Test
+    fun avanzarSinRepartidorNoAgregaAlHistorial() {
+        val sinDisponibles: RepartidorRepositoryFalso = RepartidorRepositoryFalso(
+            listOf(
+                Repartidor(id = 1, nombre = "Matías Rojas", telefono = "+56911111111", disponible = false, distanciaKm = 3.5)
+            )
+        )
+        val servicio: PedidoService = crearServicio(repartidores = sinDisponibles)
+        val pedido: Pedido = registrarPedidoEnEstado(servicio = servicio, estado = EstadoPedido.EN_PREPARACION)
+        ahora = 5000L
+
+        assertSame(ResultadoCambioEstado.SinRepartidor, servicio.avanzarEstado(pedido.idPedido))
+
+        assertEquals(pedido.historial, servicio.buscarPorId(pedido.idPedido)?.historial)
+    }
+
+    @Test
+    fun eliminarPedidoEntregadoOCanceladoLoQuitaYRetornaEliminado() {
+        val servicio: PedidoService = crearServicio()
+        val enCurso: Pedido = registrarPedido(servicio)
+        val finales: List<Pedido> = listOf(
+            registrarPedidoEnEstado(servicio = servicio, estado = EstadoPedido.ENTREGADO),
+            registrarPedidoEnEstado(servicio = servicio, estado = EstadoPedido.CANCELADO_EN_RECEPCION),
+            registrarPedidoEnEstado(servicio = servicio, estado = EstadoPedido.CANCELADO_EN_PREPARACION)
+        )
+
+        finales.forEach { pedido: Pedido ->
+            assertSame(ResultadoEliminacionPedido.Eliminado, servicio.eliminar(pedido.idPedido), "Estado ${pedido.estado}")
+            assertNull(servicio.buscarPorId(pedido.idPedido))
+        }
+
+        assertEquals(listOf(enCurso.idPedido), servicio.pedidosDelDia().map { pedido: Pedido -> pedido.idPedido })
+        assertEquals(4, pedidoRepository.totalRegistrados)
+    }
+
+    @Test
+    fun eliminarPedidoEnCursoRetornaEnCursoSinCambiarNada() {
+        val servicio: PedidoService = crearServicio()
+        val enCurso: List<Pedido> = listOf(
+            registrarPedidoEnEstado(servicio = servicio, estado = EstadoPedido.RECEPCIONADO),
+            registrarPedidoEnEstado(servicio = servicio, estado = EstadoPedido.EN_PREPARACION),
+            registrarPedidoEnEstado(servicio = servicio, estado = EstadoPedido.EN_CAMINO)
+        )
+        val pedidosAntes: List<Pedido> = pedidoRepository.pedidos.value
+
+        enCurso.forEach { pedido: Pedido ->
+            assertSame(ResultadoEliminacionPedido.EnCurso, servicio.eliminar(pedido.idPedido), "Estado ${pedido.estado}")
+        }
+
+        assertSame(pedidosAntes, pedidoRepository.pedidos.value)
+    }
+
+    @Test
+    fun eliminarConIdInexistenteRetornaNoEncontrado() {
+        val servicio: PedidoService = crearServicio()
+        val entregado: Pedido = registrarPedidoEnEstado(servicio = servicio, estado = EstadoPedido.ENTREGADO)
+        assertSame(ResultadoEliminacionPedido.Eliminado, servicio.eliminar(entregado.idPedido))
+
+        assertSame(ResultadoEliminacionPedido.NoEncontrado, servicio.eliminar(99))
+        assertSame(ResultadoEliminacionPedido.NoEncontrado, servicio.eliminar(entregado.idPedido))
+    }
+
+    @Test
+    fun eliminarNoCambiaInventarioNiRepartidores() {
+        val servicio: PedidoService = crearServicio()
+        val entregado: Pedido = registrarPedidoEnEstado(servicio = servicio, estado = EstadoPedido.ENTREGADO)
+        val cancelado: Pedido = registrarPedidoEnEstado(servicio = servicio, estado = EstadoPedido.CANCELADO_EN_RECEPCION)
+        val inventarioAntes: Map<String, Int> = inventario.toMap()
+        val repartidoresAntes: List<Repartidor> = repartidorRepository.repartidores.value
+
+        assertSame(ResultadoEliminacionPedido.Eliminado, servicio.eliminar(entregado.idPedido))
+        assertSame(ResultadoEliminacionPedido.Eliminado, servicio.eliminar(cancelado.idPedido))
+
+        assertEquals(inventarioAntes, inventario.toMap())
+        assertSame(repartidoresAntes, repartidorRepository.repartidores.value)
+    }
+
+    @Test
+    fun despuesDeEliminarElUltimoPedidoElSiguienteIdNoSeReutiliza() {
+        val servicio: PedidoService = crearServicio()
+        registrarPedidos(servicio = servicio, cantidad = 2)
+        val tercero: Pedido = registrarPedidoEnEstado(servicio = servicio, estado = EstadoPedido.CANCELADO_EN_RECEPCION)
+        assertEquals(3, tercero.idPedido)
+        assertSame(ResultadoEliminacionPedido.Eliminado, servicio.eliminar(tercero.idPedido))
+
+        val siguiente: Pedido = registrarPedido(servicio)
+
+        assertEquals(4, siguiente.idPedido)
+        assertEquals(listOf(1, 2, 4), servicio.pedidosDelDia().map { pedido: Pedido -> pedido.idPedido })
+    }
+
+    @Test
+    fun conCienPedidosEliminarUnoNoPermiteRegistrarElCientoUno() {
+        val servicio: PedidoService = crearServicio()
+        registrarPedidos(servicio = servicio, cantidad = 100)
+        assertIs<ResultadoCambioEstado.Actualizado>(servicio.cancelar(1))
+        assertSame(ResultadoEliminacionPedido.Eliminado, servicio.eliminar(1))
+
+        val resultado: ResultadoRegistro = servicio.registrarPedido(cliente = cliente, items = itemsDeUnaPizza, notas = null)
+
+        assertSame(ResultadoRegistro.SinCapacidad, resultado)
+        assertEquals(99, servicio.pedidosDelDia().size)
+        assertEquals(100, pedidoRepository.totalRegistrados)
+    }
+
+    @Test
+    fun listarConCadaFiltroRetornaLosPedidosEnOrdenDeRegistro() {
+        val servicio: PedidoService = crearServicio()
+        registrarPedidosParaListar(servicio)
+
+        assertEquals(listOf(1, 2, 3, 4, 5, 6), ids(servicio.listar(filtro = FiltroPedidos.TODOS, busqueda = "")))
+        assertEquals(listOf(1, 4), ids(servicio.listar(filtro = FiltroPedidos.EN_CURSO, busqueda = "")))
+        assertEquals(listOf(2, 5), ids(servicio.listar(filtro = FiltroPedidos.ENTREGADOS, busqueda = "")))
+        assertEquals(listOf(3, 6), ids(servicio.listar(filtro = FiltroPedidos.CANCELADOS, busqueda = "")))
+    }
+
+    @Test
+    fun listarBuscaPorNombreSinDistinguirMayusculasNiEspacios() {
+        val servicio: PedidoService = crearServicio()
+        registrarPedidosParaListar(servicio)
+
+        assertEquals(listOf(2, 4, 6), ids(servicio.listar(filtro = FiltroPedidos.TODOS, busqueda = "  pEDRO so to ")))
+        assertEquals(listOf(1, 3, 5), ids(servicio.listar(filtro = FiltroPedidos.TODOS, busqueda = "ANAPÉREZ")))
+    }
+
+    @Test
+    fun listarBuscaPorTelefonoSinEspacios() {
+        val servicio: PedidoService = crearServicio()
+        registrarPedidosParaListar(servicio)
+
+        assertEquals(listOf(2, 4, 6), ids(servicio.listar(filtro = FiltroPedidos.TODOS, busqueda = "9 8765 4321")))
+        assertEquals(listOf(1, 3, 5), ids(servicio.listar(filtro = FiltroPedidos.TODOS, busqueda = "3171")))
+    }
+
+    @Test
+    fun listarCombinaFiltroYBusqueda() {
+        val servicio: PedidoService = crearServicio()
+        registrarPedidosParaListar(servicio)
+
+        assertEquals(listOf(5), ids(servicio.listar(filtro = FiltroPedidos.ENTREGADOS, busqueda = "ana")))
+        assertEquals(listOf(4), ids(servicio.listar(filtro = FiltroPedidos.EN_CURSO, busqueda = "pedro")))
+        assertEquals(listOf(6), ids(servicio.listar(filtro = FiltroPedidos.CANCELADOS, busqueda = "pedro")))
+        assertTrue(servicio.listar(filtro = FiltroPedidos.TODOS, busqueda = "Camila").isEmpty())
+    }
+
+    @Test
+    fun listarConBusquedaVaciaIncluyeTodos() {
+        val servicio: PedidoService = crearServicio()
+        registrarPedidosParaListar(servicio)
+
+        assertEquals(listOf(1, 2, 3, 4, 5, 6), ids(servicio.listar(filtro = FiltroPedidos.TODOS, busqueda = "")))
+        assertEquals(listOf(1, 2, 3, 4, 5, 6), ids(servicio.listar(filtro = FiltroPedidos.TODOS, busqueda = "   ")))
+    }
+
+    private fun registrarPedidoDe(servicio: PedidoService, clienteDelPedido: Cliente): Pedido {
+        val resultado: ResultadoRegistro =
+            servicio.registrarPedido(cliente = clienteDelPedido, items = itemsDeUnaPizza, notas = null)
+        return assertIs<ResultadoRegistro.Registrado>(resultado).pedido
+    }
+
+    /**
+     * Registra seis pedidos: 1 de Ana Recepcionado, 2 de Pedro Entregado, 3 de Ana Cancelado en recepción,
+     * 4 de Pedro En preparación, 5 de Ana Entregado y 6 de Pedro Cancelado en preparación.
+     */
+    private fun registrarPedidosParaListar(servicio: PedidoService) {
+        registrarPedidoDe(servicio = servicio, clienteDelPedido = cliente)
+        avanzar(servicio = servicio, idPedido = registrarPedidoDe(servicio = servicio, clienteDelPedido = pedro).idPedido, veces = 3)
+        assertIs<ResultadoCambioEstado.Actualizado>(
+            servicio.cancelar(registrarPedidoDe(servicio = servicio, clienteDelPedido = cliente).idPedido)
+        )
+        avanzar(servicio = servicio, idPedido = registrarPedidoDe(servicio = servicio, clienteDelPedido = pedro).idPedido, veces = 1)
+        avanzar(servicio = servicio, idPedido = registrarPedidoDe(servicio = servicio, clienteDelPedido = cliente).idPedido, veces = 3)
+        val sexto: Pedido = registrarPedidoDe(servicio = servicio, clienteDelPedido = pedro)
+        avanzar(servicio = servicio, idPedido = sexto.idPedido, veces = 1)
+        assertIs<ResultadoCambioEstado.Actualizado>(servicio.cancelar(sexto.idPedido))
+    }
+
+    private fun ids(pedidos: List<Pedido>): List<Int> = pedidos.map { pedido: Pedido -> pedido.idPedido }
 }

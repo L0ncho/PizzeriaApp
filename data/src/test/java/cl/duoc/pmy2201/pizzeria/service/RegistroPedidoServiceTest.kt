@@ -10,6 +10,7 @@ import cl.duoc.pmy2201.pizzeria.model.PizzaClasica
 import cl.duoc.pmy2201.pizzeria.model.Producto
 import cl.duoc.pmy2201.pizzeria.model.Repartidor
 import cl.duoc.pmy2201.pizzeria.model.ResumenDia
+import cl.duoc.pmy2201.pizzeria.model.TamanoPizza
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -52,7 +53,8 @@ class RegistroPedidoServiceTest {
         val pedidoService: PedidoService = PedidoService(
             inventarioService = InventarioService(InventarioRepositoryFalso(inventario)),
             asignacionRepartidorService = AsignacionRepartidorService(RepartidorRepositoryFalso(repartidores)),
-            pedidoRepository = PedidoRepositoryEnMemoria(capacidad = PedidoService.CAPACIDAD_PEDIDOS_DIA)
+            pedidoRepository = PedidoRepositoryEnMemoria(capacidad = PedidoService.CAPACIDAD_PEDIDOS_DIA),
+            reloj = { 0L }
         )
         return RegistroPedidoService(
             clienteService = ClienteService(ClienteRepositoryEnMemoria()),
@@ -278,5 +280,33 @@ class RegistroPedidoServiceTest {
         val invalidos: ResultadoSolicitud.DatosInvalidos = assertIs<ResultadoSolicitud.DatosInvalidos>(resultado)
         assertEquals(setOf(CampoPedido.CANTIDAD), invalidos.campos)
         assertEquals(0, registro.resumen().totalPedidos)
+    }
+
+    @Test
+    fun solicitudFamiliarAplicaElTamanoATodosLosItems() {
+        val registro: RegistroPedidoService = crearRegistro()
+
+        val resultado: ResultadoSolicitud = registro.registrar(
+            solicitudDeAna(cantidades = mapOf(pepperoni to 2, napolitana to 1)).copy(tamano = TamanoPizza.FAMILIAR)
+        )
+
+        val registrado: ResultadoSolicitud.Registrado = assertIs<ResultadoSolicitud.Registrado>(resultado)
+        assertEquals(
+            listOf(
+                ItemPedido(producto = pepperoni, cantidad = 2, tamano = TamanoPizza.FAMILIAR),
+                ItemPedido(producto = napolitana, cantidad = 1, tamano = TamanoPizza.FAMILIAR)
+            ),
+            registrado.pedido.items
+        )
+    }
+
+    @Test
+    fun solicitudSinTamanoUsaMediana() {
+        val registro: RegistroPedidoService = crearRegistro()
+
+        val resultado: ResultadoSolicitud = registro.registrar(solicitudDeAna(cantidades = mapOf(pepperoni to 1)))
+
+        val registrado: ResultadoSolicitud.Registrado = assertIs<ResultadoSolicitud.Registrado>(resultado)
+        assertTrue(registrado.pedido.items.all { item: ItemPedido -> item.tamano == TamanoPizza.MEDIANA })
     }
 }
