@@ -209,6 +209,20 @@ class ClientesViewModelTest {
     }
 
     @Test
+    fun clientesAgregadosAlRepositorioDespuesDeCrearloAparecenEnLaLista() = runTest(dispatcher) {
+        val viewModel: ClientesViewModel = crearViewModel()
+        viewModel.cambiarOrden(OrdenClientes.RECIENTES)
+        runCurrent()
+        assertTrue(estado(viewModel).clientes.isEmpty())
+
+        clienteRepository.agregar(pedro)
+        clienteRepository.agregar(ana)
+        runCurrent()
+
+        assertEquals(listOf("Ana Pérez", "Pedro Soto"), nombres(viewModel))
+    }
+
+    @Test
     fun guardarClienteNuevoValidoCierraElFormularioConAvisoGuardadoYApareceEnLaLista() = runTest(dispatcher) {
         val viewModel: ClientesViewModel = crearViewModel()
         runCurrent()

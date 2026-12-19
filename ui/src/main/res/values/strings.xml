@@ -95,7 +95,27 @@
     <string name="mensaje_no_permitido">El pedido ya no admite ese cambio</string>
     <string name="mensaje_pedido_no_encontrado">Pedido no encontrado</string>
 
-    <string name="clientes_vacio">Aún no hay clientes</string>
+    <string name="clientes_buscar">Buscar por nombre o teléfono</string>
+    <string name="filtro_todos">Todos</string>
+    <string name="filtro_frecuentes">Frecuentes</string>
+    <string name="etiqueta_ordenar">Ordenar:</string>
+    <string name="orden_nombre">Nombre</string>
+    <string name="orden_recientes">Recientes</string>
+    <string name="nuevo_cliente">Nuevo cliente</string>
+    <string name="titulo_editar_cliente">Editar cliente</string>
+    <string name="campo_preferencias">Preferencias de compra (opcional)</string>
+    <string name="boton_guardar">Guardar</string>
+    <string name="boton_cancelar">Cancelar</string>
+    <string name="boton_editar">Editar</string>
+    <string name="boton_eliminar">Eliminar</string>
+    <string name="etiqueta_frecuente">Frecuente</string>
+    <string name="dialogo_eliminar_titulo">¿Eliminar a %1$s?</string>
+    <string name="dialogo_si_eliminar">Sí, eliminar</string>
+    <string name="aviso_cliente_guardado">Cliente guardado</string>
+    <string name="aviso_cliente_eliminado">Cliente eliminado</string>
+    <string name="aviso_cliente_con_pedidos">No se puede eliminar: tiene pedidos en curso</string>
+    <string name="aviso_cliente_duplicado">Ya existe un cliente con esos datos</string>
+    <string name="sin_resultados">Sin resultados</string>
 
     <string name="repartidor_codigo_nombre">R%1$d · %2$s</string>
     <string name="repartidor_telefono">Teléfono: %1$s</string>

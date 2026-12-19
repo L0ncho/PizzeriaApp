@@ -47,7 +47,6 @@ fun fabricaConsultaViewModel(contenedor: ContenedorDependencias): ViewModelProvi
     initializer {
         ConsultaViewModel(
             productoRepository = contenedor.productoRepository,
-            clienteRepository = contenedor.clienteRepository,
             pedidoRepository = contenedor.pedidoRepository,
             repartidorRepository = contenedor.repartidorRepository,
             inventarioService = contenedor.inventarioService,

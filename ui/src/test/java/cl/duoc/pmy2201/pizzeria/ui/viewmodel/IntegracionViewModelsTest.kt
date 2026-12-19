@@ -10,7 +10,6 @@ import cl.duoc.pmy2201.pizzeria.data.PedidoRepository
 import cl.duoc.pmy2201.pizzeria.data.PedidoRepositoryEnMemoria
 import cl.duoc.pmy2201.pizzeria.data.ProductoRepository
 import cl.duoc.pmy2201.pizzeria.data.RepartidorRepository
-import cl.duoc.pmy2201.pizzeria.model.Cliente
 import cl.duoc.pmy2201.pizzeria.model.EstadoPedido
 import cl.duoc.pmy2201.pizzeria.model.Pedido
 import cl.duoc.pmy2201.pizzeria.model.PizzaClasica
@@ -19,6 +18,7 @@ import cl.duoc.pmy2201.pizzeria.model.Repartidor
 import cl.duoc.pmy2201.pizzeria.model.ResumenDia
 import cl.duoc.pmy2201.pizzeria.service.AsignacionRepartidorService
 import cl.duoc.pmy2201.pizzeria.service.ClienteService
+import cl.duoc.pmy2201.pizzeria.service.GestionClientesService
 import cl.duoc.pmy2201.pizzeria.service.InventarioService
 import cl.duoc.pmy2201.pizzeria.service.PedidoService
 import cl.duoc.pmy2201.pizzeria.service.RegistroPedidoService
@@ -47,7 +47,7 @@ import kotlin.test.assertIs
 import kotlin.test.assertTrue
 
 /**
- * Pruebas de integración: los tres ViewModels comparten los mismos repositorios y servicios, armados igual
+ * Pruebas de integración: los ViewModels comparten los mismos repositorios y servicios, armados igual
  * que en el contenedor de la app, para comprobar que un cambio hecho desde uno se refleja en los otros.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -93,7 +93,8 @@ class IntegracionViewModelsTest {
         val pedidoRepository: PedidoRepository,
         val inventarioService: InventarioService,
         val pedidoService: PedidoService,
-        val registroPedidoService: RegistroPedidoService
+        val registroPedidoService: RegistroPedidoService,
+        val gestionClientesService: GestionClientesService
     )
 
     /** Los ViewModels de la app, creados sobre el mismo [Grafo]. */
@@ -101,7 +102,8 @@ class IntegracionViewModelsTest {
         val main: MainViewModel,
         val registro: RegistroViewModel,
         val consulta: ConsultaViewModel,
-        val pedidos: PedidosViewModel
+        val pedidos: PedidosViewModel,
+        val clientes: ClientesViewModel
     )
 
     @BeforeTest
@@ -144,6 +146,10 @@ class IntegracionViewModelsTest {
             registroPedidoService = RegistroPedidoService(
                 clienteService = ClienteService(clienteRepository),
                 pedidoService = pedidoService
+            ),
+            gestionClientesService = GestionClientesService(
+                clienteRepository = clienteRepository,
+                pedidoRepository = pedidoRepository
             )
         )
     }
@@ -167,7 +173,6 @@ class IntegracionViewModelsTest {
 
     private fun crearConsulta(grafo: Grafo): ConsultaViewModel = ConsultaViewModel(
         productoRepository = grafo.productoRepository,
-        clienteRepository = grafo.clienteRepository,
         pedidoRepository = grafo.pedidoRepository,
         repartidorRepository = grafo.repartidorRepository,
         inventarioService = grafo.inventarioService,
@@ -180,13 +185,20 @@ class IntegracionViewModelsTest {
         pedidoService = grafo.pedidoService
     )
 
+    private fun crearClientes(grafo: Grafo): ClientesViewModel = ClientesViewModel(
+        gestionClientesService = grafo.gestionClientesService,
+        clienteRepository = grafo.clienteRepository,
+        pedidoRepository = grafo.pedidoRepository
+    )
+
     /** Crea los ViewModels sobre un grafo nuevo y observa todos sus datos; la carga queda en curso. */
     private fun crearApp(grafo: Grafo = crearGrafo()): App {
         val app: App = App(
             main = crearMain(grafo),
             registro = crearRegistro(grafo),
             consulta = crearConsulta(grafo),
-            pedidos = crearPedidos(grafo)
+            pedidos = crearPedidos(grafo),
+            clientes = crearClientes(grafo)
         )
         observar(app.main.resumen)
         observar(app.registro.productos)
@@ -194,10 +206,10 @@ class IntegracionViewModelsTest {
         observar(app.consulta.productos)
         observar(app.consulta.disponibilidad)
         observar(app.consulta.pedidos)
-        observar(app.consulta.clientes)
         observar(app.consulta.repartidores)
         observar(app.pedidos.pedidos)
         observar(app.pedidos.hayRepartidorDisponible)
+        observar(app.clientes.estado)
         return app
     }
 
@@ -209,7 +221,7 @@ class IntegracionViewModelsTest {
     }
 
     private fun nombresDeClientes(app: App): List<String>? =
-        app.consulta.clientes.value?.map { cliente: Cliente -> cliente.nombre }
+        app.clientes.estado.value?.clientes?.map { enVista: ClienteEnVista -> enVista.cliente.nombre }
 
     @Test
     fun cargaDeMainDejaLaCartaYLaDisponibilidadEnConsultaYRegistro() = runTest(dispatcher) {
@@ -326,6 +338,7 @@ class IntegracionViewModelsTest {
         )
         assertEquals(listOf(primero.pedido, segundo.pedido), app.consulta.pedidos.value)
         assertEquals(listOf("Ana Pérez"), nombresDeClientes(app))
+        assertEquals(true, app.clientes.estado.value?.clientes?.single()?.frecuente)
     }
 
     @Test
@@ -359,7 +372,7 @@ class IntegracionViewModelsTest {
         advanceUntilIdle()
         val resumenAntes: ResumenDia? = app.main.resumen.value
         val pedidosAntes: List<Pedido>? = app.consulta.pedidos.value
-        val clientesAntes: List<Cliente>? = app.consulta.clientes.value
+        val clientesAntes: List<ClienteEnVista>? = app.clientes.estado.value?.clientes
         val disponibilidadAntes: Map<Producto, Boolean>? = app.consulta.disponibilidad.value
 
         app.registro.registrarPedido(solicitudValida.copy(nombre = "A", cantidades = emptyMap()))
@@ -368,7 +381,7 @@ class IntegracionViewModelsTest {
         assertIs<ResultadoSolicitud.DatosInvalidos>(app.registro.ultimoResultado.value)
         assertEquals(resumenAntes, app.main.resumen.value)
         assertEquals(pedidosAntes, app.consulta.pedidos.value)
-        assertEquals(clientesAntes, app.consulta.clientes.value)
+        assertEquals(clientesAntes, app.clientes.estado.value?.clientes)
         assertEquals(disponibilidadAntes, app.consulta.disponibilidad.value)
     }
 

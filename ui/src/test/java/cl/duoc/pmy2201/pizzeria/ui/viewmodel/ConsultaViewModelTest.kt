@@ -3,7 +3,6 @@ package cl.duoc.pmy2201.pizzeria.ui.viewmodel
 import androidx.arch.core.executor.testing.InstantTaskExecutorRule
 import androidx.lifecycle.LiveData
 import androidx.lifecycle.Observer
-import cl.duoc.pmy2201.pizzeria.data.ClienteRepositoryEnMemoria
 import cl.duoc.pmy2201.pizzeria.data.PedidoRepositoryEnMemoria
 import cl.duoc.pmy2201.pizzeria.model.Cliente
 import cl.duoc.pmy2201.pizzeria.model.ItemPedido
@@ -72,8 +71,6 @@ class ConsultaViewModelTest {
         mutableMapOf("Masa" to 20, "Pepperoni" to 800)
     )
 
-    private val clienteRepository: ClienteRepositoryEnMemoria = ClienteRepositoryEnMemoria()
-
     private val pedidoRepository: PedidoRepositoryEnMemoria =
         PedidoRepositoryEnMemoria(capacidad = PedidoService.CAPACIDAD_PEDIDOS_DIA)
 
@@ -109,7 +106,6 @@ class ConsultaViewModelTest {
 
     private fun crearViewModel(): ConsultaViewModel = ConsultaViewModel(
         productoRepository = ProductoRepositoryFalso(listOf(pepperoni, napolitana)),
-        clienteRepository = clienteRepository,
         pedidoRepository = pedidoRepository,
         repartidorRepository = repartidorRepository,
         inventarioService = inventarioService,
@@ -163,22 +159,18 @@ class ConsultaViewModelTest {
     }
 
     @Test
-    fun pedidosYClientesAgregadosEnLosRepositoriosSeMuestranEnOrdenDeRegistro() = runTest(dispatcher) {
+    fun pedidosAgregadosEnElRepositorioSeMuestranEnOrdenDeRegistro() = runTest(dispatcher) {
         val viewModel: ConsultaViewModel = crearViewModel()
         observar(viewModel.pedidos)
-        observar(viewModel.clientes)
         runCurrent()
         val primerPedido: Pedido = crearPedido(idPedido = 1, cliente = pedro)
         val segundoPedido: Pedido = crearPedido(idPedido = 2, cliente = ana)
 
-        clienteRepository.agregar(pedro)
         pedidoRepository.agregar(primerPedido)
-        clienteRepository.agregar(ana)
         pedidoRepository.agregar(segundoPedido)
         runCurrent()
 
         assertEquals(listOf(primerPedido, segundoPedido), viewModel.pedidos.value)
-        assertEquals(listOf(pedro, ana), viewModel.clientes.value)
     }
 
     @Test

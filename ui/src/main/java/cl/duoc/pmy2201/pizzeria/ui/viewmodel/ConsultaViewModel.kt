@@ -3,11 +3,9 @@ package cl.duoc.pmy2201.pizzeria.ui.viewmodel
 import androidx.lifecycle.LiveData
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.asLiveData
-import cl.duoc.pmy2201.pizzeria.data.ClienteRepository
 import cl.duoc.pmy2201.pizzeria.data.PedidoRepository
 import cl.duoc.pmy2201.pizzeria.data.ProductoRepository
 import cl.duoc.pmy2201.pizzeria.data.RepartidorRepository
-import cl.duoc.pmy2201.pizzeria.model.Cliente
 import cl.duoc.pmy2201.pizzeria.model.Pedido
 import cl.duoc.pmy2201.pizzeria.model.Producto
 import cl.duoc.pmy2201.pizzeria.model.Repartidor
@@ -16,7 +14,7 @@ import cl.duoc.pmy2201.pizzeria.service.PedidoService
 import kotlinx.coroutines.flow.combine
 
 /**
- * Estado de las pantallas de consulta: Productos, Clientes y Repartidores (y la lista de pedidos).
+ * Estado de las pantallas de consulta: Productos y Repartidores (y la lista de pedidos).
  *
  * Solo consulta: no tiene acciones ni cálculos propios. Cada dato se toma de los repositorios, que son
  * la única fuente de verdad, y se convierte a `LiveData`; por eso se actualiza solo aunque el cambio
@@ -24,7 +22,6 @@ import kotlinx.coroutines.flow.combine
  */
 class ConsultaViewModel(
     productoRepository: ProductoRepository,
-    clienteRepository: ClienteRepository,
     pedidoRepository: PedidoRepository,
     repartidorRepository: RepartidorRepository,
     private val inventarioService: InventarioService,
@@ -43,9 +40,6 @@ class ConsultaViewModel(
 
     /** Pedidos registrados en el día, en orden de registro. */
     val pedidos: LiveData<List<Pedido>> = pedidoRepository.pedidos.asLiveData()
-
-    /** Clientes registrados en el día, en orden de registro. */
-    val clientes: LiveData<List<Cliente>> = clienteRepository.clientes.asLiveData()
 
     /**
      * Repartidores con el id del pedido que llevan, según [PedidoService.pedidoEnRepartoDe].

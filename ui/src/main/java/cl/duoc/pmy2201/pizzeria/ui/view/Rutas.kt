@@ -10,15 +10,17 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import cl.duoc.pmy2201.pizzeria.model.Cliente
 import cl.duoc.pmy2201.pizzeria.model.Pedido
 import cl.duoc.pmy2201.pizzeria.model.Producto
 import cl.duoc.pmy2201.pizzeria.model.ResumenDia
 import cl.duoc.pmy2201.pizzeria.service.ResultadoCambioEstado
 import cl.duoc.pmy2201.pizzeria.service.ResultadoSolicitud
 import cl.duoc.pmy2201.pizzeria.ui.R
+import cl.duoc.pmy2201.pizzeria.ui.viewmodel.AvisoClientes
+import cl.duoc.pmy2201.pizzeria.ui.viewmodel.ClientesViewModel
 import cl.duoc.pmy2201.pizzeria.ui.viewmodel.ConsultaViewModel
 import cl.duoc.pmy2201.pizzeria.ui.viewmodel.CrearCuentaViewModel
+import cl.duoc.pmy2201.pizzeria.ui.viewmodel.EstadoClientes
 import cl.duoc.pmy2201.pizzeria.ui.viewmodel.EstadoCrearCuenta
 import cl.duoc.pmy2201.pizzeria.ui.viewmodel.EstadoFormulario
 import cl.duoc.pmy2201.pizzeria.ui.viewmodel.EstadoLogin
@@ -275,29 +277,62 @@ fun RutaPedidos(
 }
 
 /**
- * Sección Clientes: observa los clientes de [consultaViewModel] y muestra [PantallaClientes].
+ * Sección Clientes: observa el estado de [clientesViewModel], muestra [PantallaClientes] y conecta cada evento
+ * con la acción del ViewModel.
+ *
+ * Cada aviso pendiente se muestra en un Snackbar y se llama a [ClientesViewModel.avisoMostrado] para no repetirlo,
+ * igual que en [RutaPedidos] (el Snackbar se lanza en un scope recordado por la misma razón).
  *
  * @param onNavegar Se llama con la sección elegida en el menú.
- * @param onAtras Se llama con la flecha o el botón Atrás del sistema.
+ * @param onAtras Se llama con la flecha o el botón Atrás del sistema, salvo con el formulario abierto.
  * @param onCerrarSesion Se llama con "Cerrar sesión" del menú.
  */
 @Composable
 fun RutaClientes(
-    consultaViewModel: ConsultaViewModel,
+    clientesViewModel: ClientesViewModel,
     onNavegar: (Pantalla) -> Unit,
     onAtras: () -> Unit,
     onCerrarSesion: () -> Unit
 ) {
-    val clientes: List<Cliente> by consultaViewModel.clientes.observeAsState(emptyList())
+    val estado: EstadoClientes by clientesViewModel.estado.observeAsState(EstadoClientes())
+    val snackbarHostState: SnackbarHostState = remember { SnackbarHostState() }
+    val scope: CoroutineScope = rememberCoroutineScope()
+
+    val aviso: AvisoClientes? = estado.aviso
+    val mensaje: String? = aviso?.let { avisoPendiente: AvisoClientes -> stringResource(textoDeAviso(avisoPendiente)) }
+
+    LaunchedEffect(aviso) {
+        if (mensaje != null) {
+            clientesViewModel.avisoMostrado()
+            scope.launch { snackbarHostState.showSnackbar(mensaje) }
+        }
+    }
 
     MarcoPantalla(
         pantalla = Pantalla.CLIENTES,
         etapaCarga = EtapaCarga.LISTA,
         onNavegar = onNavegar,
         onAtras = onAtras,
-        onCerrarSesion = onCerrarSesion
+        onCerrarSesion = onCerrarSesion,
+        snackbarHostState = snackbarHostState
     ) {
-        PantallaClientes(clientes = clientes, modifier = Modifier.fillMaxSize())
+        PantallaClientes(
+            estado = estado,
+            onCambiarBusqueda = clientesViewModel::cambiarBusqueda,
+            onCambiarFiltro = clientesViewModel::cambiarFiltro,
+            onCambiarOrden = clientesViewModel::cambiarOrden,
+            onNuevoCliente = clientesViewModel::nuevoCliente,
+            onEditar = clientesViewModel::editar,
+            onPedirEliminar = clientesViewModel::pedirEliminar,
+            onCambiarCampo = clientesViewModel::cambiarCampo,
+            onCambiarPreferencias = clientesViewModel::cambiarPreferencias,
+            onPerderFoco = clientesViewModel::marcarTocado,
+            onGuardar = clientesViewModel::guardar,
+            onCancelarFormulario = clientesViewModel::cancelarFormulario,
+            onConfirmarEliminar = clientesViewModel::confirmarEliminar,
+            onCancelarEliminar = clientesViewModel::cancelarEliminar,
+            modifier = Modifier.fillMaxSize()
+        )
     }
 }
 

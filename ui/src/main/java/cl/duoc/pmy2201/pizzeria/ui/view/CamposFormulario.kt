@@ -42,6 +42,7 @@ internal fun TextoMensaje(mensaje: MensajeOperador) {
 
 /**
  * Campo de texto del formulario con su etiqueta y, si [conError] es true, el texto [error] bajo el campo.
+ * Con [habilitado] en false se muestra sin permitir cambios.
  *
  * Llama a [alPerderFoco] cada vez que el campo pasa de tener el foco a no tenerlo. Se recuerda si tuvo el foco
  * porque `onFocusChanged` también avisa "sin foco" al componerse, y eso no debe contar como perderlo.
@@ -55,12 +56,14 @@ internal fun CampoTexto(
     conError: Boolean,
     tipoTeclado: KeyboardType = KeyboardType.Text,
     unaLinea: Boolean = true,
+    habilitado: Boolean = true,
     alPerderFoco: () -> Unit = {}
 ) {
     var tuvoFoco: Boolean by remember { mutableStateOf(false) }
     OutlinedTextField(
         value = valor,
         onValueChange = alCambiar,
+        enabled = habilitado,
         label = { Text(text = stringResource(etiqueta)) },
         isError = conError,
         supportingText = if (conError && error != null) {
