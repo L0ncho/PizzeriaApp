@@ -3,6 +3,7 @@ package cl.duoc.pmy2201.pizzeria
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import cl.duoc.pmy2201.pizzeria.ui.viewmodel.ClientesViewModel
 import cl.duoc.pmy2201.pizzeria.ui.viewmodel.ConsultaViewModel
 import cl.duoc.pmy2201.pizzeria.ui.viewmodel.CrearCuentaViewModel
 import cl.duoc.pmy2201.pizzeria.ui.viewmodel.LoginViewModel
@@ -51,6 +52,17 @@ fun fabricaConsultaViewModel(contenedor: ContenedorDependencias): ViewModelProvi
             repartidorRepository = contenedor.repartidorRepository,
             inventarioService = contenedor.inventarioService,
             pedidoService = contenedor.pedidoService
+        )
+    }
+}
+
+/** Retorna la fábrica de [ClientesViewModel] con los repositorios y servicios de [contenedor]. */
+fun fabricaClientesViewModel(contenedor: ContenedorDependencias): ViewModelProvider.Factory = viewModelFactory {
+    initializer {
+        ClientesViewModel(
+            gestionClientesService = contenedor.gestionClientesService,
+            clienteRepository = contenedor.clienteRepository,
+            pedidoRepository = contenedor.pedidoRepository
         )
     }
 }

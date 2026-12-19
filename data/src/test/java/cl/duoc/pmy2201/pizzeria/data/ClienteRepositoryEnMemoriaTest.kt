@@ -92,6 +92,26 @@ class ClienteRepositoryEnMemoriaTest {
     }
 
     @Test
+    fun reemplazarPorUnClienteIgualConOtraDireccionGuardaLaNuevaDireccion() {
+        val repositorio: ClienteRepositoryEnMemoria = ClienteRepositoryEnMemoria()
+        repositorio.agregar(ana)
+        repositorio.agregar(pedro)
+        val anaConOtraDireccion: Cliente = Cliente(
+            nombre = "Ana Pérez",
+            telefono = "+56931717552",
+            correo = "ana@example.com",
+            direccion = "Nueva dirección 321"
+        )
+
+        repositorio.reemplazar(anterior = ana, nuevo = anaConOtraDireccion)
+
+        val clientes: List<Cliente> = repositorio.clientes.value
+        assertEquals(listOf(ana, pedro), clientes)
+        assertSame(anaConOtraDireccion, clientes[0])
+        assertEquals("Nueva dirección 321", clientes[0].direccion)
+    }
+
+    @Test
     fun reemplazarUnClienteQueNoExisteLanzaExcepcion() {
         val repositorio: ClienteRepositoryEnMemoria = ClienteRepositoryEnMemoria()
         repositorio.agregar(pedro)
