@@ -1,4 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <data-extraction-rules>
-    <cloud-backup />
+    <cloud-backup>
+        <!-- Las sales y los hashes de las contraseñas no deben copiarse a otro equipo. -->
+        <exclude domain="sharedpref" path="cuentas.xml" />
+    </cloud-backup>
+    <device-transfer>
+        <!-- Las sales y los hashes de las contraseñas no deben copiarse a otro equipo. -->
+        <exclude domain="sharedpref" path="cuentas.xml" />
+    </device-transfer>
 </data-extraction-rules>

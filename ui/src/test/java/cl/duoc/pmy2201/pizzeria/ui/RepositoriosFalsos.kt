@@ -2,9 +2,12 @@ package cl.duoc.pmy2201.pizzeria.ui
 
 import cl.duoc.pmy2201.pizzeria.data.CuentaRepository
 import cl.duoc.pmy2201.pizzeria.data.InventarioRepository
+import cl.duoc.pmy2201.pizzeria.data.PedidoRepository
+import cl.duoc.pmy2201.pizzeria.data.PedidoRepositoryEnMemoria
 import cl.duoc.pmy2201.pizzeria.data.ProductoRepository
 import cl.duoc.pmy2201.pizzeria.data.RepartidorRepository
 import cl.duoc.pmy2201.pizzeria.model.Cuenta
+import cl.duoc.pmy2201.pizzeria.model.Pedido
 import cl.duoc.pmy2201.pizzeria.model.Producto
 import cl.duoc.pmy2201.pizzeria.model.Repartidor
 import cl.duoc.pmy2201.pizzeria.model.Rol
@@ -85,6 +88,17 @@ class RepartidorRepositoryFalso(
         _repartidores.value = _repartidores.value.map { repartidor: Repartidor ->
             if (repartidor.id == id) repartidor.copiar(disponible = disponible) else repartidor
         }
+    }
+}
+
+/**
+ * [PedidoRepository] falso para pruebas que guarda en memoria como [PedidoRepositoryEnMemoria], pero cuyo
+ * [reemplazar] siempre lanza [IllegalStateException]; así el servicio lanza al avanzar o cancelar un pedido.
+ */
+class PedidoRepositoryQueFallaFalso : PedidoRepository by PedidoRepositoryEnMemoria(capacidad = 100) {
+
+    override fun reemplazar(pedido: Pedido) {
+        throw IllegalStateException("Fallo simulado al guardar el pedido ${pedido.idPedido}.")
     }
 }
 

@@ -237,8 +237,9 @@ fun RutaNuevoPedido(
  * Sección Pedidos: muestra [PantallaPedidos] con la lista, el filtro, la búsqueda, el pedido destacado y la
  * eliminación pendiente de [pedidosViewModel].
  *
- * Un cambio que no se aplicó (no es [ResultadoCambioEstado.Actualizado]) o un resultado de eliminación se muestra
- * en un Snackbar, y se llama a [PedidosViewModel.mensajeMostrado] para no repetirlo. El Snackbar se lanza en un
+ * Un cambio que no se aplicó (no es [ResultadoCambioEstado.Actualizado]), un fallo al actualizar
+ * ([PedidosViewModel.falloActualizacion]) o un resultado de eliminación se muestra en un Snackbar, y se llama a
+ * [PedidosViewModel.mensajeMostrado] para no repetirlo. El Snackbar se lanza en un
  * scope recordado y no en el `LaunchedEffect`, porque limpiar el resultado reinicia el efecto y lo cancelaría.
  *
  * @param onNavegar Se llama con la sección elegida en el menú.
@@ -257,6 +258,7 @@ fun RutaPedidos(
     val pedidos: List<Pedido> by pedidosViewModel.pedidos.observeAsState(emptyList())
     val hayRepartidorDisponible: Boolean by pedidosViewModel.hayRepartidorDisponible.observeAsState(false)
     val ultimoResultado: ResultadoCambioEstado? by pedidosViewModel.ultimoResultado.observeAsState()
+    val falloActualizacion: Boolean by pedidosViewModel.falloActualizacion.observeAsState(false)
     val pedidoDestacado: Int? by pedidosViewModel.pedidoDestacado.observeAsState(null)
     val filtro: FiltroPedidos by pedidosViewModel.filtro.observeAsState(FiltroPedidos.TODOS)
     val busqueda: String by pedidosViewModel.busqueda.observeAsState("")
@@ -267,11 +269,15 @@ fun RutaPedidos(
 
     val resultado: ResultadoCambioEstado? = ultimoResultado
     val aviso: ResultadoEliminacionPedido? = avisoEliminacion
-    val idMensajeCambio: Int? = when (resultado) {
-        ResultadoCambioEstado.SinRepartidor -> R.string.mensaje_sin_repartidor
-        ResultadoCambioEstado.NoPermitido -> R.string.mensaje_no_permitido
-        ResultadoCambioEstado.NoEncontrado -> R.string.mensaje_pedido_no_encontrado
-        is ResultadoCambioEstado.Actualizado, null -> null
+    val idMensajeCambio: Int? = if (falloActualizacion) {
+        R.string.mensaje_error_actualizar_pedido
+    } else {
+        when (resultado) {
+            ResultadoCambioEstado.SinRepartidor -> R.string.mensaje_sin_repartidor
+            ResultadoCambioEstado.NoPermitido -> R.string.mensaje_no_permitido
+            ResultadoCambioEstado.NoEncontrado -> R.string.mensaje_pedido_no_encontrado
+            is ResultadoCambioEstado.Actualizado, null -> null
+        }
     }
     val idMensajeEliminacion: Int? = when (aviso) {
         ResultadoEliminacionPedido.Eliminado -> R.string.aviso_pedido_eliminado
@@ -281,7 +287,7 @@ fun RutaPedidos(
     }
     val mensaje: String? = (idMensajeCambio ?: idMensajeEliminacion)?.let { id: Int -> stringResource(id) }
 
-    LaunchedEffect(resultado, aviso) {
+    LaunchedEffect(resultado, aviso, falloActualizacion) {
         if (mensaje != null) {
             pedidosViewModel.mensajeMostrado()
             scope.launch { snackbarHostState.showSnackbar(mensaje) }

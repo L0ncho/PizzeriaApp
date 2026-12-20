@@ -58,6 +58,14 @@ class PedidosViewModel(
      */
     val ultimoResultado: LiveData<ResultadoCambioEstado?> = _ultimoResultado
 
+    private val _falloActualizacion: MutableLiveData<Boolean> = MutableLiveData(false)
+
+    /**
+     * true si el último [avanzar] o [cancelar] falló porque el servicio lanzó una excepción; así la app avisa en
+     * vez de cerrarse. Vuelve a false con [mensajeMostrado].
+     */
+    val falloActualizacion: LiveData<Boolean> = _falloActualizacion
+
     private val _pedidoDestacado: MutableLiveData<Int?> = MutableLiveData(null)
 
     /** Id del pedido que la pantalla debe mostrar destacado, o null si no hay ninguno. Ver [destacar]. */
@@ -102,9 +110,15 @@ class PedidosViewModel(
     /**
      * Avanza el pedido [idPedido] con [PedidoService.avanzarEstado] y publica el resultado en [ultimoResultado].
      * Si el pedido quedó [EstadoPedido.EN_CAMINO], publica también su id en [repartoPorIniciar].
+     * Si el servicio lanza una excepción, solo publica [falloActualizacion].
      */
     fun avanzar(idPedido: Int) {
-        val resultado: ResultadoCambioEstado = pedidoService.avanzarEstado(idPedido)
+        val resultado: ResultadoCambioEstado = try {
+            pedidoService.avanzarEstado(idPedido)
+        } catch (excepcion: Exception) {
+            _falloActualizacion.value = true
+            return
+        }
         _ultimoResultado.value = resultado
         if (resultado is ResultadoCambioEstado.Actualizado && resultado.pedido.estado == EstadoPedido.EN_CAMINO) {
             _repartoPorIniciar.value = resultado.pedido.idPedido
@@ -116,9 +130,16 @@ class PedidosViewModel(
         _repartoPorIniciar.value = null
     }
 
-    /** Cancela el pedido [idPedido] con [PedidoService.cancelar] y publica el resultado en [ultimoResultado]. */
+    /**
+     * Cancela el pedido [idPedido] con [PedidoService.cancelar] y publica el resultado en [ultimoResultado].
+     * Si el servicio lanza una excepción, solo publica [falloActualizacion].
+     */
     fun cancelar(idPedido: Int) {
-        _ultimoResultado.value = pedidoService.cancelar(idPedido)
+        try {
+            _ultimoResultado.value = pedidoService.cancelar(idPedido)
+        } catch (excepcion: Exception) {
+            _falloActualizacion.value = true
+        }
     }
 
     /** Pide confirmar la eliminación del pedido [idPedido]. */
@@ -162,10 +183,14 @@ class PedidosViewModel(
         }
     }
 
-    /** Deja [ultimoResultado] y [avisoEliminacion] en null después de mostrar su mensaje, para no repetirlo. */
+    /**
+     * Deja [ultimoResultado] y [avisoEliminacion] en null y [falloActualizacion] en false después de mostrar su
+     * mensaje, para no repetirlo.
+     */
     fun mensajeMostrado() {
         _ultimoResultado.value = null
         _avisoEliminacion.value = null
+        _falloActualizacion.value = false
     }
 
     /** Publica en [pedidos] la lista de [PedidoService.listar] con el filtro y la búsqueda actuales. */

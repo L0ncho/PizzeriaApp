@@ -1,7 +1,9 @@
 package cl.duoc.pmy2201.pizzeria.service
 
 import cl.duoc.pmy2201.pizzeria.data.InventarioRepositoryFalso
+import cl.duoc.pmy2201.pizzeria.data.PedidoRepository
 import cl.duoc.pmy2201.pizzeria.data.PedidoRepositoryEnMemoria
+import cl.duoc.pmy2201.pizzeria.data.PedidoRepositoryQueFallaFalso
 import cl.duoc.pmy2201.pizzeria.data.RepartidorRepositoryFalso
 import cl.duoc.pmy2201.pizzeria.model.CambioEstado
 import cl.duoc.pmy2201.pizzeria.model.Cliente
@@ -65,11 +67,18 @@ class PedidoServiceTest {
     /** Hora que entrega el reloj del servicio; cada prueba la cambia para fijar el momento de cada cambio. */
     private var ahora: Long = 1000L
 
-    /** Crea el servicio con [inventario], [pedidoRepository], el reloj [ahora] y, por defecto, [repartidorRepository]. */
-    private fun crearServicio(repartidores: RepartidorRepositoryFalso = repartidorRepository): PedidoService = PedidoService(
-        inventarioService = InventarioService(InventarioRepositoryFalso(inventario)),
+    /**
+     * Crea el servicio con el reloj [ahora] y, por defecto, un inventario sobre [inventario], [repartidorRepository]
+     * y [pedidoRepository].
+     */
+    private fun crearServicio(
+        repartidores: RepartidorRepositoryFalso = repartidorRepository,
+        inventarioRepository: InventarioRepositoryFalso = InventarioRepositoryFalso(inventario),
+        pedidos: PedidoRepository = pedidoRepository
+    ): PedidoService = PedidoService(
+        inventarioService = InventarioService(inventarioRepository),
         asignacionRepartidorService = AsignacionRepartidorService(repartidores),
-        pedidoRepository = pedidoRepository,
+        pedidoRepository = pedidos,
         reloj = { ahora }
     )
 
@@ -356,6 +365,32 @@ class PedidoServiceTest {
         assertSame(pedidosAntes, pedidoRepository.pedidos.value)
         assertSame(repartidoresAntes, repartidorRepository.repartidores.value)
         assertEquals(inventarioAntes, inventario.toMap())
+    }
+
+    @Test
+    fun cancelarConFalloAlGuardarNoCambiaElInventarioNiElPedido() {
+        val servicio: PedidoService = crearServicio(pedidos = PedidoRepositoryQueFallaFalso())
+        val pedido: Pedido = registrarPedido(servicio)
+        val inventarioAntesDeCancelar: Map<String, Int> = inventario.toMap()
+
+        assertFailsWith<IllegalStateException> { servicio.cancelar(pedido.idPedido) }
+
+        assertEquals(inventarioAntesDeCancelar, inventario.toMap())
+        assertEquals(EstadoPedido.RECEPCIONADO, servicio.buscarPorId(pedido.idPedido)?.estado)
+    }
+
+    @Test
+    fun cancelarSiNoSePuedenDevolverLosIngredientesDejaElPedidoSinCancelar() {
+        val inventarioRepository: InventarioRepositoryFalso = InventarioRepositoryFalso(inventario)
+        val servicio: PedidoService = crearServicio(inventarioRepository = inventarioRepository)
+        val pedido: Pedido = registrarPedido(servicio)
+        inventarioRepository.actualizar(mapOf("Pepperoni" to Int.MAX_VALUE))
+        val inventarioAntesDeCancelar: Map<String, Int> = inventario.toMap()
+
+        assertFailsWith<ArithmeticException> { servicio.cancelar(pedido.idPedido) }
+
+        assertSame(pedido, servicio.buscarPorId(pedido.idPedido))
+        assertEquals(inventarioAntesDeCancelar, inventario.toMap())
     }
 
     @Test

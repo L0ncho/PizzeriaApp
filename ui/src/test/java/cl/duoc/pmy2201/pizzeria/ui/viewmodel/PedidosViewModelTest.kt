@@ -3,6 +3,7 @@ package cl.duoc.pmy2201.pizzeria.ui.viewmodel
 import androidx.arch.core.executor.testing.InstantTaskExecutorRule
 import androidx.lifecycle.LiveData
 import androidx.lifecycle.Observer
+import cl.duoc.pmy2201.pizzeria.data.PedidoRepository
 import cl.duoc.pmy2201.pizzeria.data.PedidoRepositoryEnMemoria
 import cl.duoc.pmy2201.pizzeria.model.Cliente
 import cl.duoc.pmy2201.pizzeria.model.EstadoPedido
@@ -16,7 +17,9 @@ import cl.duoc.pmy2201.pizzeria.service.InventarioService
 import cl.duoc.pmy2201.pizzeria.service.PedidoService
 import cl.duoc.pmy2201.pizzeria.service.ResultadoCambioEstado
 import cl.duoc.pmy2201.pizzeria.service.ResultadoEliminacionPedido
+import cl.duoc.pmy2201.pizzeria.service.ResultadoRegistro
 import cl.duoc.pmy2201.pizzeria.ui.InventarioRepositoryFalso
+import cl.duoc.pmy2201.pizzeria.ui.PedidoRepositoryQueFallaFalso
 import cl.duoc.pmy2201.pizzeria.ui.RepartidorRepositoryFalso
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -90,21 +93,41 @@ class PedidosViewModelTest {
         )
     )
 
-    private fun crearPedidoService(repartidorRepository: RepartidorRepositoryFalso): PedidoService = PedidoService(
+    private fun crearPedidoService(
+        repartidorRepository: RepartidorRepositoryFalso,
+        pedidos: PedidoRepository = pedidoRepository
+    ): PedidoService = PedidoService(
         inventarioService = InventarioService(inventarioRepository),
         asignacionRepartidorService = AsignacionRepartidorService(repartidorRepository),
-        pedidoRepository = pedidoRepository,
+        pedidoRepository = pedidos,
         reloj = { 0L }
     )
 
     private fun crearViewModel(
         repartidorRepository: RepartidorRepositoryFalso = crearRepartidores(disponible = true),
-        pedidoService: PedidoService = crearPedidoService(repartidorRepository)
+        pedidoService: PedidoService = crearPedidoService(repartidorRepository),
+        pedidos: PedidoRepository = pedidoRepository
     ): PedidosViewModel = PedidosViewModel(
-        pedidoRepository = pedidoRepository,
+        pedidoRepository = pedidos,
         repartidorRepository = repartidorRepository,
         pedidoService = pedidoService
     )
+
+    /** Servicio y ViewModel sobre [PedidoRepositoryQueFallaFalso], con un pedido Recepcionado ya registrado. */
+    private class EscenarioConFallo(val pedidoService: PedidoService, val viewModel: PedidosViewModel, val pedido: Pedido)
+
+    private fun crearEscenarioConFallo(): EscenarioConFallo {
+        val repartidores: RepartidorRepositoryFalso = crearRepartidores(disponible = true)
+        val pedidos: PedidoRepositoryQueFallaFalso = PedidoRepositoryQueFallaFalso()
+        val pedidoService: PedidoService = crearPedidoService(repartidorRepository = repartidores, pedidos = pedidos)
+        val items: List<ItemPedido> = listOf(ItemPedido(producto = pepperoni, cantidad = 1))
+        val registro: ResultadoRegistro = pedidoService.registrarPedido(cliente = ana, items = items, notas = null)
+        return EscenarioConFallo(
+            pedidoService = pedidoService,
+            viewModel = crearViewModel(repartidorRepository = repartidores, pedidoService = pedidoService, pedidos = pedidos),
+            pedido = assertIs<ResultadoRegistro.Registrado>(registro).pedido
+        )
+    }
 
     /** Los `LiveData` del ViewModel vienen de flujos y solo emiten con un observador activo. */
     private fun <T> observar(liveData: LiveData<T>) {
@@ -485,6 +508,45 @@ class PedidosViewModelTest {
         assertEquals(FiltroPedidos.ENTREGADOS, viewModel.filtro.value)
         assertEquals("ana", viewModel.busqueda.value)
         assertEquals(ResultadoCambioEstado.NoEncontrado, viewModel.ultimoResultado.value)
+    }
+
+    @Test
+    fun avanzarConErrorDelServicioPublicaElAvisoDeFalloSinCerrarse() = runTest(dispatcher) {
+        val escenario: EscenarioConFallo = crearEscenarioConFallo()
+        val viewModel: PedidosViewModel = escenario.viewModel
+        val alCrear: Boolean? = viewModel.falloActualizacion.value
+
+        viewModel.avanzar(escenario.pedido.idPedido)
+
+        assertEquals(false, alCrear)
+        assertEquals(true, viewModel.falloActualizacion.value)
+        assertNull(viewModel.ultimoResultado.value)
+        assertNull(viewModel.repartoPorIniciar.value)
+        assertEquals(EstadoPedido.RECEPCIONADO, escenario.pedidoService.buscarPorId(escenario.pedido.idPedido)?.estado)
+    }
+
+    @Test
+    fun cancelarConErrorDelServicioPublicaElAvisoDeFallo() = runTest(dispatcher) {
+        val escenario: EscenarioConFallo = crearEscenarioConFallo()
+        val inventarioAntes: Map<String, Int> = inventarioRepository.inventario.value
+
+        escenario.viewModel.cancelar(escenario.pedido.idPedido)
+
+        assertEquals(true, escenario.viewModel.falloActualizacion.value)
+        assertNull(escenario.viewModel.ultimoResultado.value)
+        assertEquals(EstadoPedido.RECEPCIONADO, escenario.pedidoService.buscarPorId(escenario.pedido.idPedido)?.estado)
+        assertEquals(inventarioAntes, inventarioRepository.inventario.value)
+    }
+
+    @Test
+    fun mensajeMostradoLimpiaElAvisoDeFallo() = runTest(dispatcher) {
+        val escenario: EscenarioConFallo = crearEscenarioConFallo()
+        escenario.viewModel.avanzar(escenario.pedido.idPedido)
+        assertEquals(true, escenario.viewModel.falloActualizacion.value)
+
+        escenario.viewModel.mensajeMostrado()
+
+        assertEquals(false, escenario.viewModel.falloActualizacion.value)
     }
 
     /** Registra un pedido de un Pepperoni de [cliente] con [pedidoService]. */

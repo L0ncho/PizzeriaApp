@@ -5,19 +5,18 @@ import android.app.Notification
 import android.app.Service
 import android.content.Context
 import android.content.Intent
-import android.content.pm.PackageManager
 import android.content.pm.ServiceInfo
-import android.os.Build
 import android.os.IBinder
+import android.util.Log
 import androidx.annotation.StringRes
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.app.ServiceCompat
-import androidx.core.content.ContextCompat
 import cl.duoc.pmy2201.pizzeria.model.EstadoPedido
 import cl.duoc.pmy2201.pizzeria.model.Pedido
 import cl.duoc.pmy2201.pizzeria.service.PedidoService
 import cl.duoc.pmy2201.pizzeria.service.ResultadoCambioEstado
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -42,6 +41,9 @@ import cl.duoc.pmy2201.pizzeria.ui.R as UiR
  *
  * Cada aviso de un pedido usa su id como id de notificación (reemplaza al anterior) y al tocarlo abre el pedido.
  * Sin [Manifest.permission.POST_NOTIFICATIONS] no se publican, pero el reparto se completa igual.
+ *
+ * Si un reparto falla, se registra con [Log.w] y se da por terminado: los demás siguen y el servicio se detiene
+ * cuando no quedan.
  */
 class EntregaService : Service() {
 
@@ -76,26 +78,40 @@ class EntregaService : Service() {
     }
 
     /**
+     * Lanza el reparto de [idPedido] (ver [realizarReparto]). Termine bien o con error, lo quita de los repartos
+     * activos y detiene el servicio si no quedan otros. La cancelación de [onDestroy] no se trata como error.
+     */
+    private fun iniciarReparto(idPedido: Int) {
+        alcance.launch {
+            try {
+                realizarReparto(idPedido)
+            } catch (excepcion: CancellationException) {
+                throw excepcion
+            } catch (excepcion: Exception) {
+                Log.w(ETIQUETA_LOG, "No se pudo completar el reparto del pedido $idPedido.", excepcion)
+            }
+            repartosActivos.remove(idPedido)
+            if (repartosActivos.isEmpty()) stopSelf() else mostrarNotificacionServicio()
+        }
+    }
+
+    /**
      * Avisa que [idPedido] va en camino; tras [TiemposNotificaciones.AVISO_PROXIMO_A_ENTREGAR_MILLIS], si sigue
      * En camino, actualiza la misma notificación con "llega en unos minutos"; y tras [DURACION_REPARTO_MILLIS]
      * lo entrega y avisa si quedó entregado.
      */
-    private fun iniciarReparto(idPedido: Int) {
+    private suspend fun realizarReparto(idPedido: Int) {
         pedidoService.buscarPorId(idPedido)?.let { pedido: Pedido ->
             publicarNotificacionPedido(pedido, UiR.string.notificacion_en_camino)
         }
-        alcance.launch {
-            delay(TiemposNotificaciones.AVISO_PROXIMO_A_ENTREGAR_MILLIS)
-            pedidoService.buscarPorId(idPedido)
-                ?.takeIf { pedido: Pedido -> pedido.estado == EstadoPedido.EN_CAMINO }
-                ?.let { pedido: Pedido -> publicarNotificacionPedido(pedido, UiR.string.notificacion_proximo_a_entregar) }
-            delay(DURACION_REPARTO_MILLIS - TiemposNotificaciones.AVISO_PROXIMO_A_ENTREGAR_MILLIS)
-            val resultado: ResultadoCambioEstado = pedidoService.avanzarEstado(idPedido)
-            if (resultado is ResultadoCambioEstado.Actualizado && resultado.pedido.estado == EstadoPedido.ENTREGADO) {
-                publicarNotificacionPedido(resultado.pedido, UiR.string.notificacion_entregado)
-            }
-            repartosActivos.remove(idPedido)
-            if (repartosActivos.isEmpty()) stopSelf() else mostrarNotificacionServicio()
+        delay(TiemposNotificaciones.AVISO_PROXIMO_A_ENTREGAR_MILLIS)
+        pedidoService.buscarPorId(idPedido)
+            ?.takeIf { pedido: Pedido -> pedido.estado == EstadoPedido.EN_CAMINO }
+            ?.let { pedido: Pedido -> publicarNotificacionPedido(pedido, UiR.string.notificacion_proximo_a_entregar) }
+        delay(DURACION_REPARTO_MILLIS - TiemposNotificaciones.AVISO_PROXIMO_A_ENTREGAR_MILLIS)
+        val resultado: ResultadoCambioEstado = pedidoService.avanzarEstado(idPedido)
+        if (resultado is ResultadoCambioEstado.Actualizado && resultado.pedido.estado == EstadoPedido.ENTREGADO) {
+            publicarNotificacionPedido(resultado.pedido, UiR.string.notificacion_entregado)
         }
     }
 
@@ -125,12 +141,7 @@ class EntregaService : Service() {
      * pedido con [alTocarAbrirPedido]. La prioridad alta la hace flotar en API < 26, donde no hay canales.
      */
     private fun publicarNotificacionPedido(pedido: Pedido, @StringRes idTexto: Int) {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
-            ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) !=
-            PackageManager.PERMISSION_GRANTED
-        ) {
-            return
-        }
+        if (!tienePermisoNotificaciones()) return
         val notificacion: Notification = NotificationCompat.Builder(this, CANAL_REPARTOS)
             .setSmallIcon(R.drawable.ic_notificacion_reparto)
             .setContentTitle(getString(R.string.app_name))
@@ -154,6 +165,9 @@ class EntregaService : Service() {
 
         /** Id de la notificación fija; no se repite con los de pedido (1 a 100, y desde 1001 los combinados). */
         private const val ID_NOTIFICACION_SERVICIO: Int = Int.MAX_VALUE
+
+        /** Etiqueta de los mensajes de registro del servicio. */
+        private const val ETIQUETA_LOG: String = "EntregaService"
 
         /** Intent para iniciar el reparto del pedido [idPedido] con `ContextCompat.startForegroundService`. */
         fun crearIntent(contexto: Context, idPedido: Int): Intent =

@@ -236,6 +236,23 @@ class RegistroViewModelTest {
     }
 
     @Test
+    fun volverADatosClienteRegresaAlPrimerPasoSinBorrarNada() = runTest(dispatcher) {
+        val viewModel: RegistroViewModel = crearViewModel()
+        llenarCliente(viewModel)
+        viewModel.continuar()
+        viewModel.cambiarCantidad(pepperoni, 2)
+        viewModel.cambiarTamano(TamanoPizza.FAMILIAR)
+        viewModel.cambiarNotas("Sin cebolla")
+        val enPizzas: EstadoFormulario = estado(viewModel)
+
+        viewModel.volverADatosCliente()
+
+        assertEquals(PasoFormulario.ELEGIR_PIZZAS, enPizzas.paso)
+        assertEquals(enPizzas.copy(paso = PasoFormulario.DATOS_CLIENTE), estado(viewModel))
+        assertTrue(pedidoRepository.pedidos.value.isEmpty())
+    }
+
+    @Test
     fun campoInvalidoNoTieneErrorHastaTocarloYCorregirloQuitaElErrorSinContinuar() = runTest(dispatcher) {
         val viewModel: RegistroViewModel = crearViewModel()
 

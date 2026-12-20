@@ -97,6 +97,7 @@
     <string name="mensaje_sin_repartidor">No hay repartidores disponibles</string>
     <string name="mensaje_no_permitido">El pedido ya no admite ese cambio</string>
     <string name="mensaje_pedido_no_encontrado">Pedido no encontrado</string>
+    <string name="mensaje_error_actualizar_pedido">No se pudo actualizar el pedido. Intenta de nuevo.</string>
 
     <string name="pedidos_buscar">Buscar por nombre o teléfono</string>
     <string name="filtro_en_curso">En curso</string>

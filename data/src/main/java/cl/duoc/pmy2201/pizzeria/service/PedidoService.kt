@@ -118,19 +118,27 @@ class PedidoService(
      * - En Recepcionado devuelve los ingredientes al inventario, porque todavía no se usaron.
      * - En En preparación los ingredientes no vuelven, porque ya se usaron.
      *
+     * Primero guarda el pedido cancelado y después devuelve los ingredientes: si [PedidoRepository.reemplazar]
+     * lanza una excepción, se propaga sin haber tocado el inventario.
+     *
      * @throws IllegalArgumentException o [ArithmeticException] si no se pueden devolver los ingredientes
-     * (ver [InventarioService.devolver]); no cambia nada.
+     * (ver [InventarioService.devolver]); el pedido vuelve a su estado anterior, así no cambia nada.
      */
     @Synchronized
     fun cancelar(idPedido: Int): ResultadoCambioEstado {
         val pedido: Pedido = buscarPorId(idPedido) ?: return ResultadoCambioEstado.NoEncontrado
         val cancelacion: EstadoPedido = pedido.estadoCancelacion() ?: return ResultadoCambioEstado.NoPermitido
 
-        if (cancelacion == EstadoPedido.CANCELADO_EN_RECEPCION) {
-            inventarioService.devolver(pedido.items)
-        }
         val cancelado: Pedido = pedido.cambiarEstado(estado = cancelacion, momento = reloj())
         pedidoRepository.reemplazar(cancelado)
+        if (cancelacion == EstadoPedido.CANCELADO_EN_RECEPCION) {
+            try {
+                inventarioService.devolver(pedido.items)
+            } catch (excepcion: RuntimeException) {
+                pedidoRepository.reemplazar(pedido)
+                throw excepcion
+            }
+        }
         return ResultadoCambioEstado.Actualizado(pedido = cancelado)
     }
 

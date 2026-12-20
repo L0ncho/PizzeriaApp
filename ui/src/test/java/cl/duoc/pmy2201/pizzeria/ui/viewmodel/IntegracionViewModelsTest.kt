@@ -10,13 +10,18 @@ import cl.duoc.pmy2201.pizzeria.data.PedidoRepository
 import cl.duoc.pmy2201.pizzeria.data.PedidoRepositoryEnMemoria
 import cl.duoc.pmy2201.pizzeria.data.ProductoRepository
 import cl.duoc.pmy2201.pizzeria.data.RepartidorRepository
+import cl.duoc.pmy2201.pizzeria.data.SesionRepository
+import cl.duoc.pmy2201.pizzeria.data.SesionRepositoryEnMemoria
+import cl.duoc.pmy2201.pizzeria.model.Cuenta
 import cl.duoc.pmy2201.pizzeria.model.EstadoPedido
 import cl.duoc.pmy2201.pizzeria.model.Pedido
 import cl.duoc.pmy2201.pizzeria.model.PizzaClasica
 import cl.duoc.pmy2201.pizzeria.model.Producto
 import cl.duoc.pmy2201.pizzeria.model.Repartidor
 import cl.duoc.pmy2201.pizzeria.model.ResumenDia
+import cl.duoc.pmy2201.pizzeria.model.Rol
 import cl.duoc.pmy2201.pizzeria.service.AsignacionRepartidorService
+import cl.duoc.pmy2201.pizzeria.service.CampoCliente
 import cl.duoc.pmy2201.pizzeria.service.CargaDatosService
 import cl.duoc.pmy2201.pizzeria.service.ClienteService
 import cl.duoc.pmy2201.pizzeria.service.GestionClientesService
@@ -92,6 +97,7 @@ class IntegracionViewModelsTest {
         val repartidorRepository: RepartidorRepository,
         val clienteRepository: ClienteRepository,
         val pedidoRepository: PedidoRepository,
+        val sesionRepository: SesionRepository,
         val cargaDatosService: CargaDatosService,
         val inventarioService: InventarioService,
         val pedidoService: PedidoService,
@@ -146,6 +152,7 @@ class IntegracionViewModelsTest {
             repartidorRepository = repartidorRepository,
             clienteRepository = clienteRepository,
             pedidoRepository = pedidoRepository,
+            sesionRepository = SesionRepositoryEnMemoria(),
             cargaDatosService = CargaDatosService(
                 productoRepository = productoRepository,
                 inventarioRepository = inventarioRepository,
@@ -197,6 +204,12 @@ class IntegracionViewModelsTest {
         gestionClientesService = grafo.gestionClientesService,
         clienteRepository = grafo.clienteRepository,
         pedidoRepository = grafo.pedidoRepository
+    )
+
+    private fun crearMisPedidos(grafo: Grafo): MisPedidosViewModel = MisPedidosViewModel(
+        pedidoService = grafo.pedidoService,
+        pedidoRepository = grafo.pedidoRepository,
+        sesionRepository = grafo.sesionRepository
     )
 
     /** Crea los ViewModels sobre un grafo nuevo y observa todos sus datos; la carga queda en curso. */
@@ -417,5 +430,52 @@ class IntegracionViewModelsTest {
         assertEquals(ResultadoSolicitud.SinCapacidad(clienteAgregado = false), app.registro.ultimoResultado.value)
         assertEquals(resumenEnCapacidad, app.main.resumen.value)
         assertEquals(PedidoService.CAPACIDAD_PEDIDOS_DIA, app.pedidos.pedidos.value?.size)
+    }
+
+    @Test
+    fun clienteCreadoEnClientesYUsadoEnUnPedidoNoQuedaDuplicado() = runTest(dispatcher) {
+        val grafo: Grafo = crearGrafo()
+        val app: App = crearApp(grafo)
+        advanceUntilIdle()
+        app.clientes.nuevoCliente()
+        app.clientes.cambiarCampo(CampoCliente.NOMBRE, solicitudValida.nombre)
+        app.clientes.cambiarCampo(CampoCliente.TELEFONO, solicitudValida.telefono)
+        app.clientes.cambiarCampo(CampoCliente.CORREO, solicitudValida.correo)
+        app.clientes.cambiarCampo(CampoCliente.DIRECCION, solicitudValida.direccion)
+        app.clientes.guardar()
+        runCurrent()
+        assertEquals(AvisoClientes.Guardado, app.clientes.estado.value?.aviso)
+        assertEquals(listOf("Ana Pérez"), nombresDeClientes(app))
+
+        app.registro.registrarPedido(solicitudValida)
+        runCurrent()
+
+        val registrado: ResultadoSolicitud.Registrado =
+            assertIs<ResultadoSolicitud.Registrado>(app.registro.ultimoResultado.value)
+        assertEquals(listOf("Ana Pérez"), nombresDeClientes(app))
+        assertEquals(1, grafo.clienteRepository.clientes.value.size)
+        assertEquals(listOf(registrado.pedido), app.pedidos.pedidos.value)
+    }
+
+    @Test
+    fun pedidoConElCorreoDeLaSesionApareceEnMisPedidos() = runTest(dispatcher) {
+        val grafo: Grafo = crearGrafo()
+        val app: App = crearApp(grafo)
+        grafo.sesionRepository.iniciar(
+            Cuenta(correo = solicitudValida.correo, rol = Rol.CLIENTE, sal = "", hash = "")
+        )
+        val misPedidos: MisPedidosViewModel = crearMisPedidos(grafo)
+        observar(misPedidos.enCurso)
+        observar(misPedidos.anteriores)
+        advanceUntilIdle()
+        assertTrue(misPedidos.enCurso.value.orEmpty().isEmpty())
+
+        app.registro.registrarPedido(solicitudValida)
+        runCurrent()
+
+        val registrado: ResultadoSolicitud.Registrado =
+            assertIs<ResultadoSolicitud.Registrado>(app.registro.ultimoResultado.value)
+        assertEquals(listOf(registrado.pedido), misPedidos.enCurso.value)
+        assertTrue(misPedidos.anteriores.value.orEmpty().isEmpty())
     }
 }

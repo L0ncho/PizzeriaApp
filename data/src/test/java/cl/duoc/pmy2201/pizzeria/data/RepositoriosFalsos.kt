@@ -1,6 +1,7 @@
 package cl.duoc.pmy2201.pizzeria.data
 
 import cl.duoc.pmy2201.pizzeria.model.Cuenta
+import cl.duoc.pmy2201.pizzeria.model.Pedido
 import cl.duoc.pmy2201.pizzeria.model.Repartidor
 import cl.duoc.pmy2201.pizzeria.model.Rol
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -55,6 +56,17 @@ class RepartidorRepositoryFalso(
         _repartidores.value = _repartidores.value.map { repartidor: Repartidor ->
             if (repartidor.id == id) repartidor.copiar(disponible = disponible) else repartidor
         }
+    }
+}
+
+/**
+ * [PedidoRepository] falso para pruebas que guarda en memoria como [PedidoRepositoryEnMemoria], pero cuyo
+ * [reemplazar] siempre lanza [IllegalStateException], para simular un fallo al guardar un cambio de un pedido.
+ */
+class PedidoRepositoryQueFallaFalso : PedidoRepository by PedidoRepositoryEnMemoria(capacidad = 100) {
+
+    override fun reemplazar(pedido: Pedido) {
+        throw IllegalStateException("Fallo simulado al guardar el pedido ${pedido.idPedido}.")
     }
 }
 
