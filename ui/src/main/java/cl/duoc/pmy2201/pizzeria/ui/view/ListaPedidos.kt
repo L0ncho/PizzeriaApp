@@ -52,10 +52,20 @@ import cl.duoc.pmy2201.pizzeria.util.formatearHora
  * va solo si [nombreTamano] le da nombre. Recibe [nombreTamano] para probarse sin recursos de Android.
  */
 fun textoPizzas(items: List<ItemPedido>, nombreTamano: (TamanoPizza) -> String?): String =
-    items.joinToString(", ") { item: ItemPedido ->
-        val base: String = "${item.cantidad} x ${item.producto.nombre}"
-        nombreTamano(item.tamano)?.let { nombre: String -> "$base ($nombre)" } ?: base
-    }
+    items.joinToString(", ") { item: ItemPedido -> textoItem(item, nombreTamano) }
+
+/**
+ * Retorna una línea del detalle de [item] con los ingredientes de su receta en orden, por ejemplo
+ * "2 x Pepperoni (Familiar): Masa, Salsa de tomate"; el tamaño va solo si [nombreTamano] le da nombre.
+ */
+fun textoDetallePizza(item: ItemPedido, nombreTamano: (TamanoPizza) -> String?): String =
+    "${textoItem(item, nombreTamano)}: ${textoIngredientes(item.producto)}"
+
+/** Cantidad, nombre y, si [nombreTamano] le da nombre, tamaño de [item]: "2 x Pepperoni (Familiar)". */
+private fun textoItem(item: ItemPedido, nombreTamano: (TamanoPizza) -> String?): String {
+    val base: String = "${item.cantidad} x ${item.producto.nombre}"
+    return nombreTamano(item.tamano)?.let { nombre: String -> "$base ($nombre)" } ?: base
+}
 
 /** Retorna el texto de [tamano] en strings.xml, o null para [TamanoPizza.MEDIANA], que no se escribe. */
 @StringRes
@@ -81,18 +91,18 @@ fun recursoEstado(estado: EstadoPedido): Int = when (estado) {
 
 /**
  * Tarjeta de un pedido: cliente, número y total, estado (en color de error si está cancelado), pizzas, dirección
- * de entrega y repartidor si tiene. Debajo, los botones que admite su estado:
+ * de entrega, preferencias de entrega si tiene notas y repartidor si tiene. Debajo, los botones que admite su estado:
  * - Recepcionado: pasar a preparación. En preparación: enviar a reparto, o "Esperando repartidor" deshabilitado
  *   si no [hayRepartidorDisponible]. En camino: deshabilitado, porque la entrega la registra `EntregaService`.
  * - Cancelar mientras se pueda; En camino lo muestra deshabilitado. Entregado y cancelados no tienen estos botones.
  * - Eliminar, solo en pedidos terminados (ver [EstadoPedido.enCurso]). Compartir, en todos los estados; va como
  *   hijo directo de la tarjeta porque las pruebas de la app reconocen el botón de cada pedido por el nombre del cliente.
- * - "Ver historial" despliega con un fundido cada cambio de estado con su hora; si está abierto es estado visual
- *   y se guarda con `rememberSaveable`.
+ * - "Ver detalle" despliega con un fundido una línea por pizza con sus ingredientes (ver [textoDetallePizza]) y
+ *   debajo cada cambio de estado con su hora; si está abierto es estado visual y se guarda con `rememberSaveable`.
  *
  * Solo avisa con el id del pedido: [onAvanzar], [onSolicitarCancelar] y [onPedirEliminar] (estos dos piden
  * confirmación). Si está [destacada] lleva borde primario y lo informa en su semántica como seleccionada.
- * Con [soloLectura] (vista del cliente) solo quedan los datos y "Ver historial".
+ * Con [soloLectura] (vista del cliente) solo quedan los datos y "Ver detalle".
  */
 @Composable
 fun TarjetaPedido(
@@ -113,7 +123,8 @@ fun TarjetaPedido(
     val puedeAvanzar: Boolean = pedido.siguienteEstado() != null
     val puedeCancelar: Boolean = pedido.estadoCancelacion() != null
     val enCamino: Boolean = pedido.estado == EstadoPedido.EN_CAMINO
-    var historialAbierto: Boolean by rememberSaveable { mutableStateOf(false) }
+    val preferencias: String? = pedido.notas?.trim()?.takeIf { texto: String -> texto.isNotEmpty() }
+    var detalleAbierto: Boolean by rememberSaveable { mutableStateOf(false) }
 
     Card(
         modifier = modifier
@@ -151,6 +162,13 @@ fun TarjetaPedido(
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
+            if (preferencias != null) {
+                Text(
+                    text = stringResource(R.string.pedido_preferencias, preferencias),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
             if (repartidor != null) {
                 Text(
                     text = stringResource(R.string.pedido_repartidor, repartidor.id, repartidor.nombre),
@@ -192,11 +210,17 @@ fun TarjetaPedido(
                 }
             }
             AnimatedVisibility(
-                visible = historialAbierto,
+                visible = detalleAbierto,
                 enter = fadeIn(animationSpec = tween(durationMillis = DURACION_FADE_MILLIS)),
                 exit = fadeOut(animationSpec = tween(durationMillis = DURACION_FADE_MILLIS))
             ) {
                 Column(modifier = Modifier.padding(top = 4.dp)) {
+                    pedido.items.forEach { item: ItemPedido ->
+                        Text(
+                            text = textoDetallePizza(item) { tamano: TamanoPizza -> nombreTamano(tamano, contexto) },
+                            style = MaterialTheme.typography.bodySmall
+                        )
+                    }
                     pedido.historial.forEach { cambio: CambioEstado ->
                         Text(
                             text = "${stringResource(recursoEstado(cambio.estado))} · ${formatearHora(cambio.momento)}",
@@ -211,10 +235,10 @@ fun TarjetaPedido(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                TextButton(onClick = { historialAbierto = !historialAbierto }) {
+                TextButton(onClick = { detalleAbierto = !detalleAbierto }) {
                     Text(
                         text = stringResource(
-                            if (historialAbierto) R.string.boton_ocultar_historial else R.string.boton_ver_historial
+                            if (detalleAbierto) R.string.boton_ocultar_detalle else R.string.boton_ver_detalle
                         )
                     )
                 }

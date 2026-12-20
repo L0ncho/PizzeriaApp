@@ -147,7 +147,7 @@ class PantallaMisPedidosTest {
     }
 
     @Test
-    fun verHistorialSigueDisponibleEnModoSoloLectura() {
+    fun verDetalleSigueDisponibleEnModoSoloLectura() {
         val historial: List<CambioEstado> = listOf(
             CambioEstado(estado = EstadoPedido.RECEPCIONADO, momento = 1_000L),
             CambioEstado(estado = EstadoPedido.EN_PREPARACION, momento = 120_000L)
@@ -158,7 +158,7 @@ class PantallaMisPedidosTest {
             "${texto(recursoEstado(cambio.estado))} · ${formatearHora(cambio.momento)}"
         }
 
-        reglaCompose.onNodeWithText(texto(R.string.boton_ver_historial)).performScrollTo().performClick()
+        reglaCompose.onNodeWithText(texto(R.string.boton_ver_detalle)).performScrollTo().performClick()
 
         lineas.forEach { linea: String -> reglaCompose.onNodeWithText(linea).performScrollTo().assertIsDisplayed() }
     }

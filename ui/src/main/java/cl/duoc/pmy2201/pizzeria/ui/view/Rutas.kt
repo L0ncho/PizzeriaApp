@@ -13,6 +13,7 @@ import androidx.compose.ui.res.stringResource
 import cl.duoc.pmy2201.pizzeria.model.Pedido
 import cl.duoc.pmy2201.pizzeria.model.Producto
 import cl.duoc.pmy2201.pizzeria.model.ResumenDia
+import cl.duoc.pmy2201.pizzeria.model.TipoPizza
 import cl.duoc.pmy2201.pizzeria.service.FiltroPedidos
 import cl.duoc.pmy2201.pizzeria.service.ResultadoCambioEstado
 import cl.duoc.pmy2201.pizzeria.service.ResultadoEliminacionPedido
@@ -400,7 +401,8 @@ fun RutaRepartidores(
 }
 
 /**
- * Sección Productos: muestra [PantallaProductos] con los productos y su disponibilidad de [consultaViewModel].
+ * Sección Productos: muestra [PantallaProductos] con los productos filtrados, su disponibilidad y el filtro por
+ * tipo de [consultaViewModel].
  *
  * @param onNavegar Se llama con la sección elegida en el menú.
  * @param onAtras Se llama con la flecha o el botón Atrás del sistema.
@@ -415,6 +417,7 @@ fun RutaProductos(
 ) {
     val productos: List<Producto> by consultaViewModel.productos.observeAsState(emptyList())
     val disponibilidad: Map<Producto, Boolean> by consultaViewModel.disponibilidad.observeAsState(emptyMap())
+    val filtro: TipoPizza? by consultaViewModel.filtroProductos.observeAsState(null)
 
     MarcoPantalla(
         pantalla = Pantalla.PRODUCTOS,
@@ -426,6 +429,8 @@ fun RutaProductos(
         PantallaProductos(
             productos = productos,
             disponibilidad = disponibilidad,
+            filtro = filtro,
+            onCambiarFiltro = consultaViewModel::cambiarFiltroProductos,
             modifier = Modifier.fillMaxSize()
         )
     }

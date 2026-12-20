@@ -7,8 +7,11 @@ import cl.duoc.pmy2201.pizzeria.data.PedidoRepositoryEnMemoria
 import cl.duoc.pmy2201.pizzeria.model.Cliente
 import cl.duoc.pmy2201.pizzeria.model.ItemPedido
 import cl.duoc.pmy2201.pizzeria.model.PizzaClasica
+import cl.duoc.pmy2201.pizzeria.model.PizzaDeLaCasa
+import cl.duoc.pmy2201.pizzeria.model.PizzaEspecial
 import cl.duoc.pmy2201.pizzeria.model.Producto
 import cl.duoc.pmy2201.pizzeria.model.Repartidor
+import cl.duoc.pmy2201.pizzeria.model.TipoPizza
 import cl.duoc.pmy2201.pizzeria.service.AsignacionRepartidorService
 import cl.duoc.pmy2201.pizzeria.service.InventarioService
 import cl.duoc.pmy2201.pizzeria.service.PedidoService
@@ -30,6 +33,7 @@ import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
+import kotlin.test.assertNull
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class ConsultaViewModelTest {
@@ -97,8 +101,25 @@ class ConsultaViewModelTest {
         Dispatchers.resetMain()
     }
 
-    private fun crearViewModel(): ConsultaViewModel = ConsultaViewModel(
-        productoRepository = ProductoRepositoryFalso(listOf(pepperoni, napolitana)),
+    private val cuatroQuesos: PizzaEspecial = PizzaEspecial(
+        nombre = "Cuatro Quesos",
+        precio = 13990.0,
+        ingredientes = mapOf("Masa" to 1)
+    )
+
+    private val jamonChampinon: PizzaDeLaCasa = PizzaDeLaCasa(
+        nombre = "Jamón Champiñón",
+        precio = 11490.0,
+        ingredientes = mapOf("Masa" to 1)
+    )
+
+    /** Carta con los tres tipos de pizza, para las pruebas del filtro. */
+    private val cartaCompleta: List<Producto> = listOf(pepperoni, cuatroQuesos, napolitana, jamonChampinon)
+
+    private fun crearViewModel(
+        productos: List<Producto> = listOf(pepperoni, napolitana)
+    ): ConsultaViewModel = ConsultaViewModel(
+        productoRepository = ProductoRepositoryFalso(productos),
         pedidoRepository = pedidoRepository,
         repartidorRepository = repartidorRepository,
         inventarioService = inventarioService,
@@ -120,6 +141,48 @@ class ConsultaViewModelTest {
         runCurrent()
 
         assertEquals(listOf<Producto>(pepperoni, napolitana), viewModel.productos.value)
+    }
+
+    @Test
+    fun filtroProductosPartePorTodas() = runTest(dispatcher) {
+        val viewModel: ConsultaViewModel = crearViewModel(productos = cartaCompleta)
+        observar(viewModel.productos)
+
+        runCurrent()
+
+        assertNull(viewModel.filtroProductos.value)
+        assertEquals(cartaCompleta, viewModel.productos.value)
+    }
+
+    @Test
+    fun cambiarFiltroProductosMuestraSoloLosDeEseTipo() = runTest(dispatcher) {
+        val viewModel: ConsultaViewModel = crearViewModel(productos = cartaCompleta)
+        observar(viewModel.productos)
+        runCurrent()
+
+        viewModel.cambiarFiltroProductos(TipoPizza.CLASICA)
+        val clasicas: List<Producto>? = viewModel.productos.value
+        viewModel.cambiarFiltroProductos(TipoPizza.ESPECIAL)
+        val especiales: List<Producto>? = viewModel.productos.value
+        viewModel.cambiarFiltroProductos(TipoPizza.DE_LA_CASA)
+
+        assertEquals(listOf<Producto>(pepperoni, napolitana), clasicas)
+        assertEquals(listOf<Producto>(cuatroQuesos), especiales)
+        assertEquals(listOf<Producto>(jamonChampinon), viewModel.productos.value)
+        assertEquals(TipoPizza.DE_LA_CASA, viewModel.filtroProductos.value)
+    }
+
+    @Test
+    fun volverAlFiltroTodasMuestraTodosLosProductos() = runTest(dispatcher) {
+        val viewModel: ConsultaViewModel = crearViewModel(productos = cartaCompleta)
+        observar(viewModel.productos)
+        runCurrent()
+
+        viewModel.cambiarFiltroProductos(TipoPizza.ESPECIAL)
+        viewModel.cambiarFiltroProductos(null)
+
+        assertNull(viewModel.filtroProductos.value)
+        assertEquals(cartaCompleta, viewModel.productos.value)
     }
 
     @Test

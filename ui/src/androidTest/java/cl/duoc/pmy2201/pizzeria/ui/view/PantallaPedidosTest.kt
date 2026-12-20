@@ -89,12 +89,13 @@ class PantallaPedidosTest {
         estado: EstadoPedido,
         repartidor: Repartidor? = null,
         idPedido: Int = 7,
-        items: List<ItemPedido> = listOf(ItemPedido(producto = pepperoni, cantidad = 2))
+        items: List<ItemPedido> = listOf(ItemPedido(producto = pepperoni, cantidad = 2)),
+        notas: String? = null
     ): Pedido = Pedido(
         idPedido = idPedido,
         cliente = ana,
         items = items,
-        notas = null,
+        notas = notas,
         repartidor = repartidor,
         estado = estado
     )
@@ -371,7 +372,7 @@ class PantallaPedidosTest {
     }
 
     @Test
-    fun verHistorialMuestraLosCambiosConSuHoraYOcultarLosEsconde() {
+    fun verDetalleMuestraLosCambiosConSuHoraYOcultarLosEsconde() {
         val historial: List<CambioEstado> = listOf(
             CambioEstado(estado = EstadoPedido.RECEPCIONADO, momento = momentoDe(hora = 9, minuto = 5)),
             CambioEstado(estado = EstadoPedido.EN_PREPARACION, momento = momentoDe(hora = 9, minuto = 20)),
@@ -383,12 +384,56 @@ class PantallaPedidosTest {
         }
         lineas.forEach { linea: String -> reglaCompose.onNodeWithText(linea).assertDoesNotExist() }
 
-        reglaCompose.onNodeWithText(texto(R.string.boton_ver_historial)).performScrollTo().performClick()
+        reglaCompose.onNodeWithText(texto(R.string.boton_ver_detalle)).performScrollTo().performClick()
 
         lineas.forEach { linea: String -> reglaCompose.onNodeWithText(linea).performScrollTo().assertIsDisplayed() }
-        reglaCompose.onNodeWithText(texto(R.string.boton_ocultar_historial)).performScrollTo().performClick()
+        reglaCompose.onNodeWithText(texto(R.string.boton_ocultar_detalle)).performScrollTo().performClick()
         lineas.forEach { linea: String -> reglaCompose.onNodeWithText(linea).assertDoesNotExist() }
-        reglaCompose.onNodeWithText(texto(R.string.boton_ver_historial)).performScrollTo().assertIsDisplayed()
+        reglaCompose.onNodeWithText(texto(R.string.boton_ver_detalle)).performScrollTo().assertIsDisplayed()
+    }
+
+    @Test
+    fun verDetalleMuestraLosIngredientesDeCadaPizza() {
+        val napolitana: PizzaClasica = PizzaClasica(
+            nombre = "Napolitana",
+            precio = 10990.0,
+            ingredientes = mapOf("Masa" to 1, "Tomate" to 150, "Orégano" to 2)
+        )
+        val items: List<ItemPedido> = listOf(
+            ItemPedido(producto = pepperoni, cantidad = 2, tamano = TamanoPizza.FAMILIAR),
+            ItemPedido(producto = napolitana, cantidad = 1, tamano = TamanoPizza.MEDIANA)
+        )
+        mostrar(crearPedido(EstadoPedido.RECEPCIONADO, items = items))
+        val lineas: List<String> = listOf(
+            "2 x ${pepperoni.nombre} (${texto(R.string.tamano_familiar)}): Masa, Pepperoni",
+            "1 x ${napolitana.nombre}: Masa, Tomate, Orégano"
+        )
+        lineas.forEach { linea: String -> reglaCompose.onNodeWithText(linea).assertDoesNotExist() }
+
+        reglaCompose.onNodeWithText(texto(R.string.boton_ver_detalle)).performScrollTo().performClick()
+
+        lineas.forEach { linea: String -> reglaCompose.onNodeWithText(linea).performScrollTo().assertIsDisplayed() }
+    }
+
+    @Test
+    fun preferenciasDeEntregaSeMuestranSoloSiElPedidoTieneNotas() {
+        val notas: String = "Tocar el timbre dos veces"
+        var notasMostradas: String? by mutableStateOf(notas)
+        reglaCompose.setContent {
+            PizzeriaAppTheme {
+                PantallaDePrueba(pedidos = listOf(crearPedido(EstadoPedido.RECEPCIONADO, notas = notasMostradas)))
+            }
+        }
+        val prefijo: String = contexto.getString(R.string.pedido_preferencias, "")
+
+        reglaCompose.onNodeWithText(contexto.getString(R.string.pedido_preferencias, notas))
+            .performScrollTo()
+            .assertIsDisplayed()
+
+        notasMostradas = null
+        reglaCompose.waitForIdle()
+
+        reglaCompose.onNodeWithText(prefijo, substring = true).assertDoesNotExist()
     }
 
     @Test

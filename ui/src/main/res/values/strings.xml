@@ -98,13 +98,14 @@
     <string name="mensaje_no_permitido">El pedido ya no admite ese cambio</string>
     <string name="mensaje_pedido_no_encontrado">Pedido no encontrado</string>
 
-    <string name="pedidos_buscar">Buscar por cliente</string>
+    <string name="pedidos_buscar">Buscar por nombre o teléfono</string>
     <string name="filtro_en_curso">En curso</string>
     <string name="filtro_entregados">Entregados</string>
     <string name="filtro_cancelados">Cancelados</string>
     <string name="tamano_familiar">Familiar</string>
-    <string name="boton_ver_historial">Ver historial</string>
-    <string name="boton_ocultar_historial">Ocultar historial</string>
+    <string name="boton_ver_detalle">Ver detalle</string>
+    <string name="boton_ocultar_detalle">Ocultar detalle</string>
+    <string name="pedido_preferencias">Preferencias de entrega: %1$s</string>
     <string name="dialogo_eliminar_pedido_titulo">¿Eliminar el pedido #%1$d?</string>
     <string name="dialogo_eliminar_pedido_texto">Esta acción no se puede deshacer.</string>
     <string name="aviso_pedido_eliminado">Pedido eliminado</string>
@@ -131,6 +132,12 @@
     <string name="aviso_cliente_con_pedidos">No se puede eliminar: tiene pedidos en curso</string>
     <string name="aviso_cliente_duplicado">Ya existe un cliente con esos datos</string>
     <string name="sin_resultados">Sin resultados</string>
+
+    <string name="producto_ingredientes">Ingredientes: %1$s</string>
+    <string name="filtro_todas">Todas</string>
+    <string name="filtro_clasicas">Clásicas</string>
+    <string name="filtro_especiales">Especiales</string>
+    <string name="filtro_de_la_casa">De la casa</string>
 
     <string name="repartidor_codigo_nombre">R%1$d · %2$s</string>
     <string name="repartidor_telefono">Teléfono: %1$s</string>

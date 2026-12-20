@@ -50,4 +50,22 @@ class ListaPedidosTest {
 
         assertEquals("2 x Pepperoni (Familiar), 1 x Napolitana", texto)
     }
+
+    @Test
+    fun textoDetallePizzaMuestraTamanoEIngredientesEnElOrdenDeLaReceta() {
+        val texto: String = textoDetallePizza(
+            ItemPedido(producto = pepperoni, cantidad = 2, tamano = TamanoPizza.FAMILIAR)
+        ) { tamano: TamanoPizza -> if (tamano == TamanoPizza.FAMILIAR) "Familiar" else null }
+
+        assertEquals("2 x Pepperoni (Familiar): Masa, Pepperoni", texto)
+    }
+
+    @Test
+    fun textoDetallePizzaSinNombreDeTamanoOmiteElTamano() {
+        val texto: String = textoDetallePizza(
+            ItemPedido(producto = napolitana, cantidad = 1, tamano = TamanoPizza.MEDIANA)
+        ) { _: TamanoPizza -> null }
+
+        assertEquals("1 x Napolitana: Masa, Tomate", texto)
+    }
 }
