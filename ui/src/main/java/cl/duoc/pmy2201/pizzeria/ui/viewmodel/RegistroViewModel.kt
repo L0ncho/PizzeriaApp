@@ -6,10 +6,14 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.asLiveData
 import androidx.lifecycle.viewModelScope
 import cl.duoc.pmy2201.pizzeria.data.ProductoRepository
+import cl.duoc.pmy2201.pizzeria.model.Cliente
 import cl.duoc.pmy2201.pizzeria.model.Producto
 import cl.duoc.pmy2201.pizzeria.model.TamanoPizza
 import cl.duoc.pmy2201.pizzeria.service.CampoPedido
+import cl.duoc.pmy2201.pizzeria.service.FiltroClientes
+import cl.duoc.pmy2201.pizzeria.service.GestionClientesService
 import cl.duoc.pmy2201.pizzeria.service.InventarioService
+import cl.duoc.pmy2201.pizzeria.service.OrdenClientes
 import cl.duoc.pmy2201.pizzeria.service.RegistroPedidoService
 import cl.duoc.pmy2201.pizzeria.service.ResultadoSolicitud
 import cl.duoc.pmy2201.pizzeria.service.SolicitudPedido
@@ -20,9 +24,16 @@ private val CAMPOS_CLIENTE: Set<CampoPedido> =
     setOf(CampoPedido.NOMBRE, CampoPedido.TELEFONO, CampoPedido.CORREO, CampoPedido.DIRECCION)
 private val CAMPOS_PIZZAS: Set<CampoPedido> = setOf(CampoPedido.PRODUCTO, CampoPedido.CANTIDAD)
 
+/** Caracteres que debe tener el nombre escrito, sin espacios en los extremos, para mostrar sugerencias. */
+private const val MINIMO_CARACTERES_SUGERENCIA: Int = 2
+
+/** Cantidad máxima de clientes sugeridos bajo el campo Nombre. */
+private const val MAXIMO_SUGERENCIAS: Int = 5
+
 /**
- * Estado del formulario de Nuevo pedido: la carta con su disponibilidad, lo escrito ([estadoFormulario])
- * y el resultado del último registro. Valida y registra a través de [RegistroPedidoService].
+ * Estado del formulario de Nuevo pedido: la carta con su disponibilidad, lo escrito ([estadoFormulario]),
+ * los clientes sugeridos ([sugerencias]) y el resultado del último registro. Valida y registra a través de
+ * [RegistroPedidoService]; busca los clientes sugeridos con [GestionClientesService.listar].
  *
  * Un campo tiene error si está tocado y su valor es inválido, o si vino en un [ResultadoSolicitud.DatosInvalidos]
  * y no se ha editado desde ese envío. Los campos tocados y editados son internos; la vista recibe solo
@@ -33,12 +44,15 @@ private val CAMPOS_PIZZAS: Set<CampoPedido> = setOf(CampoPedido.PRODUCTO, CampoP
 class RegistroViewModel(
     private val productoRepository: ProductoRepository,
     private val inventarioService: InventarioService,
-    private val registroPedidoService: RegistroPedidoService
+    private val registroPedidoService: RegistroPedidoService,
+    private val gestionClientesService: GestionClientesService
 ) : ViewModel() {
 
     private val _ultimoResultado: MutableLiveData<ResultadoSolicitud?> = MutableLiveData(null)
 
     private val _estadoFormulario: MutableLiveData<EstadoFormulario> = MutableLiveData(EstadoFormulario())
+
+    private val _sugerencias: MutableLiveData<List<Cliente>> = MutableLiveData(emptyList())
 
     private val flujoDisponibilidad: Flow<Map<Producto, Boolean>> =
         inventarioService.disponibilidadEnVivo(productoRepository.productos)
@@ -63,6 +77,12 @@ class RegistroViewModel(
 
     /** Estado del formulario de Nuevo pedido: paso, datos, pizzas elegidas, tamaño, notas y campos con error. */
     val estadoFormulario: LiveData<EstadoFormulario> = _estadoFormulario
+
+    /**
+     * Clientes registrados que coinciden con el nombre escrito, por nombre, teléfono o correo: hasta 5, ordenados
+     * por nombre, y ninguno si el nombre tiene menos de 2 caracteres. Elegir uno evita registrar un duplicado.
+     */
+    val sugerencias: LiveData<List<Cliente>> = _sugerencias
 
     init {
         // Si una pizza elegida deja de estar disponible, se quita su cantidad. Un mapa vacío significa que
@@ -93,8 +113,8 @@ class RegistroViewModel(
     }
 
     /**
-     * Cambia el dato del cliente indicado por [campo] y lo marca como editado.
-     * [CampoPedido.PRODUCTO] y [CampoPedido.CANTIDAD] no son datos del cliente y se ignoran.
+     * Cambia el dato del cliente indicado por [campo] y lo marca como editado. Al cambiar el nombre recalcula
+     * [sugerencias]. [CampoPedido.PRODUCTO] y [CampoPedido.CANTIDAD] no son datos del cliente y se ignoran.
      */
     fun cambiarDatoCliente(campo: CampoPedido, valor: String) {
         val estado: EstadoFormulario = estadoActual()
@@ -106,7 +126,26 @@ class RegistroViewModel(
             CampoPedido.PRODUCTO, CampoPedido.CANTIDAD -> return
         }
         camposEditados = camposEditados + campo
+        if (campo == CampoPedido.NOMBRE) _sugerencias.value = sugerenciasPara(valor)
         publicar(nuevo)
+    }
+
+    /**
+     * Llena nombre, teléfono, correo y dirección con los datos guardados de [cliente], tal como están, para que
+     * el pedido quede a su nombre, y oculta las [sugerencias]. La dirección se puede seguir editando porque es
+     * la de este pedido.
+     */
+    fun elegirCliente(cliente: Cliente) {
+        camposEditados = camposEditados + CAMPOS_CLIENTE
+        _sugerencias.value = emptyList()
+        publicar(
+            estadoActual().copy(
+                nombre = cliente.nombre,
+                telefono = cliente.telefono,
+                correo = cliente.correo ?: "",
+                direccion = cliente.direccion
+            )
+        )
     }
 
     /** Marca [campo] como tocado: desde ahora muestra su error mientras su valor sea inválido. */
@@ -172,6 +211,7 @@ class RegistroViewModel(
         val nuevo: EstadoFormulario = when (resultado) {
             is ResultadoSolicitud.Registrado -> {
                 camposTocados = emptySet()
+                _sugerencias.value = emptyList()
                 EstadoFormulario()
             }
             is ResultadoSolicitud.DatosInvalidos ->
@@ -186,6 +226,15 @@ class RegistroViewModel(
     }
 
     private fun estadoActual(): EstadoFormulario = _estadoFormulario.value ?: EstadoFormulario()
+
+    /** Retorna los clientes sugeridos para [nombre] (ver [sugerencias]). */
+    private fun sugerenciasPara(nombre: String): List<Cliente> =
+        if (nombre.trim().length < MINIMO_CARACTERES_SUGERENCIA) {
+            emptyList()
+        } else {
+            gestionClientesService.listar(busqueda = nombre, filtro = FiltroClientes.TODOS, orden = OrdenClientes.NOMBRE)
+                .take(MAXIMO_SUGERENCIAS)
+        }
 
     private fun invalidosCliente(estado: EstadoFormulario): Set<CampoPedido> = validarCliente(
         nombre = estado.nombre,

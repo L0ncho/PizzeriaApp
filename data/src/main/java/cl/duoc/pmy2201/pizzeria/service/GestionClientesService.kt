@@ -86,15 +86,16 @@ class GestionClientesService(
     fun esFrecuente(cliente: Cliente): Boolean = pedidosDe(cliente).size > 1
 
     /**
-     * Retorna los clientes cuyo nombre o teléfono contiene [busqueda], sin distinguir mayúsculas ni espacios,
-     * con el [filtro] y el [orden] indicados. Una búsqueda vacía incluye a todos.
+     * Retorna los clientes cuyo nombre, teléfono o correo contiene [busqueda], sin distinguir mayúsculas, espacios
+     * ni tildes (ver [normalizarBusqueda]), con el [filtro] y el [orden] indicados. Una búsqueda vacía incluye a todos.
      */
     fun listar(busqueda: String, filtro: FiltroClientes, orden: OrdenClientes): List<Cliente> {
         val buscado: String = normalizarBusqueda(busqueda)
         val encontrados: List<Cliente> = clienteRepository.clientes.value.filter { cliente: Cliente ->
             val coincide: Boolean = buscado.isEmpty() ||
                 normalizarBusqueda(cliente.nombre).contains(buscado) ||
-                normalizarBusqueda(cliente.telefono).contains(buscado)
+                normalizarBusqueda(cliente.telefono).contains(buscado) ||
+                normalizarBusqueda(cliente.correo ?: "").contains(buscado)
             val pasaFiltro: Boolean = filtro == FiltroClientes.TODOS || esFrecuente(cliente)
             coincide && pasaFiltro
         }

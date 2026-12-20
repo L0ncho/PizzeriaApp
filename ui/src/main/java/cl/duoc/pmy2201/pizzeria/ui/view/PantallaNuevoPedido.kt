@@ -6,6 +6,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import cl.duoc.pmy2201.pizzeria.model.Cliente
 import cl.duoc.pmy2201.pizzeria.model.Producto
 import cl.duoc.pmy2201.pizzeria.model.TamanoPizza
 import cl.duoc.pmy2201.pizzeria.service.CampoPedido
@@ -17,10 +18,12 @@ import cl.duoc.pmy2201.pizzeria.ui.viewmodel.EstadoFormulario
 @Composable
 fun PantallaNuevoPedido(
     estado: EstadoFormulario,
+    sugerencias: List<Cliente>,
     productos: List<Producto>,
     disponibilidad: Map<Producto, Boolean>,
     ultimoResultado: ResultadoSolicitud?,
     onCambiarDatoCliente: (CampoPedido, String) -> Unit,
+    onElegirCliente: (Cliente) -> Unit,
     onPerderFoco: (CampoPedido) -> Unit,
     onContinuar: () -> Unit,
     onVolver: () -> Unit,
@@ -34,10 +37,12 @@ fun PantallaNuevoPedido(
         item {
             FormularioPedido(
                 estado = estado,
+                sugerencias = sugerencias,
                 productos = productos,
                 disponibilidad = disponibilidad,
                 ultimoResultado = ultimoResultado,
                 onCambiarDatoCliente = onCambiarDatoCliente,
+                onElegirCliente = onElegirCliente,
                 onPerderFoco = onPerderFoco,
                 onContinuar = onContinuar,
                 onVolver = onVolver,
@@ -57,10 +62,12 @@ fun PantallaNuevoPedidoPreview() {
     PizzeriaAppTheme {
         PantallaNuevoPedido(
             estado = EstadoFormulario(),
+            sugerencias = emptyList(),
             productos = emptyList(),
             disponibilidad = emptyMap(),
             ultimoResultado = null,
             onCambiarDatoCliente = { _: CampoPedido, _: String -> },
+            onElegirCliente = { _: Cliente -> },
             onPerderFoco = { _: CampoPedido -> },
             onContinuar = {},
             onVolver = {},

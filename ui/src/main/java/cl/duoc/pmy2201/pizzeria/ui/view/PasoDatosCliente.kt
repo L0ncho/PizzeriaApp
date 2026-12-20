@@ -1,31 +1,41 @@
 package cl.duoc.pmy2201.pizzeria.ui.view
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
+import androidx.compose.material3.ListItem
+import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import cl.duoc.pmy2201.pizzeria.model.Cliente
 import cl.duoc.pmy2201.pizzeria.service.CampoPedido
 import cl.duoc.pmy2201.pizzeria.ui.R
 import cl.duoc.pmy2201.pizzeria.ui.viewmodel.EstadoFormulario
+import cl.duoc.pmy2201.pizzeria.util.formatearTelefono
 
 /**
  * Paso 1 del formulario: los datos del cliente, con el error de cada campo de [EstadoFormulario.camposConError],
- * "Continuar" y el [mensaje] del último resultado, si hay.
+ * los clientes registrados de [sugerencias] bajo el nombre, "Continuar" y el [mensaje] del último resultado, si hay.
+ * Tocar una sugerencia avisa [onElegirCliente].
  */
 @Composable
 internal fun PasoDatosCliente(
     estado: EstadoFormulario,
+    sugerencias: List<Cliente>,
     mensaje: MensajeOperador?,
     onCambiarDatoCliente: (CampoPedido, String) -> Unit,
+    onElegirCliente: (Cliente) -> Unit,
     onPerderFoco: (CampoPedido) -> Unit,
     onContinuar: () -> Unit,
     modifier: Modifier = Modifier
@@ -44,6 +54,9 @@ internal fun PasoDatosCliente(
                 conError = CampoPedido.NOMBRE in estado.camposConError,
                 alPerderFoco = { onPerderFoco(CampoPedido.NOMBRE) }
             )
+            if (sugerencias.isNotEmpty()) {
+                SugerenciasClientes(sugerencias = sugerencias, onElegirCliente = onElegirCliente)
+            }
             CampoTexto(
                 valor = estado.telefono,
                 alCambiar = { valor: String -> onCambiarDatoCliente(CampoPedido.TELEFONO, valor) },
@@ -74,6 +87,35 @@ internal fun PasoDatosCliente(
                 Text(text = stringResource(R.string.boton_continuar))
             }
             if (mensaje != null) TextoMensaje(mensaje = mensaje)
+        }
+    }
+}
+
+/**
+ * Lista de clientes registrados que coinciden con el nombre escrito: cada fila muestra el nombre y, debajo, el
+ * teléfono con formato y el correo si lo tiene. Es una columna simple (son pocas filas) para que se desplace junto
+ * con el formulario.
+ */
+@Composable
+private fun SugerenciasClientes(sugerencias: List<Cliente>, onElegirCliente: (Cliente) -> Unit) {
+    OutlinedCard(modifier = Modifier.fillMaxWidth()) {
+        Text(
+            text = stringResource(R.string.titulo_sugerencias_clientes),
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.padding(start = 16.dp, top = 12.dp, end = 16.dp)
+        )
+        sugerencias.forEach { cliente: Cliente ->
+            val detalle: String = listOfNotNull(formatearTelefono(cliente.telefono), cliente.correo)
+                .joinToString(separator = ", ")
+            ListItem(
+                headlineContent = { Text(text = cliente.nombre) },
+                supportingContent = { Text(text = detalle) },
+                colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable { onElegirCliente(cliente) }
+            )
         }
     }
 }

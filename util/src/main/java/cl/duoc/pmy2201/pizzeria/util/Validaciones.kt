@@ -13,6 +13,8 @@ private val FORMATO_NOMBRE: Regex = Regex("""^[A-Za-zÁÉÍÓÚáéíóúÜüÑ�
 private const val MINIMO_LETRAS_NOMBRE: Int = 2
 private const val MINIMO_CARACTERES_DIRECCION: Int = 5
 private const val MINIMO_CARACTERES_CONTRASENA: Int = 8
+private val VOCALES_SIN_TILDE: Map<Char, Char> =
+    mapOf('á' to 'a', 'é' to 'e', 'í' to 'i', 'ó' to 'o', 'ú' to 'u', 'ü' to 'u')
 
 /** Dominio de los correos corporativos de la pizzería, que no se aceptan al registrar un cliente. */
 const val DOMINIO_CORPORATIVO: String = "lanonna.cl"
@@ -35,8 +37,15 @@ fun normalizarTelefono(texto: String): String? {
     }
 }
 
-/** Retorna [texto] en minúsculas y sin espacios, para buscar sin distinguir mayúsculas ni espacios. */
-fun normalizarBusqueda(texto: String): String = texto.lowercase().replace(" ", "")
+/**
+ * Retorna [texto] en minúsculas, sin espacios y con las vocales sin tilde ni diéresis, para buscar sin distinguir
+ * mayúsculas, espacios ni tildes ("Maria" encuentra "María"). La ñ se conserva porque es otra letra.
+ */
+fun normalizarBusqueda(texto: String): String =
+    texto.lowercase()
+        .replace(" ", "")
+        .map { caracter: Char -> VOCALES_SIN_TILDE[caracter] ?: caracter }
+        .joinToString(separator = "")
 
 /**
  * Da formato para mostrar a un teléfono normalizado (ver [normalizarTelefono]): el chileno como

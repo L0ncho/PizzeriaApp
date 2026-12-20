@@ -14,6 +14,7 @@ import cl.duoc.pmy2201.pizzeria.model.TamanoPizza
 import cl.duoc.pmy2201.pizzeria.service.AsignacionRepartidorService
 import cl.duoc.pmy2201.pizzeria.service.CampoPedido
 import cl.duoc.pmy2201.pizzeria.service.ClienteService
+import cl.duoc.pmy2201.pizzeria.service.GestionClientesService
 import cl.duoc.pmy2201.pizzeria.service.InventarioService
 import cl.duoc.pmy2201.pizzeria.service.PedidoService
 import cl.duoc.pmy2201.pizzeria.service.RegistroPedidoService
@@ -113,9 +114,27 @@ class RegistroViewModelTest {
             registroPedidoService = RegistroPedidoService(
                 clienteService = ClienteService(clienteRepository),
                 pedidoService = pedidoService
+            ),
+            gestionClientesService = GestionClientesService(
+                clienteRepository = clienteRepository,
+                pedidoRepository = pedidoRepository
             )
         )
     }
+
+    /** Registra en el repositorio a Ana (con correo), María (sin correo) y Bruno, en ese orden. */
+    private fun registrarClientes(): List<Cliente> {
+        val clientes: List<Cliente> = listOf(
+            Cliente(nombre = "Ana Pérez", telefono = "+56931717552", correo = "ana@example.com", direccion = "Av. Siempre Viva 123"),
+            Cliente(nombre = "María Soto", telefono = "+56922223333", correo = null, direccion = "Los Aromos 789"),
+            Cliente(nombre = "Bruno Díaz", telefono = "+56944445555", correo = "bruno@example.com", direccion = "Calle Falsa 456")
+        )
+        clientes.forEach { cliente: Cliente -> clienteRepository.agregar(cliente) }
+        return clientes
+    }
+
+    private fun nombresSugeridos(viewModel: RegistroViewModel): List<String> =
+        assertNotNull(viewModel.sugerencias.value).map { cliente: Cliente -> cliente.nombre }
 
     /** Los `LiveData` que vienen de flujos solo emiten con un observador activo. */
     private fun <T> observar(liveData: LiveData<T>) {
@@ -375,5 +394,98 @@ class RegistroViewModelTest {
 
         assertEquals(mapOf<Producto, Int>(napolitana to 1), estado(viewModel).cantidades)
         assertEquals(1, estado(viewModel).totalPizzas)
+    }
+
+    @Test
+    fun sugerenciasCoincidenPorNombreSinImportarTildes() = runTest(dispatcher) {
+        registrarClientes()
+        val viewModel: RegistroViewModel = crearViewModel()
+
+        viewModel.cambiarDatoCliente(CampoPedido.NOMBRE, "Maria")
+
+        assertEquals(listOf("María Soto"), nombresSugeridos(viewModel))
+    }
+
+    @Test
+    fun sugerenciasCoincidenPorTelefono() = runTest(dispatcher) {
+        registrarClientes()
+        val viewModel: RegistroViewModel = crearViewModel()
+
+        viewModel.cambiarDatoCliente(CampoPedido.NOMBRE, "9 3171")
+
+        assertEquals(listOf("Ana Pérez"), nombresSugeridos(viewModel))
+    }
+
+    @Test
+    fun sugerenciasCoincidenPorCorreo() = runTest(dispatcher) {
+        registrarClientes()
+        val viewModel: RegistroViewModel = crearViewModel()
+
+        viewModel.cambiarDatoCliente(CampoPedido.NOMBRE, "bruno@")
+
+        assertEquals(listOf("Bruno Díaz"), nombresSugeridos(viewModel))
+    }
+
+    @Test
+    fun sugerenciasSeLimitanACinco() = runTest(dispatcher) {
+        listOf("Ana", "Andrea", "Andrés", "Ángela", "Anita", "Antonia", "Anselmo").forEachIndexed { indice: Int, nombre: String ->
+            clienteRepository.agregar(
+                Cliente(nombre = nombre, telefono = "+5691111000$indice", correo = null, direccion = "Calle Uno 123")
+            )
+        }
+        val viewModel: RegistroViewModel = crearViewModel()
+
+        viewModel.cambiarDatoCliente(CampoPedido.NOMBRE, "an")
+
+        assertEquals(5, nombresSugeridos(viewModel).size)
+    }
+
+    @Test
+    fun sinSugerenciasConMenosDeDosCaracteres() = runTest(dispatcher) {
+        registrarClientes()
+        val viewModel: RegistroViewModel = crearViewModel()
+
+        viewModel.cambiarDatoCliente(CampoPedido.NOMBRE, "Ma")
+        val conDos: List<String> = nombresSugeridos(viewModel)
+        viewModel.cambiarDatoCliente(CampoPedido.NOMBRE, " M ")
+
+        assertEquals(listOf("María Soto"), conDos)
+        assertTrue(nombresSugeridos(viewModel).isEmpty())
+    }
+
+    @Test
+    fun elegirUnaSugerenciaLlenaLosCamposYOcultaLasSugerencias() = runTest(dispatcher) {
+        val maria: Cliente = registrarClientes()[1]
+        val viewModel: RegistroViewModel = crearViewModel()
+        viewModel.cambiarDatoCliente(CampoPedido.NOMBRE, "mar")
+
+        viewModel.elegirCliente(maria)
+
+        val estadoTrasElegir: EstadoFormulario = estado(viewModel)
+        assertEquals("María Soto", estadoTrasElegir.nombre)
+        assertEquals("+56922223333", estadoTrasElegir.telefono)
+        assertEquals("", estadoTrasElegir.correo)
+        assertEquals("Los Aromos 789", estadoTrasElegir.direccion)
+        assertTrue(estadoTrasElegir.camposConError.isEmpty())
+        assertTrue(nombresSugeridos(viewModel).isEmpty())
+    }
+
+    @Test
+    fun registrarConElClienteElegidoNoLoDuplica() = runTest(dispatcher) {
+        val ana: Cliente = registrarClientes()[0]
+        val viewModel: RegistroViewModel = crearViewModel()
+        viewModel.cambiarDatoCliente(CampoPedido.NOMBRE, "ana")
+        viewModel.elegirCliente(ana)
+        viewModel.cambiarDatoCliente(CampoPedido.DIRECCION, "Pasaje Dos 456")
+        viewModel.continuar()
+        viewModel.cambiarCantidad(pepperoni, 1)
+
+        viewModel.registrar()
+
+        val registrado: ResultadoSolicitud.Registrado =
+            assertIs<ResultadoSolicitud.Registrado>(viewModel.ultimoResultado.value)
+        assertEquals(listOf("Ana Pérez", "María Soto", "Bruno Díaz"), nombresDeClientes())
+        assertEquals(ana, registrado.pedido.cliente)
+        assertEquals("Pasaje Dos 456", registrado.pedido.direccionEntrega)
     }
 }

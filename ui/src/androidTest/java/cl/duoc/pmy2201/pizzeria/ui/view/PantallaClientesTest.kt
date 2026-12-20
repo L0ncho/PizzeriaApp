@@ -6,12 +6,17 @@ import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.hasAnySibling
+import androidx.compose.ui.test.hasScrollAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.ComposeContentTestRule
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToIndex
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
 import androidx.test.espresso.Espresso
 import androidx.test.platform.app.InstrumentationRegistry
@@ -113,9 +118,16 @@ class PantallaClientesTest {
             .assertIsDisplayed()
         reglaCompose.onNodeWithText(ana.correo.orEmpty()).performScrollTo().assertIsDisplayed()
         reglaCompose.onNodeWithText(ana.preferencias).performScrollTo().assertIsDisplayed()
-        reglaCompose.onNodeWithText(pedro.nombre).performScrollTo().assertIsDisplayed()
         reglaCompose.onAllNodesWithText(texto(R.string.etiqueta_frecuente)).assertCountEquals(1)
         reglaCompose.onNodeWithText(texto(R.string.sin_resultados)).assertDoesNotExist()
+
+        // En pantallas bajas la tarjeta de Pedro aún no está compuesta en la lista perezosa y performScrollTo no la
+        // encuentra: se desplaza la lista hasta ella.
+        reglaCompose.onNode(hasScrollAction()).performScrollToNode(hasText(pedro.nombre))
+        reglaCompose.onNodeWithText(pedro.nombre).assertIsDisplayed()
+        reglaCompose
+            .onNode(hasText(texto(R.string.etiqueta_frecuente)) and hasAnySibling(hasText(pedro.nombre)))
+            .assertDoesNotExist()
     }
 
     @Test
@@ -194,7 +206,11 @@ class PantallaClientesTest {
     fun eliminarAvisaOnPedirEliminarConElCliente() {
         mostrar(EstadoClientes(clientes = listOf(ClienteEnVista(cliente = ana, frecuente = false))))
 
-        reglaCompose.onNodeWithText(texto(R.string.boton_eliminar)).performScrollTo().performClick()
+        // performScrollTo desplaza lo mínimo y en pantallas bajas deja Eliminar bajo el botón flotante. Como haría el
+        // usuario, se lleva la lista hasta su última tarjeta (índice 3, tras la búsqueda, los filtros y el orden):
+        // el padding inferior la deja sobre el botón flotante.
+        reglaCompose.onNode(hasScrollAction()).performScrollToIndex(3)
+        reglaCompose.onNodeWithText(texto(R.string.boton_eliminar)).performClick()
 
         assertEquals(listOf(ana), pedidosDeEliminar)
     }

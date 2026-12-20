@@ -371,6 +371,27 @@ class GestionClientesServiceTest {
     }
 
     @Test
+    fun listarBuscaPorCorreo() {
+        val beatriz: Cliente = registrarTresClientes()[2]
+
+        val encontrados: List<Cliente> =
+            servicio.listar(busqueda = "BEATRIZ@example", filtro = FiltroClientes.TODOS, orden = OrdenClientes.NOMBRE)
+
+        assertEquals(listOf(beatriz), encontrados)
+    }
+
+    @Test
+    fun listarIgnoraLasTildes() {
+        registrarTresClientes()
+        val maria: Cliente = crearCliente(datosPedro.copy(nombre = "María Núñez", telefono = "+56944445555", correo = ""))
+
+        val encontrados: List<Cliente> =
+            servicio.listar(busqueda = "Maria Nuñez", filtro = FiltroClientes.TODOS, orden = OrdenClientes.NOMBRE)
+
+        assertEquals(listOf(maria), encontrados)
+    }
+
+    @Test
     fun listarConBusquedaVaciaRetornaTodos() {
         val clientes: List<Cliente> = registrarTresClientes()
 

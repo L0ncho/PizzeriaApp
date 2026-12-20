@@ -2,6 +2,9 @@ package cl.duoc.pmy2201.pizzeria.ui.view
 
 import android.content.Context
 import androidx.annotation.StringRes
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.ComposeContentTestRule
@@ -13,6 +16,7 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.test.espresso.Espresso
 import androidx.test.platform.app.InstrumentationRegistry
+import cl.duoc.pmy2201.pizzeria.model.Cliente
 import cl.duoc.pmy2201.pizzeria.model.PizzaClasica
 import cl.duoc.pmy2201.pizzeria.model.Producto
 import cl.duoc.pmy2201.pizzeria.model.TamanoPizza
@@ -28,7 +32,8 @@ import org.junit.Rule
 import org.junit.Test
 
 /**
- * Prueba solo la vista del formulario: recibe un [EstadoFormulario] fijo y registra los eventos que avisa.
+ * Prueba solo la vista del formulario: recibe un [EstadoFormulario] fijo y registra los eventos que avisa. La prueba
+ * de sugerencias guarda el estado en la propia prueba para ver la pantalla antes y después de elegir un cliente.
  * Los errores, los pasos y la limpieza del formulario son de `RegistroViewModel` y se prueban en `RegistroViewModelTest`.
  */
 class FormularioPedidoTest {
@@ -55,10 +60,12 @@ class FormularioPedidoTest {
             PizzeriaAppTheme {
                 PantallaNuevoPedido(
                     estado = estado,
+                    sugerencias = emptyList(),
                     productos = listOf(pepperoni),
                     disponibilidad = mapOf<Producto, Boolean>(pepperoni to true),
                     ultimoResultado = null,
                     onCambiarDatoCliente = { campo: CampoPedido, valor: String -> datosCambiados.add(campo to valor) },
+                    onElegirCliente = { _: Cliente -> },
                     onPerderFoco = { campo: CampoPedido -> camposSinFoco.add(campo) },
                     onContinuar = { vecesContinuar++ },
                     onVolver = {},
@@ -163,5 +170,63 @@ class FormularioPedidoTest {
         reglaCompose.onNodeWithText(textoFamiliar).performScrollTo().performClick()
 
         assertEquals(listOf(TamanoPizza.FAMILIAR), tamanosCambiados)
+    }
+
+    @Test
+    fun elegirUnaSugerenciaLlenaLosCamposDelCliente() {
+        val ana: Cliente = Cliente(
+            nombre = "Ana Pérez",
+            telefono = "+56931717552",
+            correo = "ana@example.com",
+            direccion = "Av. Siempre Viva 123"
+        )
+        // El estado vive en la prueba y los eventos lo cambian, para ver la pantalla antes y después de elegir.
+        var estado: EstadoFormulario by mutableStateOf(EstadoFormulario())
+        var sugerencias: List<Cliente> by mutableStateOf(emptyList())
+        reglaCompose.setContent {
+            PizzeriaAppTheme {
+                PantallaNuevoPedido(
+                    estado = estado,
+                    sugerencias = sugerencias,
+                    productos = listOf(pepperoni),
+                    disponibilidad = mapOf<Producto, Boolean>(pepperoni to true),
+                    ultimoResultado = null,
+                    onCambiarDatoCliente = { campo: CampoPedido, valor: String ->
+                        if (campo == CampoPedido.NOMBRE) {
+                            estado = estado.copy(nombre = valor)
+                            sugerencias = if (valor.trim().length >= 2) listOf(ana) else emptyList()
+                        }
+                    },
+                    onElegirCliente = { cliente: Cliente ->
+                        estado = estado.copy(
+                            nombre = cliente.nombre,
+                            telefono = cliente.telefono,
+                            correo = cliente.correo ?: "",
+                            direccion = cliente.direccion
+                        )
+                        sugerencias = emptyList()
+                    },
+                    onPerderFoco = { _: CampoPedido -> },
+                    onContinuar = {},
+                    onVolver = {},
+                    onCambiarCantidad = { _: Producto, _: Int -> },
+                    onCambiarTamano = { _: TamanoPizza -> },
+                    onCambiarNotas = { _: String -> },
+                    onRegistrar = {}
+                )
+            }
+        }
+
+        campo(R.string.campo_nombre).performTextInput("An")
+        cerrarTeclado()
+        reglaCompose.onNodeWithText(contexto.getString(R.string.titulo_sugerencias_clientes)).performScrollTo()
+            .assertIsDisplayed()
+        reglaCompose.onNodeWithText(ana.nombre).performScrollTo().performClick()
+
+        reglaCompose.onNodeWithText(ana.nombre).performScrollTo().assertIsDisplayed()
+        reglaCompose.onNodeWithText(ana.telefono).performScrollTo().assertIsDisplayed()
+        reglaCompose.onNodeWithText(checkNotNull(ana.correo)).performScrollTo().assertIsDisplayed()
+        reglaCompose.onNodeWithText(ana.direccion).performScrollTo().assertIsDisplayed()
+        reglaCompose.onNodeWithText(contexto.getString(R.string.titulo_sugerencias_clientes)).assertDoesNotExist()
     }
 }

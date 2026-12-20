@@ -115,15 +115,15 @@ Todos los ViewModels reciben los mismos repositorios, así que un cambio se ve e
 
 ### Pruebas
 
-Son 588:
+Son 599:
 
 | Tipo | Módulo | Cantidad |
 |------|--------|----------|
-| Unitarias | `:data` | 270 |
-| Unitarias | `:ui` (10 de integración) | 139 |
-| Unitarias | `:util` | 49 |
+| Unitarias | `:data` | 272 |
+| Unitarias | `:ui` (10 de integración) | 146 |
+| Unitarias | `:util` | 50 |
 | Unitarias | `:app` | 4 |
-| Instrumentadas | `:ui` | 80 |
+| Instrumentadas | `:ui` | 81 |
 | Instrumentadas | `:app` | 46 |
 
 - **Unitarias**, sin emulador. En `:data`, entidades, repositorios y servicios (incluida la autenticación); en `:util`, validaciones, formatos, enlace y hash; en `:ui`, ViewModels y funciones de las pantallas; en `:app`, `ClasificarConexionTest`. Los ViewModels se prueban con `InstantTaskExecutorRule`, `StandardTestDispatcher` y observadores activos, porque los `LiveData` creados con `asLiveData` solo emiten con un observador.
@@ -294,6 +294,7 @@ Evitamos que un dato mal escrito, un CSV con problemas o un fallo inesperado cie
 - **Repartidor:** se asigna al pasar a En camino, el disponible más cercano; sin ninguno, "Esperando repartidor". Al entregarse vuelve a quedar disponible.
 - **Eliminar pedidos:** solo los Entregados o Cancelados. El id no se reutiliza y no se toca el inventario ni los repartidores.
 - **Clientes:** dos clientes son el mismo si tienen el mismo nombre y correo; sin correo, el mismo nombre y teléfono normalizado. Al editar, el correo no se cambia si ya tiene uno. No se elimina un cliente con pedidos en curso. En Clientes es "Frecuente" con más de un pedido; al registrar, el mensaje "Cliente frecuente" aparece cuando ya tenía al menos uno. Un cliente nuevo queda registrado aunque su pedido no se registre.
+- **Cliente en Nuevo pedido:** al escribir el nombre (desde 2 caracteres) se sugieren hasta 5 clientes registrados que coinciden por nombre, teléfono o correo, sin distinguir mayúsculas, espacios ni tildes. Al elegir uno se copian sus datos tal como están guardados, para que el pedido quede a su nombre y no se cree un cliente duplicado; la dirección se puede cambiar porque es la de ese pedido.
 - **Cuentas:** el registro crea un cliente (o usa el existente con los mismos datos) y deja la sesión iniciada. El cliente ve sus pedidos por correo.
 - Una pizza está disponible si el inventario alcanza para al menos 1.
 

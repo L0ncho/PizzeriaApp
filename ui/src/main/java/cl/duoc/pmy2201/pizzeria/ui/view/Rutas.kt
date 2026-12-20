@@ -10,6 +10,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import cl.duoc.pmy2201.pizzeria.model.Cliente
 import cl.duoc.pmy2201.pizzeria.model.Pedido
 import cl.duoc.pmy2201.pizzeria.model.Producto
 import cl.duoc.pmy2201.pizzeria.model.ResumenDia
@@ -189,8 +190,8 @@ fun RutaInicio(
 }
 
 /**
- * Sección Nuevo pedido: muestra [PantallaNuevoPedido] con el formulario, la carta y el último resultado
- * de [registroViewModel].
+ * Sección Nuevo pedido: muestra [PantallaNuevoPedido] con el formulario, los clientes sugeridos, la carta y el
+ * último resultado de [registroViewModel].
  *
  * @param onNavegar Se llama con la sección elegida en el menú.
  * @param onAtras Se llama con la flecha o el botón Atrás del sistema.
@@ -207,6 +208,7 @@ fun RutaNuevoPedido(
     val disponibilidad: Map<Producto, Boolean> by registroViewModel.disponibilidad.observeAsState(emptyMap())
     val ultimoResultado: ResultadoSolicitud? by registroViewModel.ultimoResultado.observeAsState()
     val estadoFormulario: EstadoFormulario by registroViewModel.estadoFormulario.observeAsState(EstadoFormulario())
+    val sugerencias: List<Cliente> by registroViewModel.sugerencias.observeAsState(emptyList())
 
     MarcoPantalla(
         pantalla = Pantalla.NUEVO_PEDIDO,
@@ -217,10 +219,12 @@ fun RutaNuevoPedido(
     ) {
         PantallaNuevoPedido(
             estado = estadoFormulario,
+            sugerencias = sugerencias,
             productos = productos,
             disponibilidad = disponibilidad,
             ultimoResultado = ultimoResultado,
             onCambiarDatoCliente = registroViewModel::cambiarDatoCliente,
+            onElegirCliente = registroViewModel::elegirCliente,
             onPerderFoco = registroViewModel::marcarTocado,
             onContinuar = registroViewModel::continuar,
             onVolver = registroViewModel::volverADatosCliente,

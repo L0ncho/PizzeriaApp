@@ -2,10 +2,12 @@ package cl.duoc.pmy2201.pizzeria.ui.view
 
 import android.content.Context
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasScrollAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.ComposeContentTestRule
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToNode
 import androidx.test.platform.app.InstrumentationRegistry
 import cl.duoc.pmy2201.pizzeria.model.Repartidor
 import cl.duoc.pmy2201.pizzeria.ui.R
@@ -36,8 +38,13 @@ class PantallaRepartidoresTest {
         }
     }
 
+    /**
+     * Desplaza la lista hasta [texto] y comprueba que se ve. Se desplaza la lista y no el nodo porque, en pantallas
+     * bajas, la tarjeta de un repartidor que no es el primero puede no estar compuesta todavía.
+     */
     private fun verificarTexto(texto: String) {
-        reglaCompose.onNodeWithText(texto).performScrollTo().assertIsDisplayed()
+        reglaCompose.onNode(hasScrollAction()).performScrollToNode(hasText(texto))
+        reglaCompose.onNodeWithText(texto).assertIsDisplayed()
     }
 
     @Test

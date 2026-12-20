@@ -193,7 +193,14 @@ class ValidacionesTest {
     fun normalizarBusquedaQuitaEspaciosYPasaAMinusculas() {
         val normalizado: String = normalizarBusqueda("  Ana PÉREZ +56 9 3171 ")
 
-        assertEquals("anapérez+5693171", normalizado)
+        assertEquals("anaperez+5693171", normalizado)
+    }
+
+    @Test
+    fun normalizarBusquedaIgnoraTildesYConservaLaEnie() {
+        val normalizado: String = normalizarBusqueda("María José Güemes Ñúñez")
+
+        assertEquals("mariajoseguemesñuñez", normalizado)
     }
 
     @Test

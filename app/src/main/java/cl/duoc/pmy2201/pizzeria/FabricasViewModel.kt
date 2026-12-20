@@ -36,7 +36,8 @@ fun fabricaRegistroViewModel(contenedor: ContenedorDependencias): ViewModelProvi
         RegistroViewModel(
             productoRepository = contenedor.productoRepository,
             inventarioService = contenedor.inventarioService,
-            registroPedidoService = contenedor.registroPedidoService
+            registroPedidoService = contenedor.registroPedidoService,
+            gestionClientesService = contenedor.gestionClientesService
         )
     }
 }

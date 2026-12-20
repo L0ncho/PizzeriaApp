@@ -25,6 +25,7 @@
 
     <string name="titulo_datos_cliente">Datos del cliente</string>
     <string name="campo_nombre">Nombre</string>
+    <string name="titulo_sugerencias_clientes">Clientes registrados</string>
     <string name="campo_telefono">Teléfono</string>
     <string name="campo_correo">Correo (opcional)</string>
     <string name="campo_direccion">Dirección de entrega</string>

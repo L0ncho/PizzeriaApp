@@ -30,10 +30,10 @@ App Android de la Pizzería La Nonna, hecha en Kotlin con Jetpack Compose y Mate
 
 ## Pruebas
 
-Son 588 pruebas:
+Son 599 pruebas:
 
-- **Unitarias, sin emulador (462):** 270 en `:data`, 139 en `:ui` (10 de ellas de integración entre ViewModels), 49 en `:util` y 4 en `:app`. Para correrlas: clic derecho en la carpeta `src/test/java` de cada módulo y Run.
-- **Instrumentadas, en el emulador (126):** 80 en `:ui` (pantallas con datos fijos) y 46 en `:app` (Activities, cuentas, notificaciones, Service, Provider y Receiver). Para correrlas: clic derecho en `ui/src/androidTest/java` o `app/src/androidTest/java` y Run, con el emulador abierto y visible. Al terminar, Gradle desinstala la app del emulador.
+- **Unitarias, sin emulador (472):** 272 en `:data`, 146 en `:ui` (10 de ellas de integración entre ViewModels), 50 en `:util` y 4 en `:app`. Para correrlas: clic derecho en la carpeta `src/test/java` de cada módulo y Run.
+- **Instrumentadas, en el emulador (127):** 81 en `:ui` (pantallas con datos fijos) y 46 en `:app` (Activities, cuentas, notificaciones, Service, Provider y Receiver). Para correrlas: clic derecho en `ui/src/androidTest/java` o `app/src/androidTest/java` y Run, con el emulador abierto y visible. Al terminar, Gradle desinstala la app del emulador.
 
 | Dispositivo | Android | Vertical | Horizontal |
 |-------------|---------|----------|------------|
