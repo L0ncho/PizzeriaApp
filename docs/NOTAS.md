@@ -282,7 +282,7 @@ Evitamos que un dato mal escrito, un CSV con problemas o un fallo inesperado cie
 - **Hash fuera del hilo principal:** PBKDF2 con 120.000 iteraciones tarda; `LoginViewModel`, `CrearCuentaViewModel` y `RecuperacionViewModel` llaman al servicio en `Dispatchers.Default` (recibido por parámetro para las pruebas), así la pantalla no se congela al ingresar.
 - **Listas con `key`** (ver Pantallas): solo se redibuja lo que cambia.
 - **Operaciones en memoria en el hilo principal:** registrar, avanzar y cancelar trabajan con datos en memoria, así que no necesitan otro hilo.
-- **Release optimizado solo en librerías:** el APK de release activa la optimización de AGP limitada a `androidx.**`, `kotlin.**` y `kotlinx.**`, que reduce el tamaño de las librerías. El código propio no se optimiza ni ofusca porque `AnalizadorClases` usa reflexión: renombrar clases y propiedades cambiaría lo que reporta.
+- **Release optimizado con R8:** el APK de release se optimiza entero con `optimization { enable = true }`, que reduce el código y los recursos. El código propio se conserva con una regla keep en `app/src/main/keepRules/rules.keep` (junto con `kotlin.Metadata` y las anotaciones de ejecución), porque `AnalizadorClases` y `esPromocionable` usan reflexión: renombrar o quitar clases y miembros cambiaría lo que reportan y el cálculo de la promoción.
 
 ## Reglas de negocio agregadas o ajustadas
 
