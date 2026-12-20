@@ -57,3 +57,30 @@ La app se reorganizó con el patrón MVVM y tres ViewModels: `MainViewModel` (In
 | Pixel 4 | 17 (API 37) | Horizontal | Funciona |
 | Small Phone 4,65" | 11 (API 30) | Vertical | Funciona |
 | Small Phone 4,65" | 11 (API 30) | Horizontal | Funciona (el contenido se desplaza) |
+
+## Semana 8
+
+Componentes de Android. Cada sección pasó a ser una Activity propia (Inicio, Nuevo pedido, Pedidos, Clientes, Repartidores y Productos), abiertas entre sí con intents explícitos reunidos en `Navegacion.kt`. Se agregaron:
+
+- `EntregaService`, un servicio en primer plano que simula el reparto: avisa "en camino", entrega el pedido a los 30 segundos y avisa "entregado", aunque el operador esté en otra app.
+- `PedidosProvider`, un Content Provider de solo lectura con los pedidos del día, protegido por un permiso de nivel `signature`.
+- `ReceptorConexion`, un Broadcast Receiver que avisa cuando se apaga o se prende el Wi-Fi.
+- Un intent implícito para compartir un pedido con otra app, y un intent filter para que el enlace `pizzeria://pedido/{id}` abra Pedidos con ese pedido destacado.
+- `PedidosViewModel`, para avanzar y cancelar pedidos, y la sección Repartidores, con la disponibilidad y el pedido que lleva cada uno.
+- Validación en tiempo real de cada campo del formulario.
+
+### Pruebas en el emulador y ajustes realizados
+
+| Qué probamos | Qué pasó | Ajuste |
+|--------------|----------|--------|
+| Inicio en el Small Phone en horizontal | Se mostraba en una sola columna y había que desplazar mucho | Inicio usa dos columnas también cuando el ancho supera al alto |
+| Pruebas instrumentadas en pantalla chica | Las pruebas no alcanzaban los botones que quedaban fuera de la vista | Las pruebas se desplazan hasta cada botón antes de tocarlo |
+| Apagar y prender el Wi-Fi en API 37 | No llegaba `CONNECTIVITY_ACTION` y no aparecía el aviso | El receptor escucha también las acciones de Wi-Fi y lee el estado desde el intent |
+| Notificaciones de reparto | No flotaban sobre la pantalla | El canal de notificaciones tiene importancia alta |
+
+| Dispositivo | Android | Orientación | Resultado |
+|-------------|---------|-------------|-----------|
+| Pixel 4 | 17 (API 37) | Vertical | Funciona |
+| Pixel 4 | 17 (API 37) | Horizontal | Funciona |
+| Small Phone 4,65" | 11 (API 30) | Vertical | Funciona |
+| Small Phone 4,65" | 11 (API 30) | Horizontal | Funciona (Inicio en dos columnas) |

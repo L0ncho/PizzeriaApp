@@ -1,419 +1,335 @@
 # Notas del proyecto
 
-Detalles técnicos de PizzeriaApp tal como está hoy, que no caben en el README: dependencias, arquitectura MVVM (capas, flujo de datos, inmutabilidad, decisiones, SOLID, KISS y DRY, y pruebas), componentes de Android, intents, decisiones técnicas, carga, navegación y animaciones, interfaz, manejo de errores, reglas de negocio, adaptaciones para Android, limitaciones y mejoras futuras. Lo que se hizo en cada semana está en `docs/HISTORIAL.md`.
+Detalles técnicos de La Nonna tal como está hoy, organizados por tema: dependencias, arquitectura, sesión y seguridad, persistencia, componentes de Android, notificaciones, interfaz y animaciones, manejo de errores, optimización, reglas de negocio, adaptaciones para Android, limitaciones y mejoras futuras. Lo que se hizo en cada semana está en `docs/HISTORIAL.md`.
 
 ## Dependencias
 
-Declaramos las dependencias en `gradle/libs.versions.toml` y las usamos como `libs.*` en cada `build.gradle.kts`. Es lo mismo que escribir `implementation "grupo:artefacto:versión"`, pero con las versiones en un solo archivo. La columna Módulo indica dónde están hoy.
+Declaramos las dependencias en `gradle/libs.versions.toml` y las usamos como `libs.*` en cada `build.gradle.kts`, con las versiones en un solo archivo.
 
 | Artefacto | Versión | Módulo | Para qué la usamos |
 |-----------|---------|--------|--------------------|
-| `androidx.compose:compose-bom` | 2026.02.01 | `:app`, `:ui` (también en las pruebas de interfaz) | Fija las versiones de todas las librerías de Compose que dicen "BOM de Compose". |
+| `androidx.compose:compose-bom` | 2026.02.01 | `:app`, `:ui` (también en las pruebas de interfaz) | Fija las versiones de las librerías de Compose que dicen "BOM de Compose". |
 | `androidx.compose.ui:ui` | BOM de Compose | `:app`, `:ui` | Base de Compose: `Modifier`, diseño y dibujo. En `:app`, para el contenido `@Composable` de `setContent`. |
 | `androidx.compose.ui:ui-graphics` | BOM de Compose | `:ui` | `Color` y lo relacionado con el dibujo. |
-| `androidx.compose.ui:ui-tooling-preview` | BOM de Compose | `:ui` | La anotación `@Preview` de las vistas previas. |
+| `androidx.compose.ui:ui-tooling-preview` | BOM de Compose | `:ui` | La anotación `@Preview`. |
 | `androidx.compose.ui:ui-tooling` | BOM de Compose | `:ui` (solo debug) | Mostrar las vistas previas en Android Studio. |
-| `androidx.compose.material3:material3` | BOM de Compose | `:ui` | Componentes de Material 3: `Scaffold`, `TopAppBar`, `Card`, `Button`, `OutlinedTextField` y el resto. |
-| `com.android.tools:desugar_jdk_libs` | 2.1.5 | `:app`, `:ui` | Core library desugaring, para usar `java.time.LocalDate` con `minSdk` 23 (ver Adaptaciones para Android). |
+| `androidx.compose.material3:material3` | BOM de Compose | `:ui` | Componentes de Material 3: `Scaffold`, `TopAppBar`, `Card`, `Button`, `FilterChip`, `OutlinedTextField` y el resto. |
+| `androidx.compose.material:material-icons-core` | BOM de Compose | `:ui` | Íconos del menú, de los accesos directos, de la búsqueda y de la flecha atrás. |
+| `androidx.compose.runtime:runtime-livedata` | BOM de Compose | `:ui` | `observeAsState`, para observar los `LiveData` desde `Rutas.kt`. |
+| `androidx.activity:activity-compose` | 1.8.0 | `:app`, `:ui` | En `:app`, `ComponentActivity`, `setContent`, `viewModels` y el pedido de permisos; en `:ui`, `BackHandler`. |
+| `androidx.lifecycle:lifecycle-runtime-ktx` | 2.11.0 | `:ui` | Ciclo de vida. |
+| `androidx.lifecycle:lifecycle-viewmodel-ktx` | 2.11.0 | `:ui`, `:app` | En `:ui`, `ViewModel` y `viewModelScope`; en `:app`, `viewModelFactory` e `initializer` para crear los ViewModels con sus dependencias. |
+| `androidx.lifecycle:lifecycle-livedata-ktx` | 2.11.0 | `:ui` | `LiveData`, `MutableLiveData` y `asLiveData`. |
+| `androidx.core:core-ktx` | 1.17.0 | `:app` | `NotificationCompat`, `NotificationManagerCompat` y `NotificationChannelCompat`; `ServiceCompat` para el servicio en primer plano; `ContextCompat` e `IntentCompat` para iniciar el servicio, revisar permisos, registrar el receptor y leer extras. |
+| `org.jetbrains.kotlinx:kotlinx-coroutines-core` | 1.11.0 | `:data` (con `api`) | `StateFlow` y `MutableStateFlow` en los repositorios. Va con `api` porque las interfaces de los repositorios exponen `StateFlow`. |
+| `org.jetbrains.kotlinx:kotlinx-coroutines-android` | 1.11.0 | `:ui` | El dispatcher principal de Android que usa `viewModelScope`. |
 | `org.jetbrains.kotlin:kotlin-reflect` | Versión de Kotlin (2.2.10) | `:data`, `:util` | La anotación `@Promocionable` y `AnalizadorClases`. |
-| `junit:junit` | 4.13.2 | `:app`, `:ui`, `:data`, `:util` (pruebas) | JUnit 4, base de las pruebas unitarias. |
-| `org.jetbrains.kotlin:kotlin-test-junit` | Versión de Kotlin (2.2.10) | `:ui`, `:data`, `:util` (pruebas) | `kotlin.test` sobre JUnit 4. |
-| `androidx.lifecycle:lifecycle-runtime-ktx` | 2.11.0 | `:ui` | Ciclo de vida. Ya existía; solo unificamos su versión con el resto de lifecycle. |
-| `androidx.lifecycle:lifecycle-viewmodel-ktx` | 2.11.0 | `:ui`, `:app` | En `:ui`, `ViewModel` y `viewModelScope`; en `:app`, `viewModelFactory` e `initializer`, para crear los ViewModels con sus dependencias. |
-| `androidx.lifecycle:lifecycle-livedata-ktx` | 2.11.0 | `:ui` | `LiveData`, `MutableLiveData` y `asLiveData`, para convertir los flujos de los repositorios. |
-| `androidx.compose.runtime:runtime-livedata` | BOM de Compose | `:ui` | `observeAsState`, para observar los `LiveData` desde las rutas de `Rutas.kt`. |
-| `org.jetbrains.kotlinx:kotlinx-coroutines-core` | 1.11.0 | `:data` (con `api`) | `StateFlow` y `MutableStateFlow` en los repositorios. Va con `api` porque las interfaces de los repositorios exponen `StateFlow`: así `:ui` y `:app` ven ese tipo sin declararlo. |
-| `org.jetbrains.kotlinx:kotlinx-coroutines-android` | 1.11.0 | `:ui` | El dispatcher principal de Android, que usa `viewModelScope`. La carga corre en `Dispatchers.IO`. |
+| `com.android.tools:desugar_jdk_libs` | 2.1.5 | `:app`, `:ui` | Core library desugaring, para usar `java.time` con `minSdk` 23. |
+| `junit:junit` | 4.13.2 | `:app`, `:ui`, `:data`, `:util` (pruebas) | JUnit 4. |
+| `org.jetbrains.kotlin:kotlin-test-junit` | Versión de Kotlin (2.2.10) | `:app`, `:ui`, `:data`, `:util` (pruebas) | `kotlin.test` sobre JUnit 4. |
 | `org.jetbrains.kotlinx:kotlinx-coroutines-test` | 1.11.0 | `:ui` (pruebas) | `StandardTestDispatcher`, `runTest`, `advanceTimeBy` y `Dispatchers.setMain`. |
 | `androidx.arch.core:core-testing` | 2.2.0 | `:ui` (pruebas) | `InstantTaskExecutorRule`, para que los `LiveData` se actualicen al instante en las pruebas. |
-| Plugin `org.jetbrains.kotlin.jvm` | Versión de Kotlin (2.2.10) | `:data`, `:util` | Compilar estos módulos como librerías Kotlin JVM, sin Android. |
-| `androidx.compose.material:material-icons-core` | BOM de Compose | `:ui` | Íconos del menú, de los accesos directos y de la flecha atrás. |
-| `androidx.activity:activity-compose` | 1.8.0 | `:app`, `:ui` | En `:app`, `ComponentActivity`, `setContent` y `viewModels`; en `:ui`, `BackHandler`. |
-| Plugin `com.android.library` | Versión de AGP (9.5.1) | `:ui` | Compilar `:ui` como librería Android. |
+| `androidx.compose.ui:ui-test-junit4` | BOM de Compose | `:app`, `:ui` (pruebas de interfaz) | `createComposeRule` y las búsquedas, clics y desplazamientos en el emulador. |
+| `androidx.compose.ui:ui-test-manifest` | BOM de Compose | `:ui` (solo debug) | La Activity vacía donde `createComposeRule` dibuja cada prueba. |
+| `androidx.test.espresso:espresso-core` | 3.7.0 | `:app`, `:ui` (pruebas de interfaz) | Base de las pruebas en el emulador. Las versiones anteriores fallaban en Android 15 o superior al buscar `InputManager.getInstance`. |
+| `androidx.test.espresso:espresso-intents` | 3.7.0 | `:app` (pruebas de interfaz) | Capturar y responder intents, para revisar la navegación y el intent de compartir sin abrir el destino. |
+| `androidx.test.ext:junit` | 1.3.0 | `:app`, `:ui` (pruebas de interfaz) | Correr JUnit 4 en el emulador. |
 | Plugin `com.android.application` | Versión de AGP (9.5.1) | `:app` | Compilar `:app` como aplicación Android. |
-| Plugin `org.jetbrains.kotlin.plugin.compose` | Versión de Kotlin (2.2.10) | `:app`, `:ui` | Compilador de Compose para las funciones `@Composable`. |
-| `androidx.compose.ui:ui-test-junit4` | BOM de Compose | `:ui` (pruebas de interfaz) | `createComposeRule`, buscar nodos, hacer clic, escribir y desplazar en las pruebas de `ui/src/androidTest`. |
-| `androidx.compose.ui:ui-test-manifest` | BOM de Compose | `:ui` (solo debug) | Declara la Activity vacía donde `createComposeRule` dibuja cada prueba. |
-| `androidx.test.espresso:espresso-core` | 3.7.0 | `:app`, `:ui` (pruebas de interfaz) | Base de las pruebas en el emulador. La subimos porque las versiones anteriores fallaban en Android 15 o superior al buscar `InputManager.getInstance`. |
-| `androidx.core:core-ktx` | 1.17.0 | `:app` | `NotificationCompat`, `NotificationManagerCompat` y `NotificationChannelCompat` para las notificaciones de reparto; `ServiceCompat` para poner `EntregaService` en primer plano; `ContextCompat` e `IntentCompat` para iniciar el servicio, revisar permisos, registrar el receptor y leer los extras del intent. |
-| `androidx.test.espresso:espresso-intents` | 3.7.0 | `:app` (pruebas de interfaz) | Capturar y responder los intents en `app/src/androidTest`, para revisar los intents explícitos de la navegación y el intent implícito de compartir sin abrir la Activity de destino ni el selector. |
-| `androidx.test.ext:junit` | 1.3.0 | `:app`, `:ui` (pruebas de interfaz) | Correr pruebas JUnit 4 en el emulador. La subimos junto con espresso-core por el mismo problema. |
+| Plugin `com.android.library` | Versión de AGP (9.5.1) | `:ui` | Compilar `:ui` como librería Android. |
+| Plugin `org.jetbrains.kotlin.jvm` | Versión de Kotlin (2.2.10) | `:data`, `:util` | Compilar estos módulos como librerías Kotlin JVM, sin Android. |
+| Plugin `org.jetbrains.kotlin.plugin.compose` | Versión de Kotlin (2.2.10) | `:app`, `:ui` | Compilador de Compose. |
 
-## Arquitectura MVVM
+## Arquitectura
 
-### Capas
+### Módulos
+
+- `:util`: funciones generales: validaciones (también contraseña, correo corporativo y `normalizarBusqueda`), formatos de moneda, teléfono, distancia y hora, lectura del enlace de pedido, `HashContrasena` y `AnalizadorClases`. Librería Kotlin JVM que no usa ningún otro módulo.
+- `:data`: el Model. Entidades (`model`), repositorios (`data`) y reglas de negocio (`service`). Librería Kotlin JVM; usa solo `:util`.
+- `:ui`: librería Android con Compose. Pantallas (`ui.view`), ViewModels (`ui.viewmodel`), tema (`ui.theme`) y todos los textos en `res/values/strings.xml`. Usa `:data` y `:util`.
+- `:app`: la aplicación. `PizzeriaApplication`, `ContenedorDependencias`, las Activities, `Navegacion.kt`, `FabricasViewModel.kt`, `CuentaRepositoryPreferencias`, `EntregaService`, `PedidosProvider`, `ReceptorConexion`, las notificaciones, el manifest, los CSV en `assets` y los recursos XML.
+- `:data` y `:util` no usan nada de Android: su lógica no depende de la pantalla y sus pruebas corren rápido en el computador. Cuando una implementación necesita Android (las cuentas en `SharedPreferences`), su interfaz va en `:data` y la implementación en `:app`.
+
+### Capas MVVM
 
 | Capa | Clases | Responsabilidad |
 |------|--------|-----------------|
-| Model | Entidades de `data/.../model` (`Cliente`, `Producto` y sus subclases, `Pedido`, `ItemPedido`, `EstadoPedido`, `Repartidor`, `ResumenDia`, `CalculoTotales`); repositorios de `data/.../data` (interfaces `ProductoRepository`, `InventarioRepository`, `RepartidorRepository`, `ClienteRepository`, `PedidoRepository` y sus implementaciones CSV o en memoria); servicios de `data/.../service` (`ClienteService`, `InventarioService`, `PedidoService`, `AsignacionRepartidorService`, `RegistroPedidoService`) | Guardar y entregar los datos (repositorios) y aplicar las reglas de negocio (servicios). No sabe nada de Android ni de la pantalla. |
-| ViewModel | `MainViewModel`, `RegistroViewModel`, `ConsultaViewModel`, `PedidosViewModel`, la clase `RepartidorEnVista` y los enums `EtapaCarga` y `Pantalla` (`ui/.../ui/viewmodel`) | Estado y eventos de presentación. Exponen `LiveData` y delegan las reglas a los servicios. No tienen referencias a la interfaz. |
-| View | Pantallas de `ui/.../ui/view` (`PantallaInicio`, `PantallaNuevoPedido` con `FormularioPedido`, `PantallaPedidos` con `TarjetaPedido`, `PantallaClientes`, `PantallaRepartidores`, `PantallaProductos`, `IndicadorCarga` y otros), `MarcoPantalla` y las rutas de `Rutas.kt` | Mostrar el estado que reciben y avisar los eventos. `MarcoPantalla` pone la barra, el menú y la flecha comunes; cada ruta conecta su pantalla con su ViewModel. |
-| Inyección y Activities | `PizzeriaApplication`, `ContenedorDependencias`, `FabricasViewModel.kt` y una Activity por sección (`:app`) | `PizzeriaApplication` crea el contenedor; `ContenedorDependencias` crea una sola instancia de cada repositorio y servicio; cada Activity crea solo los ViewModels que usa, con las fábricas y esas instancias. |
+| Model | Entidades (`Cliente`, `Producto` y sus subclases, `Pedido` con su historial de `CambioEstado`, `ItemPedido` con `TamanoPizza`, `Repartidor`, `Cuenta`, `Rol`, `CalculoTotales` y otras); repositorios con interfaz (`ProductoRepository`, `InventarioRepository`, `RepartidorRepository`, `ClienteRepository`, `PedidoRepository`, `SesionRepository`, `CuentaRepository`); servicios (`ClienteService`, `GestionClientesService`, `InventarioService`, `PedidoService`, `AsignacionRepartidorService`, `RegistroPedidoService`, `AutenticacionService`, `CargaDatosService`) | Los repositorios guardan y entregan los datos; los servicios aplican las reglas de negocio. No sabe nada de Android. |
+| ViewModel | Los nueve ViewModels de `ui.viewmodel`, sus estados (`EstadoFormulario`, `EstadoClientes`, `EstadoLogin`, `EstadoCrearCuenta`, `EstadoRecuperacion`), `RepartidorEnVista` y los enums `EtapaCarga` y `Pantalla` | Estado y eventos de presentación. Exponen `LiveData` y delegan las reglas a los servicios. Sin referencias a la interfaz. |
+| View | Pantallas de `ui.view`, `MarcoPantalla` y las rutas de `Rutas.kt` | Muestran el estado que reciben y avisan los eventos. Cada ruta conecta una pantalla con su ViewModel. |
+| Inyección y Activities | `PizzeriaApplication`, `ContenedorDependencias`, `FabricasViewModel.kt` y las Activities | `ContenedorDependencias` crea una sola instancia de cada repositorio y servicio; cada Activity crea solo los ViewModels que usa. |
 
-Qué atiende cada ViewModel:
-- `MainViewModel`: Inicio y la carga inicial en dos etapas.
-- `RegistroViewModel`: el formulario de Nuevo pedido (validar cliente, registrar y último resultado).
-- `PedidosViewModel`: la sección Pedidos. Avanza y cancela con `PedidoService`, publica el resultado del último cambio, el pedido destacado por un enlace y el pedido cuyo reparto falta iniciar.
-- `ConsultaViewModel`: Productos, Clientes y Repartidores, solo consulta. Para Repartidores arma una lista de `RepartidorEnVista`: cada repartidor con el id del pedido En camino que lleva. Se arma en el ViewModel porque el repartidor no guarda qué pedido lleva; eso sale de los pedidos, con `PedidoService.pedidoEnRepartoDe`.
+### ViewModels
+
+- `MainViewModel`: Inicio, la carga inicial en dos etapas con duración mínima y el resumen del día.
+- `RegistroViewModel`: el formulario de Nuevo pedido, en dos pasos (datos del cliente y pizzas), con tamaño y preferencias de entrega.
+- `ConsultaViewModel`: Productos (con filtro por tipo) y Repartidores. Para Repartidores arma `RepartidorEnVista`, cada repartidor con el pedido En camino que lleva, porque el repartidor no guarda qué pedido lleva: eso sale de `PedidoService.pedidoEnRepartoDe`.
+- `ClientesViewModel`: Clientes, con búsqueda, filtro, orden, formulario para crear o editar y eliminación con confirmación.
+- `PedidosViewModel`: Pedidos, con filtro y búsqueda; avanza, cancela y elimina, destaca un pedido de un enlace o notificación y publica el reparto por iniciar.
+- `LoginViewModel`: configuración inicial del administrador e ingreso.
+- `CrearCuentaViewModel`: registro de clientes.
+- `RecuperacionViewModel`: pedir el código y restablecer la contraseña.
+- `MisPedidosViewModel`: los pedidos del cliente de la sesión, separados en curso y anteriores.
+
+**El estado de cada formulario vive en su ViewModel**, como un único estado inmutable (`EstadoFormulario`, `EstadoClientes` y los de cuenta) con una función por evento. La vista solo lo muestra y avisa; así lo escrito sobrevive a la rotación y a ir a otra sección y volver. En la vista queda solo el estado visual: el diálogo abierto, el detalle desplegado de una tarjeta o si se muestra la contraseña.
+
+### CargaDatosService
+
+- Carga productos, inventario y repartidores y retorna sus errores de carga. La usan `PizzeriaApplication`, al iniciar, en segundo plano, y `MainViewModel`, para mostrar las etapas de Inicio.
+- La Application carga porque la app puede abrirse sin pasar por Inicio: el cliente nunca lo ve, y un enlace o una sección restaurada abren otra Activity.
+- No hay doble lectura: los repositorios CSV están vacíos hasta `cargar()`, que es `@Synchronized` y no vuelve a leer los archivos.
 
 ### Flujo de datos
 
-1. Los repositorios guardan los datos en un `MutableStateFlow` privado y los exponen como `StateFlow` de solo lectura.
-2. Los ViewModels los convierten con `asLiveData`. Cuando necesitan combinar dos fuentes usan `combine`: productos e inventario para la disponibilidad, y repartidores y pedidos para `RepartidorEnVista`.
-3. Las rutas de `Rutas.kt` los observan con `observeAsState` y pasan los valores a cada pantalla.
+1. Los repositorios guardan los datos en un `MutableStateFlow` privado y los exponen como `StateFlow` de solo lectura. Son la única fuente de verdad.
+2. Los ViewModels los convierten con `asLiveData`, o los recolectan y recalculan su estado (por ejemplo, la lista filtrada de Pedidos). Para combinar fuentes usan `combine`: productos e inventario para la disponibilidad, repartidores y pedidos para `RepartidorEnVista`, clientes y pedidos para la marca de frecuente.
+3. Las rutas de `Rutas.kt` los observan con `observeAsState`.
 
-Todos los ViewModels reciben los mismos repositorios. Por ejemplo:
-- Cuando `RegistroViewModel` registra un pedido, `RegistroPedidoService` agrega el cliente y el pedido y descuenta el inventario. Se actualizan solos el resumen de Inicio, la lista de Pedidos, Clientes y la disponibilidad de Productos.
-- Cuando `PedidosViewModel` envía un pedido a reparto, `PedidoService` cambia el pedido y la disponibilidad del repartidor. Se actualiza sola la sección Repartidores, que muestra al repartidor "En reparto" con el número del pedido.
-- Cuando `EntregaService` entrega el pedido, el cambio llega igual a todas las pantallas, aunque lo haya hecho un servicio y no un ViewModel.
-
-Ningún ViewModel avisa a otro.
+Todos los ViewModels reciben los mismos repositorios, así que un cambio se ve en todas las pantallas sin que un ViewModel avise a otro: un pedido registrado en Nuevo pedido aparece en Inicio, Pedidos, Clientes y en Mis pedidos del cliente, y una entrega que hace `EntregaService` llega igual a todas.
 
 ### Inmutabilidad de Pedido y Repartidor
 
-- `Pedido` y `Repartidor` no se modifican después de creados. Cada cambio (estado, repartidor asignado, disponibilidad) crea una copia con `copiar`, y el repositorio reemplaza la anterior con `reemplazar` o `cambiarDisponibilidad`.
+- `Pedido` y `Repartidor` no se modifican después de creados. Cada cambio (estado, historial, repartidor, disponibilidad) crea una copia con `copiar`, y el repositorio reemplaza la anterior.
 - **Por qué:** un `StateFlow` solo emite cuando el valor nuevo es distinto del anterior. Si se modificara el mismo objeto dentro de la lista, la lista "nueva" sería igual a la anterior, el `StateFlow` no emitiría y las pantallas no se actualizarían.
-- `Repartidor.entregarPedido` también retorna una copia del pedido en Entregado, sin cambiar la disponibilidad del repartidor: eso lo hace `PedidoService` a través del repositorio.
-- El repartidor guardado en un pedido es una foto de quién lo lleva o lo entregó. Su disponibilidad vigente se lee del repositorio de repartidores, no del pedido.
+- El repartidor guardado en un pedido es una foto de quién lo lleva o lo entregó; su disponibilidad vigente se lee del repositorio de repartidores.
+
+### ClienteRepositoryEnMemoria.reemplazar publica dos veces
+
+- Dos clientes son iguales si tienen el mismo nombre y correo (o, sin correo, el mismo nombre y teléfono). Si al editar solo cambia la dirección o las preferencias, el cliente nuevo es "igual" al anterior, y la lista con el reemplazo también: el `StateFlow` no emitiría y Clientes mostraría los datos viejos.
+- Por eso `reemplazar` publica primero la lista sin el cliente anterior y después la lista con el nuevo en la misma posición. Las dos publicaciones son distintas de la anterior, y los observadores reciben la última.
 
 ### Decisiones
 
-- **`StateFlow` en los repositorios y `LiveData` en los ViewModels.**
-  - `:data` es una librería Kotlin JVM y no puede usar `LiveData`, que es de Android. `StateFlow` es de coroutines y sí funciona ahí.
-  - Los ViewModels convierten a `LiveData`, que la interfaz ya observaba desde la semana 5. Así la vista no tuvo que cambiar su forma de observar.
-- **Contenedor en la Application.** `ContenedorDependencias` lo crea `PizzeriaApplication`, que vive mientras vive el proceso y sobrevive a la rotación. Si lo creara una Activity, cada rotación armaría repositorios nuevos y cada sección tendría datos distintos.
-- **Carga explícita con `cargar()`.**
-  - Los repositorios CSV están vacíos hasta que alguien llama a `cargar()`. La llaman `PizzeriaApplication` al iniciar y `MainViewModel` al abrir Inicio (ver Carga desde la Application).
-  - Llamarla de nuevo no vuelve a leer los archivos.
-  - Es `@Synchronized` porque corre en hilos de fondo y así el archivo nunca se lee dos veces.
-- **Los repositorios solo guardan; los servicios validan y calculan.**
-  - El inventario se cambia solo con `actualizar(nuevasCantidades)`.
-  - `InventarioService` valida y calcula los cambios: `descontar` revisa todo antes de guardar, `devolver` repone los ingredientes de un pedido cancelado, y `reabastecer` calcula el nuevo stock con `Math.addExact` y después llama a `actualizar`.
-  - Así la regla está en un solo lugar y el repositorio no necesita saber qué es un stock válido.
-- **`PedidoService` es `@Synchronized` al registrar, avanzar y cancelar.** Esas operaciones leen y escriben pedidos, inventario y repartidores en varios pasos, y `EntregaService` cambia estados mientras el operador usa la app. Así ninguna ve ni deja un estado a medias.
-- **`ConsultaViewModel` cubre tres secciones.** Productos, Clientes y Repartidores solo muestran datos, sin acciones propias. Un ViewModel por sección repetiría la misma conversión de repositorios a `LiveData`. Pedidos tiene su propio ViewModel porque sí tiene acciones (avanzar, cancelar, destacar e iniciar repartos).
-- **`RegistroViewModel` no bloquea el registro durante la carga.** La carga la inicia la Application al abrir la app y es muy rápida. Mientras los productos no llegan, el formulario no tiene pizzas que elegir, así que no se puede armar un pedido válido. Un bloqueo en el ViewModel sería código sin uso.
-- **Las rutas conectan cada pantalla con su ViewModel.** Las pantallas reciben datos y funciones, no ViewModels ni Activities. Así se pueden mostrar en vistas previas y probar con datos fijos.
-- **La disponibilidad se arma en dos ViewModels, pero se calcula en un solo lugar.**
-  - `RegistroViewModel` y `ConsultaViewModel` combinan productos e inventario.
-  - El cálculo lo hace siempre `InventarioService.disponibilidad`.
-- **Lo que no usamos, por KISS:**
-  - Hilt o Koin: con un contenedor manual de una sola clase basta.
-  - Room u otra persistencia: los datos siguen solo en memoria.
-  - Un módulo `:domain`: los servicios ya están en `:data`.
-  - `StateFlow` en los ViewModels: se mantiene `LiveData`.
+- **`StateFlow` en los repositorios y `LiveData` en los ViewModels.** `:data` no puede usar `LiveData`, que es de Android; los ViewModels convierten a `LiveData`, que la interfaz observa desde la semana 5.
+- **Contenedor en la Application.** `PizzeriaApplication` vive mientras vive el proceso y sobrevive a la rotación. Si el contenedor lo creara una Activity, cada rotación armaría repositorios nuevos.
+- **Los repositorios solo guardan; los servicios validan y calculan.** Por ejemplo, el inventario cambia solo con `actualizar(nuevasCantidades)`, y `InventarioService` revisa y calcula cada cambio.
+- **`PedidoService` es `@Synchronized` al registrar, avanzar, cancelar y eliminar**, porque esas operaciones tocan pedidos, inventario y repartidores en varios pasos y `EntregaService` cambia estados mientras el personal usa la app.
+- **Las rutas conectan cada pantalla con su ViewModel.** Las pantallas reciben datos y funciones, no ViewModels ni Activities, así se prueban con datos fijos.
+- **Lo que no usamos, por KISS:** Hilt o Koin (basta un contenedor manual), Room u otra base de datos (todo en memoria salvo las cuentas), un módulo `:domain` (los servicios ya están en `:data`) y `StateFlow` en los ViewModels.
 
-### SOLID, KISS y DRY
+### SOLID y DRY
 
-- **Responsabilidad única:**
-  - Cada repositorio guarda una sola entidad.
-  - Cada servicio tiene una sola tarea: inventario, pedidos, asignar repartidor o registrar una solicitud completa.
-  - Cada ViewModel atiende un tipo de pantalla.
-  - `ContenedorDependencias` solo arma el grafo.
-- **Abierto/cerrado:**
-  - `Producto` es `open` y tiene las subclases `PizzaClasica`, `PizzaEspecial` y `PizzaDeLaCasa`.
-  - La promoción se aplica a toda clase con `@Promocionable` (ver `esPromocionable`), así que una pizza nueva puede entrar en la promoción sin tocar `CalculoTotales`.
-- **Sustitución de Liskov:**
-  - Los ViewModels y servicios funcionan igual con `InventarioRepositoryCsv` que con `InventarioRepositoryFalso`, y con `RepartidorRepositoryCsv` que con `RepartidorRepositoryFalso`.
-  - Por eso las pruebas pueden cambiar las implementaciones reales por los falsos sin tocar el código probado.
-- **Segregación de interfaces:**
-  - Las interfaces de repositorio son pequeñas.
-  - Cada ViewModel recibe solo los repositorios y servicios que usa. Por ejemplo, `RegistroViewModel` no recibe los repositorios de clientes ni de pedidos.
-- **Inversión de dependencias:**
-  - Los ViewModels y servicios dependen de interfaces y las reciben por constructor.
-  - Solo `ContenedorDependencias` conoce las implementaciones concretas.
-- **KISS:**
-  - Una Activity por sección con intents explícitos, sin Navigation Compose.
-  - Contenedor manual en vez de una librería de inyección.
-  - Datos en memoria.
-  - Un ViewModel para las tres secciones de consulta.
-- **DRY:**
-  - `opcionesMenu` es la única fuente de títulos e íconos.
-  - `MarcoPantalla` es la única barra superior, con el menú y la flecha, para todas las secciones.
-  - `abrirPantalla` es el único lugar que asocia cada sección con su Activity.
-  - `esCantidadValida` define el límite de pizzas para `RegistroPedidoService`, `PedidoService` y `Pedido.plus`.
-  - `FormatoMoneda` es el único formato de precios.
-  - `InventarioService.disponibilidad` es el único cálculo de disponibilidad.
-  - Las fábricas de `FabricasViewModel.kt` se usan en todas las Activities que crean el mismo ViewModel.
-  - Los repositorios falsos se definen una sola vez por módulo.
-
-### Validaciones de interfaz en el formulario
-
-`FormularioPedido` tiene tres ayudas que guían al operador:
-- deshabilita el botón + cuando el total llega a 100 pizzas;
-- descarta las pizzas que dejaron de estar disponibles;
-- marca con ★ las pizzas promocionables.
-
-No reemplazan a las reglas de negocio: al registrar, `RegistroPedidoService` y `PedidoService` vuelven a validar las cantidades, y el stock se revisa en `InventarioService`. La validación en tiempo real de los datos del cliente se explica en Interfaz.
+- **Responsabilidad única:** cada repositorio guarda una entidad, cada servicio tiene una tarea y cada ViewModel atiende su pantalla.
+- **Abierto/cerrado:** `Producto` tiene las subclases `PizzaClasica`, `PizzaEspecial` y `PizzaDeLaCasa`, y la promoción se aplica a toda clase con `@Promocionable` sin tocar `CalculoTotales`.
+- **Sustitución e inversión de dependencias:** ViewModels y servicios dependen de interfaces recibidas por constructor; solo `ContenedorDependencias` conoce las implementaciones. Por eso las pruebas cambian los repositorios reales por falsos sin tocar el código probado.
+- **DRY:** `opcionesMenu` es la única fuente de títulos e íconos; `MarcoPantalla`, la única barra; `abrirPantalla`, el único lugar que asocia cada sección con su Activity; `esCantidadValida`, el único límite de pizzas; `FormatoMoneda`, el único formato de precios; `InventarioService.disponibilidad`, el único cálculo de disponibilidad; los repositorios falsos se definen una vez por módulo.
 
 ### Pruebas
 
-- **Unitarias**, sin emulador:
-  - `:data`: entidades, repositorios y servicios.
-  - `:util`: validaciones, formato de moneda, teléfono y distancia, y lectura del enlace de pedido.
-  - `:ui`: ViewModels y funciones de las pantallas. Los ViewModels se prueban con `InstantTaskExecutorRule`, `StandardTestDispatcher` y observadores activos, porque los `LiveData` creados con `asLiveData` solo emiten con un observador.
-  - `:app`: `ClasificarConexionTest`, sobre `clasificarConexion`, que es una función pura sin Android.
-- **De integración**, sin emulador: `IntegracionViewModelsTest` arma los ViewModels con servicios reales y los mismos repositorios, igual que `ContenedorDependencias`. Tiene 8 escenarios:
+Son 588:
+
+| Tipo | Módulo | Cantidad |
+|------|--------|----------|
+| Unitarias | `:data` | 270 |
+| Unitarias | `:ui` (10 de integración) | 139 |
+| Unitarias | `:util` | 49 |
+| Unitarias | `:app` | 4 |
+| Instrumentadas | `:ui` | 80 |
+| Instrumentadas | `:app` | 46 |
+
+- **Unitarias**, sin emulador. En `:data`, entidades, repositorios y servicios (incluida la autenticación); en `:util`, validaciones, formatos, enlace y hash; en `:ui`, ViewModels y funciones de las pantallas; en `:app`, `ClasificarConexionTest`. Los ViewModels se prueban con `InstantTaskExecutorRule`, `StandardTestDispatcher` y observadores activos, porque los `LiveData` creados con `asLiveData` solo emiten con un observador.
+- **De integración**, sin emulador: `IntegracionViewModelsTest` arma los ViewModels con servicios reales y los mismos repositorios, igual que `ContenedorDependencias`. Sus 10 escenarios:
   - la carga de Main llega a Consulta y Registro;
-  - un pedido se refleja en Main y Consulta;
-  - un pedido registrado aparece en Pedidos y, al cancelarlo, vuelve la disponibilidad;
+  - un pedido registrado se refleja en Main, Pedidos, Clientes y Consulta;
+  - un pedido aparece en Pedidos y, al cancelarlo, vuelve la disponibilidad;
   - enviar a reparto desde Pedidos muestra al repartidor en reparto en Consulta;
   - un segundo pedido deja al cliente como frecuente;
-  - un cliente nuevo sin stock queda registrado sin pedido;
+  - un cliente nuevo sin stock queda en Clientes y en el resumen, sin pedido;
   - los datos inválidos no cambian nada;
-  - con la capacidad del día llena, el siguiente registro sale sin capacidad.
-- **Instrumentadas de `:ui`**, en el emulador (`ui/src/androidTest`): prueban pantallas sueltas con datos fijos (Inicio, el marco con el menú, el formulario, Pedidos, Repartidores, Productos y el texto para compartir).
-- **Instrumentadas de `:app`**, en el emulador (`app/src/androidTest`). Usan las Activities, el Service, el Provider y el Receiver reales con el contenedor de `PizzeriaApplication` y los CSV de `assets`:
-  - `NavegacionTest`: los botones de Inicio, la flecha y el menú envían el intent explícito correcto con `FLAG_ACTIVITY_REORDER_TO_FRONT`.
-  - `FlujoEntreActivitiesTest`: de punta a punta. Registra un pedido en Nuevo pedido y lo busca en Pedidos y en el resumen de Inicio.
-  - `CompartirTest`, `EnlacePedidoTest`, `EntregaServiceTest`, `PedidosProviderTest` y `ReceptorConexionTest`: un componente cada una. `EntregaServiceTest` también consulta el pedido entregado por el Provider.
-- **Decisiones de las pruebas instrumentadas de `:app`:**
-  - `AyudasPrueba.kt` reúne lo común: `esperarHasta` (revisa una condición cada 250 ms hasta un tiempo máximo, en vez de una espera fija), `concederNotificaciones`, `nombreUnico` y `registrarPedido`.
-  - El contenedor vive mientras vive el proceso y lo comparten todas las pruebas. Por eso cada prueba usa un nombre de cliente único, y los totales se comparan contra los que había antes de la prueba.
-  - Espresso-Intents responde a todo intent con un resultado vacío. Así la Activity de destino o el selector para compartir no se abren, y la prueba solo revisa el intent enviado.
-  - El permiso de notificaciones se concede en `@Before`, para que el diálogo que pide Inicio no tape la pantalla y `EntregaService` pueda publicar sus notificaciones.
-  - `ReceptorConexionTest` apaga y prende el Wi-Fi con `cmd wifi set-wifi-enabled` (desde API 30; antes, `svc wifi`). En `@After` siempre lo deja encendido, aunque la prueba falle.
-  - Las pruebas se desplazan hasta cada campo o botón antes de tocarlo (`performScrollTo`), y cierran el teclado antes de "Continuar". En pantallas chicas esos elementos pueden quedar fuera de la vista, y `performClick` no desplaza la lista.
-  - `FlujoEntreActivitiesTest.productosActivityAbiertaDirectamenteMuestraLosProductosDelCsv` comprueba que se ven Pepperoni y Cuatro Quesos sin desplazar la lista. Funciona porque son las dos primeras filas de `pizzas.csv`: si cambia el orden del archivo, podría fallar en una pantalla chica.
-- Los repositorios falsos se definen una sola vez por módulo, en `RepositoriosFalsos.kt` de `data/src/test` y de `ui/src/test`.
+  - con la capacidad del día llena, el siguiente registro sale sin capacidad;
+  - un cliente creado en Clientes y usado en un pedido no queda duplicado;
+  - un pedido con el correo del cliente de la sesión aparece en Mis pedidos.
+- Los repositorios falsos se definen una sola vez por módulo, en `RepositoriosFalsos.kt` de `data/src/test` y de `ui/src/test`. `PedidoRepositoryQueFallaFalso` simula un fallo al guardar, para probar que avanzar o cancelar no cierran la app y que cancelar no altera el inventario.
+- **Instrumentadas de `:ui`** (`ui/src/androidTest`): pantallas sueltas con datos fijos (login, crear cuenta, recuperación, Mis pedidos, Inicio, marco y menú, formulario, Pedidos, Clientes, Repartidores, Productos y el texto para compartir).
+- **Instrumentadas de `:app`** (`app/src/androidTest`), con las Activities, el Service, el Provider y el Receiver reales: `CuentaActivitiesTest` (launcher, apertura según rol, registro, recuperación), `SesionActivitiesTest` (sin sesión o con otro rol se vuelve al login; cerrar sesión), `CuentaRepositoryPreferenciasTest`, `NotificacionesAutomaticasTest` (recordatorio y promoción), `NavegacionTest`, `FlujoEntreActivitiesTest`, `CompartirTest`, `EnlacePedidoTest`, `EntregaServiceTest`, `PedidosProviderTest` y `ReceptorConexionTest`.
+- **Decisiones de las instrumentadas de `:app`:**
+  - `AyudasPrueba.kt` reúne lo común: `esperarHasta` (revisa una condición cada 250 ms hasta un máximo, en vez de una espera fija), `concederNotificaciones`, el inicio y cierre de sesión de prueba, `nombreUnico`, `registrarPedido` y la búsqueda de notificaciones por texto.
+  - El contenedor lo comparten todas las pruebas del proceso. Por eso cada prueba usa un cliente con nombre único y compara contra los totales previos.
+  - Espresso-Intents responde a todo intent con un resultado vacío, así la prueba revisa el intent enviado sin abrir el destino.
+  - El permiso de notificaciones se concede en `@Before`, para que el diálogo no tape la pantalla.
+  - `ReceptorConexionTest` apaga y prende el Wi-Fi con `cmd wifi set-wifi-enabled` (desde API 30; antes, `svc wifi`) y en `@After` siempre lo deja encendido.
+  - Las pruebas se desplazan hasta cada campo o botón antes de tocarlo y cierran el teclado antes de continuar, porque en pantallas chicas pueden quedar fuera de la vista.
+  - Sus textos se leen de `strings.xml`, nunca escritos a mano.
 
-Las pruebas que tenía el `PedidosViewModelTest` de la semana 6 (distinto del `PedidosViewModelTest` actual) quedaron así:
+## Sesión y seguridad
 
-| Prueba anterior | Dónde se cubre hoy |
-|-----------------|--------------------|
-| `cargaTerminaConProductosYResumenVacio` | `MainViewModelTest.alTerminarLaCargaElResumenEstaEnCeroYSinUltimoCliente` y `ConsultaViewModelTest.productosMuestraLosProductosDelRepositorio` |
-| `registrarPedidoMientrasCargaNoRegistraNada` | Sin equivalente: el bloqueo durante la carga se quitó a propósito (ver Decisiones) |
-| `pedidoValidoTrasLaCargaQuedaRegistrado` | `RegistroViewModelTest.pedidoValidoQuedaRegistradoConSuClienteEnLosRepositorios` y `MainViewModelTest.resumenSeActualizaAlAgregarClienteOPedidoEnLosRepositorios` |
-| `datosInvalidosTrasLaCargaNoCambianElResumen` | `RegistroViewModelTest.datosInvalidosNoAgreganClienteNiPedido` |
-| `trasLaCargaHayDisponibilidadParaCadaProducto` | `ConsultaViewModelTest.disponibilidadMarcaTrueElProductoQueAlcanzaYFalseElQueNo` |
-| `pedidoQueAgotaUnIngredienteDejaSuProductoNoDisponible` | La misma prueba en `RegistroViewModelTest`, y `ConsultaViewModelTest.agotarUnIngredienteEnElRepositorioDejaSuProductoNoDisponible` |
-| `etapaParteEnCargandoDatos...` | `MainViewModelTest.etapaParteEnCargandoDatosYAvanzaHastaListaTrasCadaDuracionMinima` |
-| `pantallaActualParteEnInicio...` | Sin equivalente: desde la semana 8 cada sección es una Activity y la navegación se prueba en `NavegacionTest` |
-| `mientrasLaEtapaNoEsListaCargandoSigueEnTrue` | Sin equivalente: `cargando` se eliminó |
-| `pedidoValidoAgregaAlClienteALosClientes` | `RegistroViewModelTest.pedidoValidoQuedaRegistradoConSuClienteEnLosRepositorios` y `ConsultaViewModelTest.pedidosYClientesAgregadosEnLosRepositoriosSeMuestranEnOrdenDeRegistro` |
-| `clienteNuevoSinStockIgualApareceEnClientes` | `RegistroViewModelTest.clienteNuevoSinStockQuedaEnElRepositorioDeClientes` |
+- **Hash de contraseñas:** `HashContrasena` usa PBKDF2 (`PBKDF2WithHmacSHA1`) con 120.000 iteraciones y 256 bits, y lo guarda en hexadecimal. Usamos SHA1 y hexadecimal porque `PBKDF2WithHmacSHA256` y `java.util.Base64` existen recién desde API 26, y el `minSdk` es 23. La verificación compara en tiempo constante (`MessageDigest.isEqual`).
+- **Sal:** cada cuenta tiene su propia sal de 16 bytes generada con `SecureRandom`. Así dos cuentas con la misma contraseña tienen hashes distintos. Al restablecer la contraseña se genera una sal nueva.
+- **Nunca texto plano:** solo se guardan la sal y el hash; el código de recuperación también se guarda como hash.
+- **Hash de relleno en el login:** si el correo no existe, igual se calcula un hash contra una sal y un hash fijos. Así el tiempo de respuesta es el mismo que con una contraseña incorrecta, y los dos casos dan el mismo mensaje ("Correo o contraseña incorrectos").
+- **Bloqueo:** al quinto intento fallido seguido, la cuenta queda bloqueada 5 minutos y sus intentos vuelven a 0. Mientras dura no se verifica la contraseña y la pantalla muestra los minutos que faltan.
+- **Código de recuperación:** 6 dígitos generados con `SecureRandom`, guardados como hash, válidos por 10 minutos. Cada código incorrecto suma un intento, y al quinto el código se anula. Pedir uno nuevo reemplaza al anterior. Al restablecer se borra el código y se desbloquea la cuenta. La pantalla siempre dice "Si el correo está registrado, recibirás un código…", para no revelar qué correos tienen cuenta.
+- **Contraseñas:** mínimo 8 caracteres, con al menos una letra y un número, y confirmación.
+- **Rol guardado en la cuenta:** `Rol.PERSONAL` o `Rol.CLIENTE`. El rol no se elige en la pantalla: el registro siempre crea clientes, y los correos `@lanonna.cl` se rechazan (`esCorreoCorporativo`). La única cuenta del personal es `administrador@lanonna.cl`, que se crea en la configuración inicial cuando no existe ninguna cuenta del personal.
+- **`exigirRol`:** cada Activity con sesión lo llama al inicio de `onCreate`. Si no hay sesión o es de otro rol, abre el login en una pila nueva y se cierra. Hace falta porque una Activity también se abre sin pasar por el login: un enlace, una notificación o una Activity restaurada.
+- **`cerrarSesion`:** cierra la sesión y abre el login limpiando la pila, para que Atrás no vuelva a pantallas con sesión.
+- **Respaldo excluido:** el archivo de preferencias `cuentas.xml` está excluido del respaldo en la nube y de la transferencia entre equipos (`backup_rules.xml` para API 23 a 30 y `data_extraction_rules.xml` para API 31+), para que las sales y los hashes no se copien a otro equipo.
+- **La sesión vive en memoria** (`SesionRepositoryEnMemoria`): al cerrar el proceso hay que volver a ingresar.
 
-### Ajuste encontrado al probar en el Small Phone
+## Persistencia
 
-- **El problema:** en el Small Phone (API 30), el teclado tapaba el campo que se estaba escribiendo en Nuevo pedido.
-- **La causa:** la app usa `enableEdgeToEdge()`, y con edge-to-edge la ventana ya no se achica al abrir el teclado: `adjustResize` no cambia el tamaño del contenido.
-- **El ajuste:** en `MarcoPantalla`, el contenido del `Scaffold` aplica `consumeWindowInsets(innerPadding)` y después `imePadding()`. Así reserva el espacio del teclado sin contar dos veces el borde que ya cubre el `Scaffold`, y el formulario puede mostrar el campo activo.
+- Lo único que se guarda entre aperturas de la app son las cuentas. `CuentaRepository` es una interfaz de `:data`, y `CuentaRepositoryPreferencias` (en `:app`) la implementa sobre `SharedPreferences`, en el archivo `cuentas`.
+- Cada cuenta se guarda como JSON bajo una clave con su correo: correo, rol, sal, hash, intentos fallidos, bloqueo, hash y vencimiento del código e intentos del código. Los campos nulos no se escriben, y una cuenta con JSON dañado se trata como inexistente.
+- Pedidos, clientes, inventario y repartidores siguen solo en memoria.
 
 ## Componentes de Android
 
 ### Activities
 
-- Cada sección es una Activity: `MainActivity` (Inicio, la de entrada de la app), `NuevoPedidoActivity`, `PedidosActivity`, `ClientesActivity`, `RepartidoresActivity` y `ProductosActivity`. Cada una crea solo los ViewModels que usa, con las fábricas de `FabricasViewModel.kt`, y muestra su ruta de `Rutas.kt`.
-- Solo `MainActivity` y `PedidosActivity` están exportadas: la primera porque la abre el launcher, y la segunda por el enlace (ver Intents). Las demás solo se abren desde la propia app.
-- **`FLAG_ACTIVITY_REORDER_TO_FRONT`:** al navegar, si la Activity de la sección ya está abierta, Android la trae al frente en vez de crear otra.
-  - Así no se apilan secciones duplicadas al navegar varias veces entre ellas.
-  - Y cada sección conserva su estado, por ejemplo el borrador del formulario de Nuevo pedido, porque es la misma Activity y no una nueva.
-- La flecha y el botón Atrás de cada sección abren Inicio con el mismo flag, sin cerrar la sección, para no perder su estado. En Inicio, Atrás llama a `finishAffinity`, que cierra todas las Activities de la app aunque haya secciones abiertas detrás.
-- En API 33+, `MainActivity` pide el permiso de notificaciones al abrirse, solo si `savedInstanceState` es null, para no repetir el diálogo al girar. Si se rechaza, un Toast avisa que las notificaciones están desactivadas; los repartos se completan igual.
+- Cuenta: `LoginActivity` (la de entrada, launcher), `CrearCuentaActivity` y `RecuperacionActivity`.
+- Cliente: `ClienteActivity` (Mis pedidos).
+- Personal, una por sección: `MainActivity` (Inicio), `NuevoPedidoActivity`, `PedidosActivity`, `ClientesActivity`, `RepartidoresActivity` y `ProductosActivity`.
+- Al ingresar, `abrirSegunRol` abre Inicio para el personal y Mis pedidos para el cliente. Si ya hay sesión, el login abre esa pantalla directamente.
+- Solo `LoginActivity` y `PedidosActivity` están exportadas: la primera por el launcher y la segunda por el enlace.
+- En API 33+, `LoginActivity` pide el permiso de notificaciones al abrirse, solo si `savedInstanceState` es null, para no repetirlo al girar. Si se rechaza, un Toast avisa; los repartos se completan igual.
+- **`FLAG_ACTIVITY_REORDER_TO_FRONT`:** al navegar entre secciones, una Activity ya abierta vuelve al frente en vez de duplicarse, y conserva su estado. La flecha y Atrás vuelven a Inicio con el mismo flag; en Inicio, Atrás llama a `finishAffinity`.
 
 ### Carga desde la Application
 
-- `PizzeriaApplication` crea el contenedor y lanza en segundo plano la carga de productos, inventario y repartidores, en un scope propio con `SupervisorJob` y `Dispatchers.IO`.
-- **Por qué:** Android puede abrir la app directamente en una sección distinta de Inicio, por ejemplo al restaurar la que estaba al frente o al abrir un enlace. Ahí `MainViewModel` no se crea, y sin esta carga los datos no existirían.
-- Cuando sí se abre Inicio, `MainViewModel` también llama a `cargar()` para mostrar sus etapas. No hay doble lectura porque `cargar()` es `@Synchronized` y no vuelve a leer los archivos.
-- La Application también crea el canal de notificaciones de repartos y registra `MonitorConexion`.
+- `PizzeriaApplication` crea el contenedor y lanza la carga con `CargaDatosService` en un scope propio con `SupervisorJob` y `Dispatchers.IO`.
+- También crea los cuatro canales de notificaciones, registra `MonitorConexion` e inicia `RecordatorioPedidos`.
 
 ### EntregaService
 
-- Simula el reparto: cuando un pedido sale a reparto, publica "en camino", espera 30 segundos (`DURACION_REPARTO_MILLIS`), lo avanza a Entregado con `PedidoService.avanzarEstado` (su repartidor vuelve a quedar disponible) y publica "entregado". Puede llevar varios repartos a la vez; si un pedido ya tiene un reparto activo, no se crea otro.
-- Lo inicia `PedidosActivity` con `ContextCompat.startForegroundService` cuando `PedidosViewModel.repartoPorIniciar` publica un id. Después llama a `repartoIniciado`, para que el reparto no se inicie de nuevo al girar la pantalla.
-- **En primer plano (foreground):** para que el reparto siga aunque el operador salga de la app. Un servicio en segundo plano común puede ser detenido por el sistema en cualquier momento. A cambio, Android exige mostrar una notificación fija mientras corre, que indica cuántos repartos hay en curso.
-- **Tipo `dataSync`:** desde Android 14 todo servicio en primer plano declara un tipo. Este solo actualiza datos de la app (el estado de los pedidos), sin ubicación, cámara ni otro recurso con un tipo propio.
-- **`START_NOT_STICKY`:** los pedidos viven solo en memoria. Si el sistema mata el proceso se pierden los pedidos y los repartos pendientes, así que no tiene sentido que Android reinicie el servicio.
-- **Dependencias desde la Application:** Android crea el servicio con su constructor vacío, así que no puede recibir dependencias por constructor. Igual que las Activities, toma `PedidoService` del contenedor de `PizzeriaApplication`.
-- **Id de la notificación fija:** es `Int.MAX_VALUE`. Las notificaciones de cada pedido usan el id del pedido (1 a 100, y desde 1001 los combinados), así que nunca se repiten con la fija. La fija es silenciosa y se actualiza con `startForeground`, que no depende del permiso de notificaciones.
-- Al tocar la notificación de un pedido se abre ese pedido con el enlace `pizzeria://pedido/{id}`. Si en API 33+ falta el permiso de notificaciones, no se publican, pero el reparto se completa igual.
-- Las esperas corren en un scope propio con `Dispatchers.Main`: `delay` no bloquea el hilo, y los cambios de estado se hacen en el hilo principal, igual que desde la interfaz. El scope se cancela en `onDestroy`.
-- **Canal de importancia alta:** para que los avisos de pedido floten sobre la pantalla (heads-up) y el operador los vea aunque esté en otra app. Un canal ya creado conserva su importancia, así que para ver este cambio en un equipo donde el canal ya existía hay que desinstalar y reinstalar la app.
+- Simula el reparto: cuando un pedido sale a reparto, publica "en camino"; a los 20 segundos, si sigue En camino, actualiza la misma notificación con "llega en unos minutos"; a los 30 segundos (`DURACION_REPARTO_MILLIS`) lo avanza a Entregado con `PedidoService.avanzarEstado` (su repartidor queda disponible) y publica "entregado". Lleva varios repartos a la vez y no duplica uno activo.
+- Lo inicia `PedidosActivity` cuando `PedidosViewModel.repartoPorIniciar` publica un id, y después llama a `repartoIniciado` para no iniciarlo de nuevo al girar.
+- **En primer plano**, para que el reparto siga aunque el personal salga de la app; a cambio muestra una notificación fija con los repartos en curso. **Tipo `dataSync`**, porque solo actualiza datos. **`START_NOT_STICKY`**, porque los pedidos viven en memoria y no tiene sentido reiniciarlo si el sistema mata el proceso.
+- Toma `PedidoService` del contenedor, porque Android lo crea con su constructor vacío.
+- Las esperas corren en un scope con `Dispatchers.Main`, así los cambios de estado ocurren en el hilo principal, igual que desde la interfaz. El scope se cancela en `onDestroy`.
+- Cada reparto corre en su propio `try/catch` (ver Manejo de errores).
 
 ### PedidosProvider
 
-- Content Provider que comparte los pedidos del día con otras apps de la pizzería. Responde `content://cl.duoc.pmy2201.pizzeria.provider/pedidos` (todos) y `/pedidos/{id}` (uno; cursor vacío si no existe).
-- **Solo lectura:** `insert`, `update` y `delete` lanzan `UnsupportedOperationException`. Los pedidos se crean y cambian solo con los servicios de la app, que aplican las reglas de negocio.
-- **Permiso `signature`:** está exportado con el permiso de lectura `LEER_PEDIDOS`, de nivel `signature`, porque entrega teléfonos de clientes. Solo lo obtienen las apps firmadas con la misma llave que esta. No entrega el correo.
-- **Creado antes que la Application:** Android crea los providers antes de llamar a `PizzeriaApplication.onCreate`. Por eso `onCreate` del provider retorna `true` sin tocar el contenedor, y el contenedor se obtiene recién en `query`.
-- **Contrato:** `ContratoPedidos` reúne lo que necesita una app externa: autoridad, `CONTENT_URI`, columnas (`_id`, `cliente`, `telefono`, `direccion_entrega`, `estado`, `total`), tipos MIME y el permiso. Los valores van sin formato para que la otra app los procese: el estado es el nombre del enum (por ejemplo `EN_CAMINO`) y el total es un número, no `$11.990`.
-- `selection`, `selectionArgs` y `sortOrder` se ignoran: los pedidos se entregan completos y en orden de registro. Las columnas pedidas se validan antes de leer los pedidos, para que una columna inexistente falle siempre, aunque no haya filas.
+- Content Provider de solo lectura que comparte los pedidos del día: `content://cl.duoc.pmy2201.pizzeria.provider/pedidos` y `/pedidos/{id}`. `insert`, `update` y `delete` lanzan `UnsupportedOperationException`.
+- Exportado con el permiso de lectura `LEER_PEDIDOS`, de nivel `signature`, porque entrega teléfonos: solo lo obtienen las apps firmadas con la misma llave. No entrega el correo.
+- Android crea los providers antes que la Application, así que `onCreate` no toca el contenedor; se obtiene recién en `query`.
+- `ContratoPedidos` reúne la autoridad, las columnas (`_id`, `cliente`, `telefono`, `direccion_entrega`, `estado`, `total`), los tipos MIME y el permiso. Los valores van sin formato (el estado como nombre del enum y el total como número).
 
 ### ReceptorConexion y MonitorConexion
 
-- `ReceptorConexion` es el Broadcast Receiver: con cada cambio de red decide si hay Wi-Fi y si hay datos móviles, y lo clasifica con `clasificarConexion` en `WIFI`, `DATOS_MOVILES` o `SIN_CONEXION`.
-- `MonitorConexion` lo registra y muestra el aviso con un Toast: con Wi-Fi, la cantidad de pedidos del día; con datos móviles o sin conexión, el aviso que corresponde. Solo avisa cuando el tipo cambia, así un mismo cambio que llega por varias acciones o a varios receptores no se repite.
-- **Registro dinámico:** desde Android 7, `CONNECTIVITY_ACTION` ya no llega a los receptores declarados en el manifest, solo a los registrados con `registerReceiver`. `MonitorConexion` es un callback del ciclo de vida de las Activities, registrado en la Application: cada Activity registra su receptor al hacerse visible (`onActivityStarted`) y lo quita al dejar de verse (`onActivityStopped`). Así la app escucha la red solo cuando hay una pantalla donde mostrar el aviso. Se registra como no exportado: otras apps no pueden enviarle broadcasts, pero los del sistema sí llegan.
-- **Broadcast inicial:** las acciones son sticky, y Android las entrega apenas se registra el receptor, con el estado actual. Eso no es un cambio, y como cada Activity registra su receptor al hacerse visible, avisarlo repetiría el mismo mensaje en cada pantalla. Por eso se ignora (`isInitialStickyBroadcast`).
-- **Tres acciones**, porque ninguna basta sola:
-  - `CONNECTIVITY_ACTION`: cualquier cambio de la red activa, en las versiones que aún la entregan. En Android 17 (API 37) ya no llega.
-  - `WIFI_STATE_CHANGED_ACTION`: el Wi-Fi se enciende o se apaga.
-  - `NETWORK_STATE_CHANGED_ACTION`: el Wi-Fi se conecta o se desconecta de una red. Hace falta porque, al encenderlo, la conexión llega después del encendido.
-- **Lectura desde el intent:** las acciones de Wi-Fi se resuelven con los datos del propio intent, no con la red activa, por una carrera de tiempos. Al encender el Wi-Fi, `NETWORK_STATE_CHANGED_ACTION` llega antes de que el sistema cambie la red activa, que en ese momento sigue siendo la de datos móviles. En API 37 tampoco llega después `CONNECTIVITY_ACTION` que lo corrija, así que leer la red activa dejaría el aviso pegado en datos móviles.
-- Los datos móviles se deciden igual en todos los casos: si alguna red disponible tiene transporte celular.
-- `NetworkInfo`, `CONNECTIVITY_ACTION` y `allNetworks` están deprecados, pero siguen funcionando y son la forma de leer estos datos desde un broadcast. La alternativa a futuro es `NetworkCallback` (ver Mejoras futuras).
+- `ReceptorConexion` clasifica cada cambio de red con `clasificarConexion` en `WIFI`, `DATOS_MOVILES` o `SIN_CONEXION`. `MonitorConexion` lo registra y muestra un Toast solo cuando el tipo cambia; con Wi-Fi indica la cantidad de pedidos del día.
+- **Registro dinámico:** desde Android 7, `CONNECTIVITY_ACTION` solo llega a receptores registrados con `registerReceiver`. `MonitorConexion` es un callback del ciclo de vida: cada Activity registra el receptor al hacerse visible y lo quita al dejar de verse. Se registra como no exportado.
+- Se ignora el broadcast inicial (sticky), que no es un cambio.
+- Escucha tres acciones porque ninguna basta sola: `CONNECTIVITY_ACTION` (en API 37 ya no llega), `WIFI_STATE_CHANGED_ACTION` y `NETWORK_STATE_CHANGED_ACTION`. Las de Wi-Fi se leen desde el propio intent, porque al encender el Wi-Fi la red activa todavía es la de datos móviles.
 
-## Intents
+### Intents
 
-### Explícitos
+- **Explícitos:** todos los de navegación entre secciones están en `abrirPantalla` (`Navegacion.kt`), con un `when` exhaustivo por `Pantalla`. Los de cuenta (`abrirSegunRol`, `abrirRegistro`, `abrirRecuperacion`, `volverAlLogin`) también están en `Navegacion.kt`.
+- **Implícito:** compartir un pedido (`compartirTexto`, en `Compartir.kt`) usa `ACTION_SEND` de tipo `text/plain` dentro de `Intent.createChooser`. El texto no incluye el teléfono ni el correo del cliente.
+- **Intent filter:** `PedidosActivity` atiende `pizzeria://pedido/{id}` (acción `VIEW`, categorías `DEFAULT` y `BROWSABLE`). El id se lee con `idPedidoDesdeEnlace` (`:util`) y `PedidosViewModel.destacar` destaca el pedido o muestra "Pedido no encontrado". Se revisa en `onCreate` (solo si `savedInstanceState` es null) y en `onNewIntent`. Las notificaciones de pedido usan el mismo enlace limitado al paquete de la app, con un `PendingIntent` inmutable.
 
-- Navegar entre secciones usa intents explícitos, que nombran la Activity de destino. Todos están en `abrirPantalla` (`Navegacion.kt`), el único lugar que crea intents explícitos entre secciones.
-- Cada sección se asocia con su Activity en un solo `when` exhaustivo: si se agrega una `Pantalla`, el compilador obliga a indicar su Activity.
-- Las pantallas no conocen las Activities: solo avisan a qué sección ir con `onNavegar`.
+## Notificaciones
 
-### Implícito
+| Aviso | Condición | Canal |
+|-------|-----------|-------|
+| "Pedido #N de cliente: en camino" | El pedido sale a reparto (`EntregaService`) | Repartos (importancia alta) |
+| "…: llega en unos minutos" | 20 s después, si sigue En camino; reemplaza al anterior | Repartos |
+| "…: entregado" | 30 s después, al quedar Entregado | Repartos |
+| "Pedido #N espera pasar a preparación" | Hay una sesión del personal y el pedido lleva más de 1 minuto en Recepcionado. `RecordatorioPedidos` revisa cada 15 s y avisa una sola vez por pedido | Recordatorios |
+| "Promoción: 10% de descuento llevando más de 3 pizzas" | El cliente abre Mis pedidos (no al girar) | Promociones |
+| "Código para recuperar tu contraseña" | Se pide un código en la recuperación | Cuenta (importancia alta) |
 
-- Compartir un pedido usa un intent implícito (`compartirTexto`, en `Compartir.kt`): `ACTION_SEND` de tipo `text/plain`, con el texto en `EXTRA_TEXT` y la primera línea (el título con el número del pedido) como asunto en `EXTRA_SUBJECT`.
-- No nombra quién lo atiende: Android busca las apps instaladas que aceptan texto (correo, mensajería, notas). Se envuelve en `Intent.createChooser` para que el operador elija la app cada vez.
-- No hace falta revisar antes con `resolveActivity`: lo que se lanza es el selector, que es parte del sistema y siempre existe. Si ninguna app acepta el envío, el mismo selector lo informa.
-- El texto lo arma `textoCompartirPedido` en `:ui`, con los textos de `strings.xml`. No incluye el teléfono ni el correo del cliente, porque sale de la app.
-- Desde Android 10, el selector del sistema ignora el título que se le pasa ("Compartir pedido con"), así que en el Pixel 4 no se ve.
+- En API 33+ todas necesitan el permiso de notificaciones (`tienePermisoNotificaciones`). Sin él no se publican, pero el reparto se completa igual; la recuperación avisa con un Toast al abrirse que hay que activarlas.
+- Los avisos de pedido y el recordatorio abren ese pedido al tocarlos. El recordatorio usa un tag propio para no reemplazar el aviso de reparto, que tiene el mismo id.
+- Los canales de importancia alta hacen que el aviso flote sobre la pantalla. Un canal ya creado conserva su importancia: para ver un cambio hay que reinstalar la app.
+- Los tiempos están en `TiemposNotificaciones`.
 
-### Intent filter
-
-- `PedidosActivity` declara un intent filter con la acción `VIEW`, las categorías `DEFAULT` y `BROWSABLE`, y los datos `pizzeria://pedido`. Así un enlace `pizzeria://pedido/{id}` abre la app en Pedidos con ese pedido destacado.
-- **Por qué está exportada:** para recibir el enlace desde otras apps (y desde adb). Las demás secciones no lo necesitan.
-- El id se lee con `idPedidoDesdeEnlace` (`:util`), que usa `java.net.URI` porque ese módulo no depende de Android. Solo acepta un entero mayor que 0 en un único segmento. `PedidosViewModel.destacar` destaca el pedido o, si no existe o el enlace no es válido, publica "Pedido no encontrado".
-- El intent se revisa en dos lugares:
-  - `onCreate`, solo si `savedInstanceState` es null: al girar, la Activity se recrea con el mismo intent, y el pedido destacado ya está en el ViewModel. Así no se repite el mensaje.
-  - `onNewIntent`, cuando la Activity ya existe y recibe otro intent. `setIntent` lo guarda como el actual.
-- Los intents de la navegación interna no tienen acción `VIEW`, así que no destacan nada.
-- Las notificaciones de `EntregaService` usan el mismo enlace, con el paquete de la app, para que se resuelva solo dentro de ella.
-
-## Decisiones técnicas
-
-- Separamos el proyecto en `:app`, `:ui`, `:data` y `:util`. `:data` y `:util` son librerías Kotlin JVM sin nada de Android. Así la lógica no depende de la pantalla, se puede reutilizar (por ejemplo, en el proyecto de consola) y sus pruebas corren rápido en el computador. Mantuvimos los nombres de paquete al mover los archivos.
-- Usamos coroutines para la carga y para las esperas del reparto. Leer los CSV es entrada/salida y puede tardar, así que se hace en `Dispatchers.IO` sin bloquear la pantalla. En `MainViewModel` el dispatcher se recibe por parámetro para poder cambiarlo en las pruebas.
-- Registrar, avanzar y cancelar pedidos trabaja con datos en memoria, así que lo hacemos en el hilo principal, también desde `EntregaService`.
-- Los ViewModels exponen `LiveData` de solo lectura (con `MutableLiveData` privados o convertidos desde los repositorios con `asLiveData`), y Compose los observa con `observeAsState`. Cuando un valor cambia, la pantalla se vuelve a dibujar.
-- Los ViewModels sobreviven a la rotación, así que el último resultado del formulario, el pedido destacado y el mensaje pendiente no se pierden al girar. Los clientes, pedidos, inventario y repartidores del día tampoco, porque están en repositorios que viven en la Application (ver Arquitectura MVVM).
-- Los CSV se leen desde los assets en `ContenedorDependencias`, que `PizzeriaApplication` crea con `applicationContext.assets`. El `LectorCsv` queda guardado dentro de los repositorios, que viven tanto como la app; si usáramos los assets de una Activity, quedaría retenida la Activity anterior después de una rotación.
-- Usamos un tema propio, la paleta "albahaca y masa", sin color dinámico ni modo oscuro. Así la app y sus estados (disponible, no disponible, seleccionada) se ven igual en todos los equipos, sin depender del fondo de pantalla ni del modo del sistema.
-- El formulario tiene dos pasos: primero validamos los datos del cliente y después se eligen las pizzas. Lo escrito, las pizzas elegidas y el paso actual se guardan con `rememberSaveable`, así que se conservan al girar la pantalla.
-
-## Carga, navegación y animaciones
+## Interfaz y animaciones
 
 ### Carga en dos etapas
 
-- La carga inicial pasa por las etapas de `EtapaCarga`: `CARGANDO_DATOS` (lectura de productos, inventario y repartidores), `GENERANDO_RESUMEN` y `LISTA`. `MainViewModel` la expone en `etapaCarga`, e `IndicadorCarga` muestra el mensaje de cada etapa con `mensajeDe`.
-- Solo Inicio muestra la carga. Las rutas de las demás secciones pasan `LISTA` a `MarcoPantalla`, porque los datos ya los carga la Application (ver Carga desde la Application).
-- Hoy `GENERANDO_RESUMEN` solo mantiene su duración mínima: el resumen y la disponibilidad no se calculan en la carga, sino que salen solos de los repositorios (ver Arquitectura MVVM).
-- Cada etapa queda visible al menos `duracionMinimaEtapaMillis` (1 segundo por defecto). Con CSV chicos la carga termina casi al instante, y sin ese mínimo el indicador aparecería y desaparecería como un parpadeo.
-- La espera no se suma al trabajo, sino que corre en paralelo: el trabajo se lanza con `async` en el dispatcher de carga, se espera con `delay` en el scope del ViewModel y después se hace `await`. Si el trabajo tarda más que el mínimo, no se agrega espera.
-- La duración es un parámetro del constructor para que las pruebas la controlen. `MainViewModelTest` usa `advanceTimeBy` y `runCurrent` para comprobar cada cambio de etapa sin esperar tiempo real.
-- Mientras la etapa no es `LISTA`, Inicio muestra el indicador en vez del contenido y el menú queda deshabilitado.
+- La carga de Inicio pasa por `CARGANDO_DATOS`, `GENERANDO_RESUMEN` y `LISTA` (`EtapaCarga`). Cada etapa queda visible al menos 1 segundo, para que el indicador no parpadee; la espera corre en paralelo con el trabajo y no se suma si el trabajo tarda más.
+- Mientras no es `LISTA`, Inicio muestra el indicador y el menú queda deshabilitado. Las demás secciones no muestran la carga, porque los datos ya los carga la Application.
 
-### Navegación
+### Navegación y menú
 
-- Cada sección es una Activity y se abre con un intent explícito desde `abrirPantalla` (ver Componentes de Android e Intents). El enum `Pantalla` (`INICIO`, `NUEVO_PEDIDO`, `PEDIDOS`, `CLIENTES`, `REPARTIDORES`, `PRODUCTOS`) solo identifica la sección: ya no se guarda en un ViewModel.
-- Fuera de Inicio, la barra muestra una flecha que vuelve a Inicio. El botón Atrás del sistema hace lo mismo con `BackHandler`, en `MarcoPantalla`. En Inicio, Atrás cierra la app.
-- El estado de cada sección (por ejemplo, el borrador del formulario) se conserva porque su Activity sigue viva detrás y `FLAG_ACTIVITY_REORDER_TO_FRONT` la trae de vuelta en vez de crear otra. Si Android cierra el proceso en segundo plano, los datos en memoria se pierden.
-- No usamos Navigation Compose: con una Activity por sección, cada una muestra una sola ruta.
-
-### Menú y accesos directos
-
-- El menú ⋮ de la barra es un `DropdownMenu` con un `DropdownMenuItem` por sección, cada uno con su ícono (`leadingIcon`). Al elegir una opción, el menú se cierra y se abre esa sección.
-- `opcionesMenu` (`OpcionesMenu.kt`) es la única fuente de títulos e íconos: la usan el menú, el título de la barra (`tituloDe`) y los botones de Inicio (`accesosDirectos`, que excluye Inicio). Así no se repiten textos ni íconos.
-- Los botones de Inicio se arman con filas de 2, porque son pocas opciones fijas. Los de una misma fila quedan del mismo alto aunque un título ocupe más líneas. El ícono de cada botón es decorativo (sin descripción), porque el título ya está escrito al lado.
+- Fuera de Inicio, la barra muestra una flecha que vuelve a Inicio; Atrás hace lo mismo con `BackHandler`.
+- El menú ⋮ lista todas las secciones con su ícono, más "Cerrar sesión". `opcionesMenu` es la única fuente de títulos e íconos para el menú, la barra y los botones de Inicio.
+- No usamos Navigation Compose: cada Activity muestra una sola ruta.
 
 ### Animaciones
 
-- `MarcoPantalla` apila en un `Box` el indicador y el contenido de la sección, cada uno en su propio `AnimatedVisibility` con `fadeIn` y `fadeOut` de 400 ms (`DURACION_FADE_MILLIS`).
-- La entrada espera a que termine la salida: `fadeIn` usa `delayMillis = DURACION_FADE_MILLIS`. Al terminar la carga, primero se desvanece el indicador y después aparece Inicio. Así nunca se ven dos vistas superpuestas.
-- Elegimos 400 ms porque es lo bastante largo para que se note la transición y lo bastante corto para no demorar al operador.
-- Durante el fade-out del indicador la etapa ya es `LISTA` y `mensajeDe` retorna `null`. Por eso `IndicadorCarga` recuerda el último mensaje y lo sigue mostrando, para que el texto se desvanezca junto con la rueda.
+Todas usan fade de 400 ms (`DURACION_FADE_MILLIS`): lo bastante largo para que se note y lo bastante corto para no demorar.
+- `MarcoPantalla`: el indicador de carga y el contenido, cada uno en su `AnimatedVisibility`. La entrada espera a que termine la salida, así nunca se ven dos vistas superpuestas. `IndicadorCarga` recuerda el último mensaje para que el texto se desvanezca junto con la rueda.
+- `Crossfade` entre los pasos de Nuevo pedido, entre la configuración inicial y el ingreso, entre los pasos de la recuperación y entre la lista y el formulario de Clientes.
+- `AnimatedVisibility` al abrir "Ver detalle" de un pedido, en las secciones de Mis pedidos y en los avisos de las pantallas de cuenta.
 
-### Módulos :ui y :app
+### Pantallas
 
-- `:ui` es una librería Android (`com.android.library`) con Compose. Tiene tres paquetes:
-  - `cl.duoc.pmy2201.pizzeria.ui.view`: pantallas, `MarcoPantalla`, `Rutas.kt`, `opcionesMenu` e `IndicadorCarga`.
-  - `cl.duoc.pmy2201.pizzeria.ui.viewmodel`: los cuatro ViewModels, `RepartidorEnVista`, `EtapaCarga` y `Pantalla`.
-  - `cl.duoc.pmy2201.pizzeria.ui.theme`: el tema.
-- `strings.xml` de `:ui` tiene todos los textos de la interfaz, también los de las notificaciones y los avisos de red que usa `:app`. Sus pruebas unitarias están en `ui/src/test` y las instrumentadas en `ui/src/androidTest`.
-- Su namespace es `cl.duoc.pmy2201.pizzeria.ui`, así que su clase de recursos es `cl.duoc.pmy2201.pizzeria.ui.R`. En `:app` se importa como `UiR` cuando el archivo también usa la `R` de `:app`.
-- `:app` tiene `PizzeriaApplication`, `ContenedorDependencias`, las Activities, `Navegacion.kt`, `Compartir.kt`, `FabricasViewModel.kt`, `EntregaService`, `PedidosProvider` con `ContratoPedidos`, `ReceptorConexion`, `MonitorConexion` y `TipoConexion`, el manifest, los CSV en `assets`, los íconos (también el de las notificaciones) y los recursos XML que usa el manifest: `strings.xml` con `app_name` y la etiqueta y descripción del permiso del Provider, `themes.xml` con el tema de la ventana, y `backup_rules.xml` y `data_extraction_rules.xml` con las reglas de respaldo.
-- `:ui` declara sus dependencias con `implementation`, que no las expone a quien usa el módulo. Por eso `:app` declara lo que usa directamente:
-  - activity-compose: `ComponentActivity`, `setContent`, `viewModels` y el pedido de permisos.
-  - core-ktx: `NotificationCompat`, `NotificationManagerCompat`, `ServiceCompat`, `ContextCompat` e `IntentCompat`.
-  - lifecycle-viewmodel-ktx: `ViewModel`, `viewModelFactory` e `initializer`.
-  - El BOM de Compose y compose-ui: `:app` aplica el plugin de Compose y `setContent` recibe un contenido `@Composable`.
-
-## Interfaz
-
-- **Inicio adaptable:** `PantallaInicio` usa `BoxWithConstraints`. Con 600 dp de ancho o más, o cuando el espacio es más ancho que alto, muestra dos columnas: a la izquierda el logo y el lema, a la derecha el resumen, los botones y los avisos. En los demás casos usa una sola columna. 600 dp es el corte de Material entre ancho "compacto" y "mediano"; la segunda condición cubre los teléfonos chicos en horizontal, como el Small Phone, cuyo ancho útil queda bajo 600 dp pero con muy poco alto.
-- **Color de error:** el tema usa como color de error el rojo del logo de La Nonna (`RojoNonna`), para que los errores y los estados cancelados combinen con la marca.
-- **Validación en tiempo real:** cada campo del cliente queda "tocado" cuando pierde el foco por primera vez, y todos al tocar "Continuar". Un campo tocado muestra su error mientras su valor sea inválido, recalculado en cada cambio con `validarCliente`, así el error aparece o desaparece sin esperar a "Continuar". Antes de tocarlo no se marca error, para no mostrarlo al escribir la primera letra. Las reglas no se repiten en la pantalla: siempre se consulta al ViewModel, que las delega a `RegistroPedidoService`.
-- **Listas con `items` y `key`:** Pedidos y Repartidores usan `LazyColumn` con `items` y una clave por elemento (el id del pedido o del repartidor). Así Compose reconoce cada tarjeta aunque la lista cambie y solo vuelve a dibujar la que cambió. En Pedidos, la lista se desplaza con animación hasta el pedido destacado.
-- **Pedidos:** cada tarjeta muestra los botones que admite su estado. Cancelar pide confirmación en un diálogo, que indica si los ingredientes vuelven o no al inventario y se conserva al girar. Los cambios que no se aplican ("No hay repartidores disponibles", "El pedido ya no admite ese cambio", "Pedido no encontrado") se muestran en un Snackbar.
+- **Inicio adaptable:** con 600 dp de ancho o más, o cuando la pantalla es más ancha que alta, usa dos columnas (logo y lema a la izquierda; resumen, botones y avisos a la derecha). Si no, una sola columna. Cada columna usa `verticalScroll`: Inicio tiene pocos grupos fijos, así que no necesita una lista perezosa, y en un teléfono chico en horizontal todo sigue alcanzable.
+- **`FlowRow` en Pedidos y Productos:** los chips de filtro bajan a la línea siguiente cuando no caben, en vez de cortarse en pantallas angostas.
+- **Listas con `key`:** Pedidos, Clientes, Productos y Repartidores usan `LazyColumn` con una clave por elemento, y Mis pedidos usa `key` por pedido. Así Compose reconoce cada tarjeta aunque la lista cambie, redibuja solo la que cambió y el detalle abierto sigue a su pedido. Pedidos se desplaza con animación hasta el pedido destacado.
+- **Tarjeta de pedido:** cliente, número y total, estado, pizzas con tamaño, dirección, preferencias de entrega y repartidor; los botones que admite su estado; Eliminar solo en pedidos terminados; Compartir; y "Ver detalle" con los ingredientes de cada pizza y el historial de estados con la hora. En Mis pedidos se muestra de solo lectura.
+- **Validación en tiempo real:** cada campo queda "tocado" al perder el foco o al intentar continuar o guardar; desde ahí muestra su error mientras sea inválido, recalculado en cada cambio. Las reglas no se repiten en la pantalla: siempre se consultan al ViewModel, que las delega a los servicios.
+- **Confirmaciones:** cancelar un pedido (el diálogo indica si los ingredientes vuelven), eliminar un pedido y eliminar un cliente. Los resultados que no son éxito se muestran en un Snackbar.
+- **Teclado:** con `enableEdgeToEdge()` la ventana no se achica al abrir el teclado, así que `MarcoPantalla` aplica `consumeWindowInsets(innerPadding)` y `imePadding()` para que el campo activo no quede tapado.
+- **Tema propio** con los colores del logo, sin color dinámico ni modo oscuro, para que se vea igual en todos los equipos. El color de error es el rojo del logo.
 
 ## Manejo de errores
 
-Evitamos que un dato mal escrito o un CSV con problemas cierre la app. Para eso usamos tres formas:
+Evitamos que un dato mal escrito, un CSV con problemas o un fallo inesperado cierren la app:
 
-- Validaciones que no lanzan excepciones. Las funciones de `util/.../util/Validaciones.kt` retornan `false` o `null` cuando el dato no sirve: `esNombreValido`, `esDireccionValida`, `esCorreoValido` y `esCantidadValida` retornan `false`, y `normalizarTelefono` retorna `null`. `RegistroPedidoService` junta todos los campos inválidos en un `Set<CampoPedido>` y la pantalla muestra el error bajo cada campo.
-- Errores de carga que se acumulan. `LectorCsv` no lanza excepciones: si un archivo no existe o no se puede leer, retorna un `ResultadoLectura` con las filas que pudo leer y una lista de errores. Los repositorios CSV agregan a esa lista las filas inválidas, repetidas o sin receta, y siguen con el resto. `MainViewModel` junta los errores de productos, inventario y repartidores, y la pantalla de Inicio los muestra en Avisos de carga.
-- Resultados como sealed classes. Registrar o cambiar un pedido no lanza excepciones; retorna un resultado que la pantalla revisa con `when`:
-  - `ResultadoSolicitud` (`service/ResultadoSolicitud.kt`): `DatosInvalidos`, `Registrado`, `SinStock` y `SinCapacidad`.
-  - `ResultadoRegistro` (`service/ResultadoRegistro.kt`): `Registrado`, `Rechazado` y `SinCapacidad`.
-  - `ResultadoVerificacion` (`service/ResultadoVerificacion.kt`): `Disponible` e `Insuficiente`, con los ingredientes que faltan.
-  - `ResultadoCambioEstado` (`service/ResultadoCambioEstado.kt`): `Actualizado`, `SinRepartidor`, `NoPermitido` y `NoEncontrado`.
+- **Validaciones que no lanzan excepciones:** las funciones de `Validaciones.kt` retornan `false` o `null`, y los servicios juntan los campos inválidos en un conjunto que la pantalla muestra bajo cada campo.
+- **Errores de carga acumulados:** `LectorCsv` no lanza excepciones; los repositorios CSV agregan las filas inválidas, repetidas o sin receta a su lista de errores y siguen con el resto. Inicio los muestra en "Avisos de carga".
+- **Resultados como sealed classes:** registrar, cambiar o eliminar un pedido, guardar un cliente, ingresar o crear una cuenta retornan un resultado (`ResultadoSolicitud`, `ResultadoCambioEstado`, `ResultadoEliminacionPedido`, `ResultadoCliente`, `ResultadoLogin`, `ResultadoCuenta` y otros) que la pantalla revisa con `when`.
+- **Repartos:** cada reparto de `EntregaService` corre en su propio `try/catch`. Si falla, se registra con `Log.w`, se da por terminado y el servicio sigue con los demás; cuando no quedan, se detiene normalmente. La cancelación del scope en `onDestroy` se deja pasar, porque no es un error.
+- **Avanzar y cancelar:** si `PedidoService` lanza una excepción, `PedidosViewModel` no cierra la app: publica `falloActualizacion` y la pantalla muestra "No se pudo actualizar el pedido. Intenta de nuevo." en el Snackbar.
+- **Cancelar sin dejar el inventario alterado:** `PedidoService.cancelar` primero guarda el pedido cancelado y después devuelve los ingredientes. Si guardar falla, el inventario no se tocó; si devolver falla, restaura el pedido anterior y relanza la excepción, así no queda cancelado sin sus ingredientes.
+- Las excepciones con `require` quedan para errores de programación, por ejemplo combinar pedidos de clientes distintos o descontar más stock del que hay.
 
-Las excepciones quedan solo para errores de programación, por ejemplo combinar pedidos de clientes distintos o descontar más stock del que hay. En esos casos usamos `require`.
+## Optimización
+
+- **Carga en segundo plano:** los CSV se leen en `Dispatchers.IO` desde la Application, sin bloquear la pantalla.
+- **Hash fuera del hilo principal:** PBKDF2 con 120.000 iteraciones tarda; `LoginViewModel`, `CrearCuentaViewModel` y `RecuperacionViewModel` llaman al servicio en `Dispatchers.Default` (recibido por parámetro para las pruebas), así la pantalla no se congela al ingresar.
+- **Listas con `key`** (ver Pantallas): solo se redibuja lo que cambia.
+- **Operaciones en memoria en el hilo principal:** registrar, avanzar y cancelar trabajan con datos en memoria, así que no necesitan otro hilo.
+- **Release optimizado solo en librerías:** el APK de release activa la optimización de AGP limitada a `androidx.**`, `kotlin.**` y `kotlinx.**`, que reduce el tamaño de las librerías. El código propio no se optimiza ni ofusca porque `AnalizadorClases` usa reflexión: renombrar clases y propiedades cambiaría lo que reporta.
 
 ## Reglas de negocio agregadas o ajustadas
 
-Estas reglas no vienen de la pauta. Las agregamos para que el flujo de la pantalla tenga sentido.
-
-- Igualdad de Cliente sin correo: dos clientes son el mismo si tienen el mismo nombre y el mismo correo. Si no tienen correo, se comparan por nombre y teléfono normalizado (`+56 9 3171 7552` y `931717552` son el mismo teléfono).
-- Un cliente nuevo queda registrado aunque su pedido no se registre por falta de stock o de capacidad, y el mensaje lo dice.
-- Mostramos "Cliente frecuente" cuando el cliente ya tenía al menos un pedido registrado en el día.
-- Cada pedido guarda su propia dirección de entrega, y el cliente conserva la de su registro. Dos pedidos solo se pueden combinar (`+`) si tienen la misma dirección de entrega, sin distinguir mayúsculas ni espacios en los extremos.
-- Una pizza está disponible si el inventario alcanza para preparar al menos 1 unidad. Lo recalculamos cada vez que cambia el inventario.
-- Un pedido puede tener varias pizzas. Cada pizza lleva de 1 a 100 unidades, y el total del pedido también debe estar entre 1 y 100.
-- **Estados:** Recepcionado → En preparación → En camino → Entregado. Se avanza de a un estado. Además hay dos estados finales de cancelación: Cancelado en recepción y Cancelado en preparación.
-- **Cancelación:** solo en Recepcionado (los ingredientes vuelven al inventario, porque todavía no se usaron) o en En preparación (no vuelven, porque ya se usaron). Desde En camino no se puede cancelar.
-- **Repartidor:** se asigna al pasar a En camino, y es el disponible más cercano. Si no hay ninguno, el pedido no avanza y la pantalla muestra "Esperando repartidor". Al entregarse el pedido, el repartidor vuelve a quedar disponible.
-- **Cancelados y capacidad:** los pedidos cancelados siguen guardados, así que siguen contando para el límite de 100 pedidos por día.
+- Precios con IVA incluido. 10% de descuento con más de 3 pizzas sobre todo el subtotal, y 15% del 03-11 al 17-11-2026 solo sobre las pizzas con `@Promocionable`.
+- Un pedido puede tener varias pizzas: de 1 a 100 por pizza y de 1 a 100 en total. Hasta 100 pedidos por día; los cancelados y eliminados siguen contando.
+- **Tamaño:** Mediana (precio de la carta) o Familiar (+$4.000 por pizza), uno para todo el pedido.
+- Cada pedido tiene su dirección de entrega y sus preferencias de entrega. Dos pedidos se combinan (`+`) solo si son del mismo cliente, la misma fecha y la misma dirección.
+- **Estados:** Recepcionado → En preparación → En camino → Entregado, de a uno, más Cancelado en recepción y Cancelado en preparación. Solo se cancela en Recepcionado (los ingredientes vuelven) o En preparación (no vuelven). Cada cambio queda en el historial con su hora.
+- **Repartidor:** se asigna al pasar a En camino, el disponible más cercano; sin ninguno, "Esperando repartidor". Al entregarse vuelve a quedar disponible.
+- **Eliminar pedidos:** solo los Entregados o Cancelados. El id no se reutiliza y no se toca el inventario ni los repartidores.
+- **Clientes:** dos clientes son el mismo si tienen el mismo nombre y correo; sin correo, el mismo nombre y teléfono normalizado. Al editar, el correo no se cambia si ya tiene uno. No se elimina un cliente con pedidos en curso. En Clientes es "Frecuente" con más de un pedido; al registrar, el mensaje "Cliente frecuente" aparece cuando ya tenía al menos uno. Un cliente nuevo queda registrado aunque su pedido no se registre.
+- **Cuentas:** el registro crea un cliente (o usa el existente con los mismos datos) y deja la sesión iniciada. El cliente ve sus pedidos por correo.
+- Una pizza está disponible si el inventario alcanza para al menos 1.
 
 ## Adaptaciones para Android
 
-- SDK mínimo API 23: la versión de Android Studio que usamos no ofrece API 21 en la plantilla Empty Activity (la lista empieza en API 23). Las instrucciones permiten "API 21 o superior", así que elegimos la mínima disponible.
-- Core library desugaring: lo activamos porque `java.time.LocalDate` (fechas de la promoción) solo existe desde API 26.
-- CSV en assets: `LectorCsv` recibe por parámetro cómo abrir cada archivo. La app lee desde assets y las pruebas de `:data` desde el classpath. Los recursos de prueba de `:data` se configuran en `data/build.gradle.kts`, apuntando a `app/src/main/assets`.
-- FormatoMoneda: usamos `Locale.forLanguageTag("es-CL")` en lugar de `Locale.of`, que solo existe desde API 36.
-- Dependencias agregadas: `kotlin-reflect` (anotación `@Promocionable` y análisis de clases) y `kotlin-test-junit` (pruebas).
-- Textos de la pantalla: están en `res/values/strings.xml` del módulo `:ui`.
+- `minSdk` 23: es la mínima que ofrece la plantilla de la versión de Android Studio que usamos.
+- Core library desugaring, porque `java.time.LocalDate` (fechas de la promoción) existe desde API 26.
+- `LectorCsv` recibe cómo abrir cada archivo: la app lee desde `assets` y las pruebas de `:data` desde el classpath, apuntando a `app/src/main/assets`.
+- `FormatoMoneda` usa `Locale.forLanguageTag("es-CL")`, porque `Locale.of` existe recién desde API 36.
+- PBKDF2 con SHA1 y hexadecimal en vez de SHA256 y Base64 (ver Sesión y seguridad).
+- Los textos de la pantalla, las notificaciones y los avisos de red están en `strings.xml` de `:ui`; en `:app` su clase de recursos se importa como `UiR`.
 
 ## Limitaciones
 
-- Los datos están solo en memoria. Eso también vale para el Provider y los repartos: si el proceso arrancó solo para atender una consulta, el Provider entrega la lista vacía, y si el sistema cierra el proceso, los repartos pendientes se pierden y no se reanudan.
-- La promoción depende de la fecha del equipo.
-- Las recetas se asocian a cada pizza por nombre exacto.
+- Pedidos, clientes, inventario y repartidores están solo en memoria: al cerrar la app se pierden. Si el proceso arrancó solo para atender al Provider, entrega la lista vacía, y si el sistema cierra el proceso, los repartos pendientes no se reanudan.
+- El código de recuperación llega como notificación local en el mismo teléfono, no por correo.
+- La pizza Familiar usa la misma receta que la Mediana para el inventario.
+- El límite de 100 pedidos por día se cuenta desde que se abre la app, no por fecha del calendario.
+- El bloqueo revela qué correos existen: "Cuenta bloqueada" solo aparece para un correo con cuenta, mientras que uno inexistente siempre dice "Correo o contraseña incorrectos".
+- Un pedido registrado sin correo no aparece en Mis pedidos de ningún cliente.
+- Un enlace `pizzeria://pedido/{id}` sin sesión lleva al login, y después del ingreso no destaca el pedido. Si la app estaba cerrada, tampoco hay pedidos que destacar.
+- La promoción depende de la fecha del equipo, y las recetas se asocian a cada pizza por nombre exacto.
 - Un cliente que una vez da correo y otra no queda registrado dos veces.
-- Dos personas con el mismo nombre y teléfono, sin correo, cuentan como el mismo cliente.
-- Los teléfonos internacionales solo aceptan códigos de país de 2 dígitos.
-- El cliente conserva la dirección de su primer registro.
-- `ClienteRepositoryEnMemoria` no está pensado para usarse desde varios hilos: revisar si un cliente existe y agregarlo no es una operación atómica. Hoy no es un problema porque todo registro ocurre en el hilo principal.
-- La capacidad de 100 pedidos está en dos lugares: en `PedidoService.CAPACIDAD_PEDIDOS_DIA` y como tamaño del arreglo de `PedidoRepositoryEnMemoria`. Se mantienen iguales porque el repositorio se crea en un solo lugar, `ContenedorDependencias`, con esa misma constante.
-- En Android 17, con el Wi-Fi apagado, cambiar solo los datos móviles no genera aviso: no llega `CONNECTIVITY_ACTION` y ninguna de las acciones de Wi-Fi se emite.
-- Desde Android 10 el selector para compartir no muestra su título ("Compartir pedido con").
-- El permiso del Provider es `signature`: solo pueden leerlo las apps firmadas con la misma llave. Una app de otro desarrollador, o adb, recibe `Permission Denial`.
-- Si la app estaba cerrada, un enlace `pizzeria://pedido/{id}` no puede destacar el pedido: al abrirse no hay pedidos en memoria y se muestra "Pedido no encontrado".
+- En Android 17, con el Wi-Fi apagado, cambiar solo los datos móviles no genera aviso.
+- Desde Android 10 el selector para compartir no muestra su título.
+- El Provider solo lo pueden leer las apps firmadas con la misma llave; adb recibe `Permission Denial`.
 
 ## Mejoras futuras
 
-- Guardar los datos.
-- Un botón para descartar el borrador del pedido.
-- Más contenido en Inicio, por ejemplo los pedidos en curso agrupados por estado.
-- Buscar clientes por teléfono con autocompletado.
-- Direcciones guardadas por cliente, con opción de agregar una nueva.
-- Pantalla de inventario (stock y reabastecimiento).
-- Cancelación con cobro, por ejemplo cuando los ingredientes ya se usaron.
-- Distancia de entrega calculada según la dirección, en vez de la distancia fija del CSV.
+- Persistencia completa de pedidos, clientes, inventario y repartidores.
+- Cuentas del personal creadas por el administrador.
+- Retiro en local, además del reparto.
+- Envío real del código de recuperación por correo.
+- Pedidos hechos desde la app del cliente.
+- Pantalla de inventario con stock y reabastecimiento.
+- Recetas distintas según el tamaño.
 - `ConnectivityManager.NetworkCallback` en vez de broadcasts para seguir los cambios de red.
-- Login y roles.
-- GPS de repartidores.
-- Bebidas e ingredientes adicionales.
-- Tamaños de pizza.
+- Distancia de entrega calculada según la dirección, y GPS de repartidores.
 - Modo oscuro.
