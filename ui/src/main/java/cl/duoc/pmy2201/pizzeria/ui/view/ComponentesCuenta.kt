@@ -51,10 +51,10 @@ import androidx.compose.ui.unit.dp
 import cl.duoc.pmy2201.pizzeria.model.ErrorCuenta
 import cl.duoc.pmy2201.pizzeria.ui.R
 
-/** Ancho máximo del logo en las pantallas de cuenta, para que deje espacio al formulario en pantallas chicas. */
+/** Ancho máximo del logo de [ContenedorCuenta], para dejar espacio al formulario en pantallas chicas. */
 private val ANCHO_MAXIMO_LOGO_CUENTA: Dp = 160.dp
 
-/** Ancho máximo de la tarjeta de las pantallas de cuenta, para que en horizontal y en tablets no se estire de más. */
+/** Ancho máximo de la tarjeta de [ContenedorCuenta], para que en horizontal y en tablets no se estire de más. */
 private val ANCHO_MAXIMO_TARJETA_CUENTA: Dp = 480.dp
 
 /** Retorna el texto que explica [error] bajo su campo. */
@@ -71,15 +71,15 @@ internal fun textoErrorCuenta(error: ErrorCuenta): Int = when (error) {
     ErrorCuenta.CODIGO_INVALIDO -> R.string.error_codigo_invalido
 }
 
-/** Retorna el texto del primer error de [errores] que pertenece a un campo ([delCampo]), o null si no tiene ninguno. */
+/** Retorna el texto del primer error de [errores] que está en [delCampo] (los de un campo), o null si no hay. */
 @StringRes
 internal fun errorDeCampo(errores: Set<ErrorCuenta>, delCampo: Set<ErrorCuenta>): Int? =
     errores.firstOrNull { error: ErrorCuenta -> error in delCampo }?.let { error: ErrorCuenta -> textoErrorCuenta(error) }
 
 /**
- * Estructura común de las pantallas de cuenta: el logo arriba y debajo una tarjeta con el [contenido].
- * Sin barra superior ni menú, porque sin sesión no hay secciones. Todo se desplaza en vertical para caber en
- * pantallas chicas y en horizontal; `safeDrawingPadding` evita las barras del sistema y el teclado.
+ * Estructura común de las pantallas de cuenta y de "Mis pedidos": el logo y debajo una tarjeta con el [contenido].
+ * Sin barra superior ni menú, porque ni el login ni el cliente tienen secciones. Todo se desplaza en vertical
+ * y queda fuera de las barras del sistema y del teclado.
  */
 @Composable
 internal fun ContenedorCuenta(modifier: Modifier = Modifier, contenido: @Composable ColumnScope.() -> Unit) {
@@ -117,16 +117,13 @@ internal fun ContenedorCuenta(modifier: Modifier = Modifier, contenido: @Composa
     }
 }
 
-/** Título de la tarjeta de una pantalla de cuenta. */
+/** Título de la tarjeta de [ContenedorCuenta]. */
 @Composable
 internal fun TituloCuenta(@StringRes texto: Int) {
     Text(text = stringResource(texto), style = MaterialTheme.typography.titleMedium)
 }
 
-/**
- * [CampoTexto] de una pantalla de cuenta: muestra [error] bajo el campo cuando no es null y llama a [alPerderFoco]
- * cada vez que el campo pierde el foco.
- */
+/** [CampoTexto] de una pantalla de cuenta: tiene error cuando [error] no es null. */
 @Composable
 internal fun CampoTextoCuenta(
     valor: String,
@@ -148,11 +145,8 @@ internal fun CampoTextoCuenta(
 }
 
 /**
- * Campo de contraseña con su etiqueta y, si [error] no es null, ese texto bajo el campo.
- * El botón Mostrar/Ocultar cambia si se ve lo escrito; ese estado es solo visual y queda en la vista.
- *
- * Igual que [CampoTexto], llama a [alPerderFoco] cada vez que el campo pasa de tener el foco a no tenerlo; se recuerda
- * si tuvo el foco porque `onFocusChanged` también avisa "sin foco" al componerse, y eso no debe contar como perderlo.
+ * Campo de contraseña con su etiqueta y, si [error] no es null, ese texto bajo el campo. Mostrar/Ocultar lo
+ * escrito es estado visual y queda en la vista. Avisa [alPerderFoco] igual que [CampoTexto].
  */
 @Composable
 internal fun CampoContrasena(
@@ -195,10 +189,7 @@ internal fun CampoContrasena(
     )
 }
 
-/**
- * Botón principal de una pantalla de cuenta. Mientras [procesando] es true queda deshabilitado y muestra un
- * indicador de progreso pequeño junto a su [texto].
- */
+/** Botón principal de una pantalla de cuenta; mientras [procesando] queda deshabilitado y con un indicador. */
 @Composable
 internal fun BotonPrincipal(@StringRes texto: Int, procesando: Boolean, onClick: () -> Unit) {
     Button(onClick = onClick, enabled = !procesando, modifier = Modifier.fillMaxWidth()) {
@@ -211,8 +202,8 @@ internal fun BotonPrincipal(@StringRes texto: Int, procesando: Boolean, onClick:
 }
 
 /**
- * Aviso general que aparece y desaparece con Fade In y Fade Out de [DURACION_FADE_MILLIS]; se oculta con [texto] null.
- * Recuerda el último texto mostrado para que siga visible mientras se desvanece. Va en color de error si [esError].
+ * Aviso general con fundido; se oculta con [texto] null y recuerda el último para que se vea mientras se desvanece.
+ * Va en color de error si [esError], o en el primario si no.
  */
 @Composable
 internal fun AvisoAnimado(texto: String?, esError: Boolean) {

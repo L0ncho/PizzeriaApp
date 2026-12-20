@@ -11,9 +11,8 @@ import cl.duoc.pmy2201.pizzeria.ui.viewmodel.CrearCuentaViewModel
 
 /**
  * Activity para crear una cuenta de cliente. Crea [CrearCuentaViewModel] con [fabricaCrearCuentaViewModel]
- * y muestra [RutaCrearCuenta]. Cuando [CrearCuentaViewModel.cuentaCreada] es true (la sesión ya quedó iniciada),
- * llama a [CrearCuentaViewModel.creacionAtendida] y abre Mis pedidos con [abrirClienteLimpiandoPila].
- * "Ya tengo cuenta" vuelve al login con [volverAlLogin].
+ * y muestra [RutaCrearCuenta]. Con la cuenta creada (y su sesión iniciada) abre Mis pedidos con
+ * [abrirClienteLimpiandoPila], sin el login ni el registro detrás. "Ya tengo cuenta" vuelve al login.
  */
 class CrearCuentaActivity : ComponentActivity() {
 

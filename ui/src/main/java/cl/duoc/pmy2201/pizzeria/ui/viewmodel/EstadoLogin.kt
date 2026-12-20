@@ -12,9 +12,7 @@ enum class ModoLogin {
     INGRESO
 }
 
-/**
- * Aviso general del formulario de login, que no pertenece a un campo.
- */
+/** Aviso general del formulario de login, que no pertenece a un campo. */
 sealed class AvisoLogin {
 
     /** Correo o contraseña incorrectos. */
@@ -45,7 +43,8 @@ sealed class AvisoLogin {
  * @property contrasena Contraseña escrita en el formulario.
  * @property confirmacion Confirmación de la contraseña, usada solo en [ModoLogin.CONFIGURACION_INICIAL].
  * @property camposVacios Campos que faltaban completar en el último ingreso y no se han editado.
- * @property errores Errores de la última configuración que aún no se corrigen.
+ * @property errores Errores visibles de la configuración inicial: los de campos tocados y los del último envío
+ * que aún no se corrigen; vacío en el ingreso.
  * @property aviso Aviso general que debe mostrarse, o null si no hay ninguno.
  * @property procesando Indica si hay un ingreso o una configuración en curso.
  */

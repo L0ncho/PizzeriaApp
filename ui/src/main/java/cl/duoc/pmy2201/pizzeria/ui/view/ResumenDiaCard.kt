@@ -23,9 +23,8 @@ import cl.duoc.pmy2201.pizzeria.model.ResumenDia
 import cl.duoc.pmy2201.pizzeria.ui.R
 
 /**
- * Tarjeta con el resumen del día en tres recuadros del mismo ancho: clientes registrados y pedidos realizados
- * (sobre primaryContainer, con el número grande) y el último cliente (sobre secondaryContainer, o
- * "Sin registros" si aún no hay clientes).
+ * Tarjeta con el resumen del día en tres recuadros del mismo ancho: clientes registrados, pedidos realizados
+ * y el último cliente ("Sin registros" si aún no hay).
  */
 @Composable
 fun ResumenDiaCard(resumen: ResumenDia, modifier: Modifier = Modifier) {
@@ -70,10 +69,7 @@ fun ResumenDiaCard(resumen: ResumenDia, modifier: Modifier = Modifier) {
     }
 }
 
-/**
- * Recuadro del resumen con un [valor] destacado y su [etiqueta] debajo, sobre el color [fondo].
- * Ocupa todo el alto de la fila para que los tres recuadros queden parejos.
- */
+/** Recuadro del resumen con un [valor] destacado y su [etiqueta]; ocupa el alto de la fila para quedar parejo. */
 @Composable
 private fun RecuadroResumen(
     valor: String,

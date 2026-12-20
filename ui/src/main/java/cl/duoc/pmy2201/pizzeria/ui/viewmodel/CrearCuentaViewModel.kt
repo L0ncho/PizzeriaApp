@@ -22,15 +22,13 @@ private val CAMPOS_CREAR_CUENTA: Set<CampoCuenta> = setOf(
 )
 
 /**
- * Estado del formulario de creación de cuenta de cliente.
- * No aplica reglas de negocio: valida y registra a través de [AutenticacionService].
+ * Estado del formulario de creación de cuenta de cliente. Valida y registra a través de [AutenticacionService].
  *
- * Los errores se muestran en tiempo real, como en el formulario de pedido: los de
- * [AutenticacionService.validarDatosCliente] de los campos tocados, más los del último envío (por ejemplo
- * [ErrorCuenta.CORREO_EN_USO]) hasta que se edite su campo.
+ * Muestra en tiempo real los errores de [AutenticacionService.validarDatosCliente] de los campos tocados, más los
+ * del último envío (por ejemplo [ErrorCuenta.CORREO_EN_USO]) hasta que se edite su campo.
  *
- * @param dispatcher Dispatcher donde se llama al servicio, porque calcular el hash de la contraseña tarda;
- * por defecto [Dispatchers.Default]. Se recibe por parámetro para poder reemplazarlo en las pruebas.
+ * @param dispatcher Dispatcher donde se llama al servicio, fuera del hilo principal porque calcular el hash tarda;
+ * se recibe por parámetro para las pruebas.
  */
 class CrearCuentaViewModel(
     private val autenticacionService: AutenticacionService,
@@ -39,14 +37,14 @@ class CrearCuentaViewModel(
 
     private val _estado: MutableLiveData<EstadoCrearCuenta> = MutableLiveData(EstadoCrearCuenta())
 
-    /** Estado del formulario: datos escritos, errores y si está procesando. */
+    /** Estado del formulario (ver [EstadoCrearCuenta]). */
     val estado: LiveData<EstadoCrearCuenta> = _estado
 
     private val _cuentaCreada: MutableLiveData<Boolean> = MutableLiveData(false)
 
     /**
-     * Indica si la cuenta se acaba de crear, con su sesión iniciada, y aún no se atiende.
-     * Quien navega llama a [creacionAtendida] para no navegar dos veces.
+     * Indica si la cuenta se acaba de crear, con su sesión iniciada, y aún no se atiende. La Activity navega
+     * y llama a [creacionAtendida], para no navegar dos veces.
      */
     val cuentaCreada: LiveData<Boolean> = _cuentaCreada
 

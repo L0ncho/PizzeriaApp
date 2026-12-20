@@ -12,9 +12,9 @@ import cl.duoc.pmy2201.pizzeria.ui.viewmodel.EstadoFormulario
 import cl.duoc.pmy2201.pizzeria.ui.viewmodel.PasoFormulario
 
 /**
- * Formulario de pedido: muestra el paso de [estado] ([PasoDatosCliente] o [PasoElegirPizzas]) y avisa cada evento.
- * No guarda datos ni decide errores ni pasos: eso lo hace `RegistroViewModel`. El mensaje de [ultimoResultado]
- * se muestra bajo el botón del paso visible. El cambio de paso se anima con un fundido de [DURACION_FADE_MILLIS].
+ * Formulario de pedido: muestra el paso de [estado] ([PasoDatosCliente] o [PasoElegirPizzas]), con un fundido
+ * al cambiar, y avisa cada evento. No guarda datos ni decide errores ni pasos: eso lo hace `RegistroViewModel`.
+ * El mensaje de [ultimoResultado] va bajo el botón del paso visible.
  */
 @Composable
 fun FormularioPedido(

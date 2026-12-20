@@ -18,8 +18,8 @@ import cl.duoc.pmy2201.pizzeria.ui.R
 import cl.duoc.pmy2201.pizzeria.ui.viewmodel.EstadoFormulario
 
 /**
- * Paso 1 del formulario: los datos del cliente de [estado], con el error de cada campo que esté en
- * [EstadoFormulario.camposConError], el botón "Continuar" y el [mensaje] del último resultado, si hay.
+ * Paso 1 del formulario: los datos del cliente, con el error de cada campo de [EstadoFormulario.camposConError],
+ * "Continuar" y el [mensaje] del último resultado, si hay.
  */
 @Composable
 internal fun PasoDatosCliente(

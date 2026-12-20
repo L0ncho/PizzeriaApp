@@ -6,25 +6,16 @@ import kotlin.reflect.KProperty1
 import kotlin.reflect.full.declaredMemberFunctions
 import kotlin.reflect.full.memberProperties
 
-/**
- * Analiza clases en tiempo de ejecución usando reflection de Kotlin (`kotlin.reflect.full`).
- * Las propiedades incluyen las heredadas; los métodos, solo los declarados en la propia clase.
- */
+/** Lista por reflection los nombres de las propiedades y los métodos de una clase. */
 object AnalizadorClases {
 
-    /**
-     * Retorna los nombres de las propiedades de [clase] (con [memberProperties]), incluidas las heredadas,
-     * ordenados alfabéticamente. Por ejemplo, para `Cliente` incluye `nombre` y `telefono`, que hereda de `Usuario`.
-     */
+    /** Retorna los nombres de las propiedades de [clase], incluidas las heredadas, en orden alfabético. */
     fun propiedadesDe(clase: KClass<*>): List<String> =
         clase.memberProperties
             .map { propiedad: KProperty1<out Any, *> -> propiedad.name }
             .sorted()
 
-    /**
-     * Retorna los nombres de las funciones declaradas en [clase] (con [declaredMemberFunctions]),
-     * sin incluir las heredadas, ordenados alfabéticamente.
-     */
+    /** Retorna los nombres de las funciones declaradas en [clase], sin las heredadas, en orden alfabético. */
     fun metodosDe(clase: KClass<*>): List<String> =
         clase.declaredMemberFunctions
             .map { funcion: KFunction<*> -> funcion.name }

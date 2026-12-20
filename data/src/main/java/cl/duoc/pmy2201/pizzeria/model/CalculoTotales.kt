@@ -2,23 +2,28 @@ package cl.duoc.pmy2201.pizzeria.model
 
 import java.time.LocalDate
 
+/** Descuento por cantidad, aplicado sobre todo el subtotal. */
 const val PORCENTAJE_DESCUENTO: Double = 0.10
+
+/** El descuento por cantidad se aplica con más de este número de pizzas en el pedido. */
 const val UMBRAL_PIZZAS_DESCUENTO: Int = 3
+
+/** IVA incluido en los precios. */
 const val TASA_IVA: Double = 0.19
 
-/** Porcentaje de la promoción especial, aplicado sobre el subtotal de los productos promocionables. */
+/** Porcentaje de la promoción especial, aplicado solo sobre el subtotal de los productos [Promocionable]. */
 const val PORCENTAJE_PROMOCION: Double = 0.15
 
-/** Fechas (ambas incluidas) en que rige la promoción especial. */
+/** Fechas, ambas incluidas, en que rige la promoción especial. */
 val PERIODO_PROMOCION: ClosedRange<LocalDate> = LocalDate.of(2026, 11, 3)..LocalDate.of(2026, 11, 17)
 
 /**
- * Totales de un pedido. Los precios incluyen IVA.
+ * Totales de un pedido, en pesos y con IVA incluido salvo [neto].
  *
- * @property subtotal Suma de los productos antes de los descuentos.
- * @property descuentoCantidad Monto descontado por llevar más de [UMBRAL_PIZZAS_DESCUENTO] pizzas.
- * @property descuentoPromocion Monto descontado por la promoción especial sobre los productos promocionables.
- * @property total Monto a pagar, con IVA incluido.
+ * @property subtotal Suma de las líneas antes de los descuentos.
+ * @property descuentoCantidad Descuento por llevar más de [UMBRAL_PIZZAS_DESCUENTO] pizzas.
+ * @property descuentoPromocion Descuento de la promoción especial.
+ * @property total Monto a pagar.
  * @property neto Total sin IVA.
  * @property iva IVA contenido en el total.
  */
@@ -31,20 +36,15 @@ data class TotalesPedido(
     val iva: Double
 )
 
-/**
- * Indica si [fecha] está dentro de [PERIODO_PROMOCION], incluyendo el primer y el último día.
- */
+/** Indica si [fecha] está dentro de [PERIODO_PROMOCION]. */
 fun estaEnPeriodoPromocion(fecha: LocalDate): Boolean = fecha in PERIODO_PROMOCION
 
 /**
- * Calcula los totales de un pedido y desglosa el IVA del total. Los dos descuentos se suman:
- * - [PORCENTAJE_DESCUENTO] sobre el subtotal completo, cuando la cantidad total de pizzas supera [UMBRAL_PIZZAS_DESCUENTO].
- * - [PORCENTAJE_PROMOCION] solo sobre el subtotal de los items promocionables (ver [esPromocionable]),
- *   cuando [fecha] está en [PERIODO_PROMOCION].
+ * Calcula los totales de [items] y desglosa el IVA del total. Los dos descuentos se suman, ambos calculados
+ * sobre subtotales sin descontar:
+ * - [PORCENTAJE_DESCUENTO] sobre todo el subtotal, con más de [UMBRAL_PIZZAS_DESCUENTO] pizzas en total.
+ * - [PORCENTAJE_PROMOCION] sobre el subtotal de los items promocionables, si [fecha] está en [PERIODO_PROMOCION].
  *
- * El subtotal de cada item es el de [ItemPedido.subtotal], que incluye el recargo de su tamaño.
- *
- * @param items Productos del pedido, cada uno con su cantidad.
  * @param fecha Fecha del pedido; se recibe como parámetro para no depender del día actual.
  */
 fun calcularTotales(items: List<ItemPedido>, fecha: LocalDate): TotalesPedido {

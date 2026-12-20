@@ -8,8 +8,9 @@ import org.json.JSONException
 import org.json.JSONObject
 
 /**
- * [CuentaRepository] que guarda cada cuenta en [preferencias] como texto JSON bajo la clave [PREFIJO_CLAVE] + correo.
- * Los campos nulos no se escriben y se leen como null. Una cuenta con JSON dañado se trata como inexistente.
+ * [CuentaRepository] sobre `SharedPreferences`; vive en `:app` porque `:data` no puede usar Android. Guarda cada
+ * cuenta como JSON bajo la clave [PREFIJO_CLAVE] + correo, con la sal y el hash de la contraseña, nunca la contraseña.
+ * Los campos nulos no se escriben. Una cuenta con JSON dañado se trata como inexistente.
  */
 class CuentaRepositoryPreferencias(private val preferencias: SharedPreferences) : CuentaRepository {
 

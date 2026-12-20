@@ -1,18 +1,20 @@
 package cl.duoc.pmy2201.pizzeria.model
 
-/**
- * Errores al crear una cuenta o restablecer su contraseña; cada uno se muestra como aviso bajo su campo del formulario.
- */
+/** Errores de validación al crear una cuenta o restablecer su contraseña, cada uno asociado a un campo. */
 enum class ErrorCuenta {
     NOMBRE_INVALIDO,
     TELEFONO_INVALIDO,
     CORREO_INVALIDO,
+
+    /** El correo es del dominio de la pizzería, que no se acepta para un cliente. */
     CORREO_CORPORATIVO,
     CORREO_EN_USO,
     DIRECCION_INVALIDA,
+
+    /** La contraseña no cumple el mínimo de largo, letras y números (ver `esContrasenaValida`). */
     CONTRASENA_DEBIL,
     CONTRASENAS_DISTINTAS,
 
-    /** Código de recuperación incorrecto, vencido, agotado o inexistente; se muestra el mismo aviso en todos los casos. */
+    /** Código de recuperación incorrecto, vencido, agotado o inexistente; todos los casos se informan igual. */
     CODIGO_INVALIDO
 }

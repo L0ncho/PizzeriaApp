@@ -8,10 +8,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import cl.duoc.pmy2201.pizzeria.ui.R
 
-/**
- * Muestra los errores encontrados al cargar los datos, uno por línea bajo un título.
- * Si [errores] está vacío no muestra nada.
- */
+/** Errores de la carga de los CSV, uno por línea bajo un título; sin errores no muestra nada. */
 @Composable
 fun AvisosCarga(errores: List<String>, modifier: Modifier = Modifier) {
     if (errores.isEmpty()) return

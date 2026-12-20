@@ -2,25 +2,23 @@ package cl.duoc.pmy2201.pizzeria.service
 
 import cl.duoc.pmy2201.pizzeria.model.Pedido
 
-/**
- * Resultado de intentar registrar un pedido.
- */
+/** Resultado de [PedidoService.registrarPedido]. */
 sealed class ResultadoRegistro {
 
     /**
-     * El pedido fue registrado y los ingredientes descontados.
+     * El pedido fue registrado y sus ingredientes descontados.
      *
      * @property pedido Pedido creado.
      */
     data class Registrado(val pedido: Pedido) : ResultadoRegistro()
 
     /**
-     * Faltan ingredientes; el inventario no se modificó.
+     * Faltan ingredientes; no se modificó nada.
      *
-     * @property resultado Detalle de los ingredientes faltantes.
+     * @property resultado Ingredientes faltantes.
      */
     data class Rechazado(val resultado: ResultadoVerificacion.Insuficiente) : ResultadoRegistro()
 
-    /** Ya se alcanzó la capacidad de pedidos del día. */
+    /** Ya se alcanzó la capacidad de pedidos del día; no se modificó nada. */
     object SinCapacidad : ResultadoRegistro()
 }

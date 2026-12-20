@@ -6,7 +6,10 @@ import cl.duoc.pmy2201.pizzeria.service.CampoPedido
 
 /** Paso visible del formulario de Nuevo pedido. */
 enum class PasoFormulario {
+    /** Paso 1: nombre, teléfono, correo y dirección de entrega. */
     DATOS_CLIENTE,
+
+    /** Paso 2: tamaño, pizzas, preferencias de entrega y registro. */
     ELEGIR_PIZZAS
 }
 
@@ -18,7 +21,8 @@ enum class PasoFormulario {
  * @property telefono Teléfono del cliente escrito en el formulario.
  * @property correo Correo del cliente escrito en el formulario.
  * @property direccion Dirección de entrega escrita en el formulario.
- * @property cantidades Cantidad elegida de cada pizza; solo incluye las que tienen cantidad mayor que 0.
+ * @property cantidades Cantidad elegida de cada pizza, solo las mayores que 0; las que dejan de estar disponibles
+ * se quitan.
  * @property tamano Tamaño elegido para todas las pizzas del pedido.
  * @property notas Notas del pedido.
  * @property totalPizzas Suma de [cantidades].

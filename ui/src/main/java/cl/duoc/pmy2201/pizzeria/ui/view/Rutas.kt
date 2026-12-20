@@ -40,19 +40,14 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 
 /*
- * Rutas de la interfaz: una por sección. Cada ruta conecta el ViewModel de su sección con su pantalla
- * y la envuelve en [MarcoPantalla]. La Activity de cada sección muestra solo su ruta.
- * Las rutas de cuenta (login, crear cuenta y recuperación) no usan [MarcoPantalla]: sin sesión no hay menú
- * de secciones. La navegación que depende de su resultado la decide la Activity observando el ViewModel.
- * La ruta "Mis pedidos" del cliente tampoco usa [MarcoPantalla]: el cliente no tiene menú de secciones.
- *
- * Varios `LiveData` de los ViewModels vienen de flujos y solo emiten con un observador activo;
- * `observeAsState` los mantiene observados mientras la ruta está en la composición. Los valores
- * iniciales (listas vacías y resumen en 0) cubren el instante antes de la primera emisión.
+ * Rutas de la interfaz: una por pantalla. Cada ruta observa su ViewModel, pasa el estado a su pantalla y conecta
+ * los eventos con las acciones del ViewModel; la Activity muestra solo su ruta. Las secciones del operador van
+ * dentro de [MarcoPantalla]; las de cuenta y "Mis pedidos" no, porque ni el login ni el cliente tienen menú de
+ * secciones. La navegación que depende de un resultado (ingreso, cuenta creada) la decide la Activity.
  */
 
 /**
- * Login: observa el estado de [loginViewModel] y muestra [PantallaLogin], con la configuración inicial o el ingreso.
+ * Login: muestra [PantallaLogin] con el estado de [loginViewModel].
  *
  * @param onIrARegistro Se llama con "Regístrate".
  * @param onIrARecuperar Se llama con "¿Olvidaste tu contraseña?".
@@ -80,7 +75,7 @@ fun RutaLogin(
 }
 
 /**
- * Crear cuenta: observa el estado de [crearCuentaViewModel] y muestra [PantallaCrearCuenta].
+ * Crear cuenta: muestra [PantallaCrearCuenta] con el estado de [crearCuentaViewModel].
  *
  * @param onVolverAlLogin Se llama con "Ya tengo cuenta".
  */
@@ -107,7 +102,7 @@ fun RutaCrearCuenta(
 }
 
 /**
- * Recuperación de contraseña: observa el estado de [recuperacionViewModel] y muestra [PantallaRecuperacion].
+ * Recuperación de contraseña: muestra [PantallaRecuperacion] con el estado de [recuperacionViewModel].
  *
  * @param onVolverAlLogin Se llama con "Volver a iniciar sesión".
  */
@@ -134,8 +129,7 @@ fun RutaRecuperacion(
 }
 
 /**
- * Mis pedidos del cliente: observa los pedidos en curso y anteriores de [misPedidosViewModel] y muestra
- * [PantallaMisPedidos].
+ * Mis pedidos del cliente: muestra [PantallaMisPedidos] con los pedidos en curso y anteriores de [misPedidosViewModel].
  *
  * @param onCerrarSesion Se llama con "Cerrar sesión".
  */
@@ -156,9 +150,9 @@ fun RutaMisPedidos(
 }
 
 /**
- * Sección Inicio: observa [mainViewModel] y muestra [PantallaInicio].
- * Es la única ruta que usa la etapa de carga del ViewModel; las demás pasan [EtapaCarga.LISTA],
- * porque la carga inicial se muestra solo en Inicio.
+ * Sección Inicio: muestra [PantallaInicio] con el resumen y los errores de carga de [mainViewModel].
+ * Es la única ruta que pasa la etapa de carga real; las demás pasan [EtapaCarga.LISTA], porque los datos
+ * ya los carga la Application.
  *
  * @param onNavegar Se llama con la sección elegida en el menú o en los accesos directos.
  * @param onAtras Se llama con la flecha o el botón Atrás del sistema.
@@ -194,8 +188,8 @@ fun RutaInicio(
 }
 
 /**
- * Sección Nuevo pedido: observa [registroViewModel], muestra [PantallaNuevoPedido] con su estado del formulario
- * y conecta cada evento del formulario con la acción del ViewModel.
+ * Sección Nuevo pedido: muestra [PantallaNuevoPedido] con el formulario, la carta y el último resultado
+ * de [registroViewModel].
  *
  * @param onNavegar Se llama con la sección elegida en el menú.
  * @param onAtras Se llama con la flecha o el botón Atrás del sistema.
@@ -239,13 +233,12 @@ fun RutaNuevoPedido(
 }
 
 /**
- * Sección Pedidos: observa [pedidosViewModel], muestra [PantallaPedidos] con el pedido destacado, el filtro,
- * la búsqueda y la eliminación pendiente, y le pasa avanzar, cancelar, compartir, filtrar, buscar y eliminar.
+ * Sección Pedidos: muestra [PantallaPedidos] con la lista, el filtro, la búsqueda, el pedido destacado y la
+ * eliminación pendiente de [pedidosViewModel].
  *
- * Si el último cambio de estado no se aplicó (no es [ResultadoCambioEstado.Actualizado]), o si hay un resultado
- * de eliminación pendiente, muestra su mensaje en un Snackbar y llama a [PedidosViewModel.mensajeMostrado] para
- * no repetirlo. El Snackbar se lanza en un scope recordado y no en el `LaunchedEffect`, porque al limpiar el
- * resultado el efecto se reinicia y cancelaría el Snackbar que se está mostrando.
+ * Un cambio que no se aplicó (no es [ResultadoCambioEstado.Actualizado]) o un resultado de eliminación se muestra
+ * en un Snackbar, y se llama a [PedidosViewModel.mensajeMostrado] para no repetirlo. El Snackbar se lanza en un
+ * scope recordado y no en el `LaunchedEffect`, porque limpiar el resultado reinicia el efecto y lo cancelaría.
  *
  * @param onNavegar Se llama con la sección elegida en el menú.
  * @param onAtras Se llama con la flecha o el botón Atrás del sistema.
@@ -323,11 +316,8 @@ fun RutaPedidos(
 }
 
 /**
- * Sección Clientes: observa el estado de [clientesViewModel], muestra [PantallaClientes] y conecta cada evento
- * con la acción del ViewModel.
- *
- * Cada aviso pendiente se muestra en un Snackbar y se llama a [ClientesViewModel.avisoMostrado] para no repetirlo,
- * igual que en [RutaPedidos] (el Snackbar se lanza en un scope recordado por la misma razón).
+ * Sección Clientes: muestra [PantallaClientes] con el estado de [clientesViewModel]. Cada aviso se muestra en un
+ * Snackbar y se llama a [ClientesViewModel.avisoMostrado], igual que en [RutaPedidos].
  *
  * @param onNavegar Se llama con la sección elegida en el menú.
  * @param onAtras Se llama con la flecha o el botón Atrás del sistema, salvo con el formulario abierto.
@@ -383,7 +373,7 @@ fun RutaClientes(
 }
 
 /**
- * Sección Repartidores: observa los repartidores de [consultaViewModel] y muestra [PantallaRepartidores].
+ * Sección Repartidores: muestra [PantallaRepartidores] con los repartidores de [consultaViewModel].
  *
  * @param onNavegar Se llama con la sección elegida en el menú.
  * @param onAtras Se llama con la flecha o el botón Atrás del sistema.
@@ -410,8 +400,7 @@ fun RutaRepartidores(
 }
 
 /**
- * Sección Productos: observa los productos y su disponibilidad en [consultaViewModel]
- * y muestra [PantallaProductos].
+ * Sección Productos: muestra [PantallaProductos] con los productos y su disponibilidad de [consultaViewModel].
  *
  * @param onNavegar Se llama con la sección elegida en el menú.
  * @param onAtras Se llama con la flecha o el botón Atrás del sistema.

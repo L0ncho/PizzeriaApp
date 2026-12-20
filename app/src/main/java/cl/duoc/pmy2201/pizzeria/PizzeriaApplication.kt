@@ -10,33 +10,23 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 
 /**
- * Application de la app. Crea el [ContenedorDependencias] una sola vez, al iniciar el proceso,
- * con los assets de la aplicación y las preferencias de cuentas ([ARCHIVO_CUENTAS]). Como la Application vive mientras viva el proceso, el contenedor
- * sobrevive a la rotación y todas las Activities y ViewModels usan las mismas instancias.
+ * Application de la app. Crea el [ContenedorDependencias] una sola vez, con los assets y las preferencias de
+ * cuentas; como vive mientras vive el proceso, sobrevive a la rotación y todas las Activities usan las mismas
+ * instancias.
  *
- * Después de crear el contenedor lanza en segundo plano la carga de datos con
- * [ContenedorDependencias.cargaDatosService]. Así los datos existen aunque Android abra la app directamente en una
- * Activity distinta de Inicio (por ejemplo, al restaurar la sección que estaba al frente), donde
- * [cl.duoc.pmy2201.pizzeria.ui.viewmodel.MainViewModel] no se crea. Cuando sí se abre Inicio, el ViewModel usa el mismo
- * servicio para mostrar sus etapas; no hay doble lectura porque el `cargar()` de cada repositorio es `@Synchronized`
- * y no vuelve a leer los archivos si ya se cargaron.
- *
- * También crea el canal de notificaciones de repartos ([EntregaService.CANAL_REPARTOS]). Desde API 26 toda
- * notificación necesita un canal; crearlo aquí asegura que exista antes de la primera, y crearlo de nuevo
- * no cambia nada. En versiones anteriores [NotificationManagerCompat] lo ignora. De la misma forma crea el canal
- * de la cuenta ([CANAL_CUENTA]), por el que llegan los códigos de recuperación de contraseña, el de recordatorios
- * al personal ([RecordatorioPedidos.CANAL_RECORDATORIOS]) y el de promociones ([CANAL_PROMOCIONES]).
- *
- * Inicia en su scope el [RecordatorioPedidos], que avisa al personal de los pedidos que esperan pasar a preparación.
- *
- * Además crea el [MonitorConexion] y lo registra como callback del ciclo de vida de las Activities, para que
- * cada Activity visible escuche los cambios de red sin que cada una tenga que registrarlo por su cuenta.
+ * Al iniciar también:
+ * - Lanza en segundo plano la carga de los CSV, para que los datos existan aunque nunca se abra Inicio (el cliente,
+ *   un enlace o una sección restaurada). Si Inicio también carga, no hay doble lectura: `cargar()` es `@Synchronized`
+ *   y no relee los archivos.
+ * - Crea los canales de notificaciones: repartos, cuenta, recordatorios y promociones.
+ * - Registra [MonitorConexion] como callback del ciclo de vida, para que cada Activity visible escuche la red.
+ * - Inicia [RecordatorioPedidos].
  */
 class PizzeriaApplication : Application() {
 
     /**
-     * Scope de las tareas de fondo de la Application; vive tanto como el proceso. Usa [SupervisorJob] para que
-     * una tarea que falle no cancele las demás, y [Dispatchers.IO] porque la carga lee archivos.
+     * Scope de las tareas de fondo; vive tanto como el proceso. Con [SupervisorJob], una tarea que falla no cancela
+     * las demás; [Dispatchers.IO] porque la carga lee archivos.
      */
     private val alcanceAplicacion: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
@@ -48,7 +38,7 @@ class PizzeriaApplication : Application() {
     lateinit var monitorConexion: MonitorConexion
         private set
 
-    /** Recordatorio de pedidos pendientes al personal; se crea e inicia en [onCreate]. */
+    /** Recordatorio al personal de los pedidos que esperan pasar a preparación. */
     private lateinit var recordatorioPedidos: RecordatorioPedidos
 
     override fun onCreate() {
@@ -76,15 +66,9 @@ class PizzeriaApplication : Application() {
     }
 
     /**
-     * Crea el canal de notificaciones de repartos con su nombre y descripción de strings.xml.
-     *
-     * La importancia es alta ([NotificationManagerCompat.IMPORTANCE_HIGH]) para que los avisos de pedido
-     * (en camino, entregado) se muestren flotando sobre la pantalla (heads-up) y el operador los vea aunque
-     * esté en otra app. La notificación fija del servicio usa el mismo canal, pero es silenciosa, así que no flota.
-     *
-     * Un canal que ya existe no cambia su importancia al crearlo de nuevo: Android conserva la que tenía (o la
-     * que eligió el usuario). Para que este cambio tome efecto en un dispositivo donde el canal ya estaba creado,
-     * hay que desinstalar y reinstalar la app.
+     * Crea el canal de repartos con importancia alta, para que los avisos de pedido floten sobre la pantalla
+     * y el operador los vea aunque esté en otra app. La notificación fija del servicio usa el mismo canal, pero es
+     * silenciosa.
      */
     private fun crearCanalRepartos() {
         val canal: NotificationChannelCompat = NotificationChannelCompat.Builder(
@@ -97,10 +81,7 @@ class PizzeriaApplication : Application() {
         NotificationManagerCompat.from(this).createNotificationChannel(canal)
     }
 
-    /**
-     * Crea el canal de notificaciones de la cuenta con su nombre y descripción de strings.xml. Importancia alta para
-     * que el código de recuperación se muestre flotando y el usuario lo vea sin salir de la pantalla.
-     */
+    /** Crea el canal de la cuenta con importancia alta, para que el código de recuperación flote sobre la pantalla. */
     private fun crearCanalCuenta() {
         val canal: NotificationChannelCompat = NotificationChannelCompat.Builder(
             CANAL_CUENTA,
@@ -112,7 +93,7 @@ class PizzeriaApplication : Application() {
         NotificationManagerCompat.from(this).createNotificationChannel(canal)
     }
 
-    /** Crea el canal de recordatorios al personal con su nombre y descripción de strings.xml. */
+    /** Crea el canal de recordatorios al personal. */
     private fun crearCanalRecordatorios() {
         val canal: NotificationChannelCompat = NotificationChannelCompat.Builder(
             RecordatorioPedidos.CANAL_RECORDATORIOS,
@@ -124,7 +105,7 @@ class PizzeriaApplication : Application() {
         NotificationManagerCompat.from(this).createNotificationChannel(canal)
     }
 
-    /** Crea el canal de promociones al cliente con su nombre y descripción de strings.xml. */
+    /** Crea el canal de promociones al cliente. */
     private fun crearCanalPromociones() {
         val canal: NotificationChannelCompat = NotificationChannelCompat.Builder(
             CANAL_PROMOCIONES,

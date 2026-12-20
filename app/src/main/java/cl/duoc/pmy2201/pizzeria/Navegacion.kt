@@ -12,13 +12,9 @@ import cl.duoc.pmy2201.pizzeria.ui.viewmodel.Pantalla
  */
 
 /**
- * Abre la Activity de [pantalla] con un intent explícito. Cada sección se asocia con su Activity en un solo `when`,
- * que es exhaustivo: si se agrega una [Pantalla], el compilador obliga a indicar su Activity.
- *
- * El intent lleva [Intent.FLAG_ACTIVITY_REORDER_TO_FRONT]: si la Activity de la sección ya está abierta,
- * Android la trae al frente en vez de crear otra instancia. Así no se apilan secciones duplicadas al navegar
- * varias veces y cada sección conserva su estado, por ejemplo el borrador del formulario de Nuevo pedido.
- * Si la sección no estaba abierta, se crea normalmente.
+ * Abre la Activity de [pantalla] con un intent explícito. El `when` es exhaustivo: una [Pantalla] nueva obliga a
+ * indicar su Activity. Con [Intent.FLAG_ACTIVITY_REORDER_TO_FRONT], una sección ya abierta vuelve al frente en vez de
+ * duplicarse, y conserva su estado (por ejemplo, el borrador de Nuevo pedido).
  */
 fun Activity.abrirPantalla(pantalla: Pantalla) {
     val destino: Class<out Activity> = when (pantalla) {
@@ -67,8 +63,9 @@ fun Activity.volverAlLogin(contrasenaRestablecida: Boolean = false) {
 }
 
 /**
- * Retorna si la sesión iniciada es de [rol]. Si no hay sesión o es de otro rol, abre el login en una pila nueva,
- * cierra esta Activity y retorna false; quien llama debe terminar su `onCreate` sin mostrar nada.
+ * Retorna si la sesión iniciada es de [rol]. Cada Activity con sesión lo llama al crearse, porque también se puede
+ * abrir sin pasar por el login (un enlace o una Activity restaurada). Si no hay sesión o es de otro rol, abre el
+ * login en una pila nueva, cierra esta Activity y retorna false; quien llama termina su `onCreate` sin mostrar nada.
  * Se cierra también con `finish` porque, si la abrió un enlace desde otra app, no está en la pila que se limpia.
  */
 fun Activity.exigirRol(rol: Rol): Boolean {

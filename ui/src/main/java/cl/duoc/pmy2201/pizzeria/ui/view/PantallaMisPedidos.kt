@@ -25,10 +25,9 @@ import cl.duoc.pmy2201.pizzeria.ui.R
 import cl.duoc.pmy2201.pizzeria.ui.theme.PizzeriaAppTheme
 
 /**
- * Pantalla del cliente con su título "Mis pedidos", una tarjeta con la promoción vigente y sus pedidos en dos
- * secciones, "En curso" y "Pedidos anteriores", cada pedido en una [TarjetaPedido] de solo lectura.
- * Sin pedidos muestra "Aún no tienes pedidos". Las secciones y el aviso aparecen y desaparecen con Fade In y
- * Fade Out de [DURACION_FADE_MILLIS]. El botón "Cerrar sesión" llama a [onCerrarSesion].
+ * Pantalla "Mis pedidos" del cliente: la promoción vigente y sus pedidos en las secciones "En curso" y
+ * "Pedidos anteriores", cada uno en una [TarjetaPedido] de solo lectura, o "Aún no tienes pedidos".
+ * Las secciones y el aviso aparecen y desaparecen con un fundido. "Cerrar sesión" llama a [onCerrarSesion].
  *
  * [ContenedorCuenta] ya se desplaza en vertical, por eso los pedidos van en un `Column` y no en un `LazyColumn`.
  */
@@ -79,8 +78,8 @@ private fun AparecerConFade(visible: Boolean, contenido: @Composable () -> Unit)
 }
 
 /**
- * Sección con su [titulo] y una [TarjetaPedido] de solo lectura por pedido. Cada tarjeta va con la clave de su
- * pedido, así el historial abierto sigue a su pedido cuando la lista cambia.
+ * Sección con su [titulo] y una [TarjetaPedido] de solo lectura por pedido, con la clave del pedido para que
+ * el historial abierto siga a su pedido cuando la lista cambia.
  */
 @Composable
 private fun SeccionMisPedidos(@StringRes titulo: Int, pedidos: List<Pedido>) {

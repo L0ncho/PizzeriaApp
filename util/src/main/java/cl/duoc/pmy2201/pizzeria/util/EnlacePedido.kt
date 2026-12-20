@@ -4,16 +4,9 @@ import java.net.URI
 import java.net.URISyntaxException
 
 /**
- * Retorna el id de pedido de un enlace con la forma `pizzeria://pedido/{id}`, o null si el enlace no la cumple.
- *
- * El id se retorna solo si el esquema es `pizzeria`, el host es `pedido` y la ruta tiene exactamente un segmento
- * con un entero mayor que 0. Se usa [URI] y no `android.net.Uri` porque este módulo no depende de Android.
- *
- * Ejemplos:
- * - `"pizzeria://pedido/7"` → `7`
- * - `"pizzeria://pedido/0"`, `"pizzeria://pedido/-3"`, `"pizzeria://pedido/abc"` → `null`
- * - `"pizzeria://pedido"`, `"pizzeria://pedido/7/extra"` → `null`
- * - `"https://pedido/7"`, `"pizzeria://cliente/7"`, `null` → `null`
+ * Retorna el id de pedido de un enlace `pizzeria://pedido/{id}`; por ejemplo, `"pizzeria://pedido/7"` → `7`.
+ * El id debe ser el único segmento de la ruta y un entero mayor que 0. Retorna null si [enlace] es null o no
+ * tiene esa forma. Usa [URI] porque `:util` no depende de Android.
  */
 fun idPedidoDesdeEnlace(enlace: String?): Int? {
     if (enlace == null) return null

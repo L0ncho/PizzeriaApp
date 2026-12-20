@@ -10,7 +10,7 @@ import cl.duoc.pmy2201.pizzeria.service.OrdenClientes
  * Se arma en el ViewModel porque el cliente no guarda sus pedidos; eso sale del repositorio de pedidos.
  *
  * @property cliente Cliente con sus datos vigentes.
- * @property frecuente Indica si tiene más de un pedido.
+ * @property frecuente Indica si tiene más de un pedido (cancelados incluidos).
  */
 data class ClienteEnVista(
     val cliente: Cliente,
@@ -44,8 +44,7 @@ sealed class AvisoClientes {
  * @property editando Cliente que se está editando, o null si el formulario es para uno nuevo.
  * @property nombre Nombre escrito en el formulario.
  * @property telefono Teléfono escrito en el formulario.
- * @property correo Correo escrito en el formulario; no se puede cambiar si el cliente editado ya tiene correo
- * (ver [correoEditable]).
+ * @property correo Correo escrito en el formulario (ver [correoEditable]).
  * @property direccion Dirección escrita en el formulario.
  * @property preferencias Preferencias escritas en el formulario.
  * @property camposConError Campos que deben mostrar su error.

@@ -13,17 +13,13 @@ import cl.duoc.pmy2201.pizzeria.util.esCantidadValida
 import cl.duoc.pmy2201.pizzeria.util.normalizarBusqueda
 
 /**
- * Registra los pedidos del día, los hace avanzar, los cancela, los elimina y los lista: verifica, descuenta y
- * devuelve ingredientes, asigna y libera repartidores, y crea cada pedido con idPedido autoincremental, partiendo en 1.
- * No guarda datos propios: los pedidos se guardan y se leen en [pedidoRepository].
- * Cada cambio de estado se agrega al historial del pedido con la hora de [reloj], en milisegundos.
+ * Reglas de los pedidos del día: los registra, avanza, cancela, elimina y lista, descontando o devolviendo
+ * ingredientes y asignando o liberando repartidores. Cada cambio de estado se agrega al historial con la hora
+ * de [reloj], en milisegundos.
  *
- * El `repartidor` guardado en un pedido es una foto de quién lo lleva o lo entregó; su disponibilidad vigente
- * se lee del repositorio de repartidores, no del pedido.
- *
- * [registrarPedido], [avanzarEstado], [cancelar] y [eliminar] son `@Synchronized` porque leen y escriben pedidos,
- * inventario y repartidores en varios pasos, y un servicio de Android cambia estados desde segundo plano
- * mientras el operador usa la app. Así ninguna de estas operaciones ve ni deja un estado a medias.
+ * Las operaciones que cambian datos son `@Synchronized` porque leen y escriben pedidos, inventario y repartidores
+ * en varios pasos, y `EntregaService` cambia estados en segundo plano mientras el operador usa la app; así
+ * ninguna ve ni deja un estado a medias.
  */
 class PedidoService(
     private val inventarioService: InventarioService,
@@ -33,23 +29,15 @@ class PedidoService(
 ) {
 
     /**
-     * Registra un pedido con los [items] del [cliente], para entregar en [direccionEntrega]
-     * (por defecto, la dirección del cliente):
-     * - [ResultadoRegistro.SinCapacidad] si ya se alcanzó [CAPACIDAD_PEDIDOS_DIA]; no se modifica nada.
-     * - [ResultadoRegistro.Rechazado] si faltan ingredientes; no se modifica el inventario.
-     * - [ResultadoRegistro.Registrado] si hay ingredientes: descuenta las cantidades acumuladas de todos
-     *   los items en una sola operación, crea el pedido en [EstadoPedido.RECEPCIONADO] y sin repartidor
-     *   (se asigna al pasar a En camino, ver [avanzarEstado]), con Recepcionado en su historial, y lo guarda
-     *   en el repositorio. Su idPedido es [PedidoRepository.totalRegistrados] + 1, así nunca repite el de
-     *   un pedido eliminado.
+     * Registra un pedido del [cliente] con [items], para entregar en [direccionEntrega]:
+     * - [ResultadoRegistro.SinCapacidad] si ya se alcanzó [CAPACIDAD_PEDIDOS_DIA]; no cambia nada.
+     * - [ResultadoRegistro.Rechazado] si faltan ingredientes; no cambia nada.
+     * - [ResultadoRegistro.Registrado] si no: descuenta los ingredientes y guarda el pedido en Recepcionado,
+     *   sin repartidor (se asigna al pasar a En camino). Su id es [PedidoRepository.totalRegistrados] + 1,
+     *   así nunca repite el de un pedido eliminado.
      *
-     * La capacidad se comprueba antes de guardar, porque el repositorio lanza una excepción si ya no caben pedidos.
-     * Se cuenta con [PedidoRepository.totalRegistrados]: los pedidos cancelados y los eliminados también cuentan.
-     * Es `@Synchronized` por lo explicado en el KDoc de la clase.
-     *
-     * @throws IllegalArgumentException si la cantidad de algún item, o la suma de todas, queda fuera de
-     * [RANGO_CANTIDAD_PIZZAS] (ver [esCantidadValida]). Se comprueba antes que la capacidad y el stock,
-     * por lo que no se modifica nada. Así el límite se cumple aunque quien llame no lo haya validado.
+     * @throws IllegalArgumentException si alguna cantidad o el total queda fuera de [RANGO_CANTIDAD_PIZZAS];
+     * se revisa antes que todo lo demás, para que el límite se cumpla aunque quien llame no lo haya validado.
      */
     @Synchronized
     fun registrarPedido(
@@ -87,19 +75,12 @@ class PedidoService(
     }
 
     /**
-     * Avanza el pedido con id [idPedido] a su siguiente estado (ver [Pedido.siguienteEstado]):
+     * Avanza el pedido con [idPedido] a su siguiente estado y retorna [ResultadoCambioEstado.Actualizado]:
      * - [ResultadoCambioEstado.NoEncontrado] si no existe y [ResultadoCambioEstado.NoPermitido] si ya fue
      *   entregado o cancelado.
-     * - Hacia En camino: le asigna el repartidor disponible más cercano. Si no hay ninguno, retorna
-     *   [ResultadoCambioEstado.SinRepartidor] sin cambiar nada, y el pedido queda esperando repartidor.
-     * - Hacia Entregado: su repartidor lo entrega (ver [Repartidor.entregarPedido]) y vuelve a quedar disponible.
-     *   El pedido conserva su repartidor, para que quede registro de quién lo entregó. Si el repartidor
-     *   no puede entregarlo, retorna [ResultadoCambioEstado.NoPermitido].
-     * - En los demás casos solo cambia el estado.
-     *
-     * Cada avance agrega el estado nuevo al historial del pedido; si no avanza, el historial no cambia.
-     * El pedido nuevo reemplaza al anterior en el repositorio y se retorna en [ResultadoCambioEstado.Actualizado].
-     * Es `@Synchronized` por lo explicado en el KDoc de la clase.
+     * - Hacia En camino le asigna el repartidor disponible más cercano; si no hay, retorna
+     *   [ResultadoCambioEstado.SinRepartidor] sin cambiar nada.
+     * - Hacia Entregado, su repartidor lo entrega (ver [Repartidor.entregarPedido]) y vuelve a quedar disponible.
      */
     @Synchronized
     fun avanzarEstado(idPedido: Int): ResultadoCambioEstado {
@@ -130,19 +111,15 @@ class PedidoService(
     }
 
     /**
-     * Cancela el pedido con id [idPedido] (ver [Pedido.estadoCancelacion]):
+     * Cancela el pedido con [idPedido] y retorna [ResultadoCambioEstado.Actualizado]; sigue contando para
+     * [CAPACIDAD_PEDIDOS_DIA].
      * - [ResultadoCambioEstado.NoEncontrado] si no existe y [ResultadoCambioEstado.NoPermitido] si ya está
      *   En camino, entregado o cancelado.
-     * - En Recepcionado pasa a Cancelado en recepción y primero devuelve sus ingredientes al inventario,
-     *   porque todavía no se usaron.
-     * - En En preparación pasa a Cancelado en preparación y los ingredientes no vuelven, porque ya se usaron.
-     *
-     * La cancelación se agrega al historial del pedido. El pedido cancelado reemplaza al anterior en el repositorio,
-     * por lo que sigue contando para [CAPACIDAD_PEDIDOS_DIA], y se retorna en [ResultadoCambioEstado.Actualizado].
-     * Es `@Synchronized` por lo explicado en el KDoc de la clase.
+     * - En Recepcionado devuelve los ingredientes al inventario, porque todavía no se usaron.
+     * - En En preparación los ingredientes no vuelven, porque ya se usaron.
      *
      * @throws IllegalArgumentException o [ArithmeticException] si no se pueden devolver los ingredientes
-     * (ver [InventarioService.devolver]); en ese caso no se modifica nada.
+     * (ver [InventarioService.devolver]); no cambia nada.
      */
     @Synchronized
     fun cancelar(idPedido: Int): ResultadoCambioEstado {
@@ -158,12 +135,9 @@ class PedidoService(
     }
 
     /**
-     * Elimina el pedido con id [idPedido]: [ResultadoEliminacionPedido.NoEncontrado] si no existe,
-     * [ResultadoEliminacionPedido.EnCurso] si todavía está en curso (ver [EstadoPedido.enCurso]) y, si fue
-     * entregado o cancelado, lo quita del repositorio y retorna [ResultadoEliminacionPedido.Eliminado].
-     * No toca el inventario ni los repartidores. El pedido eliminado sigue contando para [CAPACIDAD_PEDIDOS_DIA]
-     * y su id no se reutiliza (ver [registrarPedido]).
-     * Es `@Synchronized` por lo explicado en el KDoc de la clase.
+     * Elimina el pedido con [idPedido] si fue entregado o cancelado: retorna [ResultadoEliminacionPedido.NoEncontrado]
+     * si no existe y [ResultadoEliminacionPedido.EnCurso] si sigue en curso. No toca el inventario ni los
+     * repartidores. El pedido eliminado sigue contando para [CAPACIDAD_PEDIDOS_DIA] y su id no se reutiliza.
      */
     @Synchronized
     fun eliminar(idPedido: Int): ResultadoEliminacionPedido {
@@ -175,9 +149,8 @@ class PedidoService(
     }
 
     /**
-     * Retorna los pedidos que pasan el [filtro] y cuyo cliente tiene un nombre o teléfono que contiene [busqueda]
-     * (sin distinguir mayúsculas ni espacios, ver [normalizarBusqueda]), en orden de registro.
-     * Una búsqueda vacía incluye todos los pedidos.
+     * Retorna, en orden de registro, los pedidos que pasan el [filtro] y cuyo cliente tiene un nombre o teléfono
+     * que contiene [busqueda], sin distinguir mayúsculas ni espacios. Una búsqueda vacía incluye todos.
      */
     fun listar(filtro: FiltroPedidos, busqueda: String): List<Pedido> {
         val buscado: String = normalizarBusqueda(busqueda)
@@ -196,8 +169,8 @@ class PedidoService(
     }
 
     /**
-     * Retorna los pedidos cuyo cliente tiene el [correo] indicado, sin distinguir mayúsculas ni espacios en los
-     * extremos (ver [Cuenta.normalizarCorreo]), del más reciente al más antiguo. Un correo vacío no coincide con nadie.
+     * Retorna los pedidos del cliente con [correo] (ver [Cuenta.normalizarCorreo]), del más reciente al más
+     * antiguo; son los que ve el cliente en Mis pedidos. Un correo vacío no coincide con nadie.
      */
     fun pedidosDelCorreo(correo: String): List<Pedido> {
         val buscado: String = Cuenta.normalizarCorreo(correo)
@@ -207,24 +180,23 @@ class PedidoService(
         }.reversed()
     }
 
-    /** Devuelve los pedidos registrados en el día como arreglo, en orden de registro. */
+    /** Retorna los pedidos del día, sin los eliminados, en orden de registro. */
     fun pedidosDelDia(): Array<Pedido> = pedidoRepository.pedidos.value.toTypedArray()
 
-    /** Devuelve el pedido con el [id] indicado, o null si no existe. */
+    /** Retorna el pedido con [id], o null si no existe. */
     fun buscarPorId(id: Int): Pedido? = pedidosDelDia().find { pedido: Pedido -> pedido.idPedido == id }
 
     /**
-     * Devuelve el pedido [EstadoPedido.EN_CAMINO] que lleva el repartidor con id [idRepartidor], o null si no lleva
-     * ninguno. Se busca en los pedidos y no en el repartidor, porque el repartidor no guarda qué pedido lleva;
-     * un pedido entregado conserva su repartidor, pero ya no cuenta como en reparto.
+     * Retorna el pedido En camino que lleva el repartidor con [idRepartidor], o null si no lleva ninguno.
+     * Se busca en los pedidos porque el repartidor no guarda qué pedido lleva.
      */
     fun pedidoEnRepartoDe(idRepartidor: Int): Pedido? = pedidosDelDia().find { pedido: Pedido ->
         pedido.estado == EstadoPedido.EN_CAMINO && pedido.repartidor?.id == idRepartidor
     }
 
     /**
-     * Devuelve los pedidos en [EstadoPedido.RECEPCIONADO] cuyo último cambio del historial ocurrió hace más de
-     * [minutos] respecto de [ahora] (en milisegundos). Justo en el límite todavía no cuentan.
+     * Retorna los pedidos que llevan más de [minutos] en Recepcionado, contados desde su último cambio de estado
+     * hasta [ahora] (en milisegundos). Justo en el límite todavía no cuentan.
      */
     fun pedidosEsperandoPreparacion(ahora: Long, minutos: Int): List<Pedido> {
         val limiteMillis: Long = minutos * MILLIS_POR_MINUTO
@@ -237,6 +209,7 @@ class PedidoService(
     }
 
     companion object {
+        /** Máximo de pedidos por día; los cancelados y los eliminados también cuentan. */
         const val CAPACIDAD_PEDIDOS_DIA: Int = 100
 
         private const val MILLIS_POR_MINUTO: Long = 60_000L

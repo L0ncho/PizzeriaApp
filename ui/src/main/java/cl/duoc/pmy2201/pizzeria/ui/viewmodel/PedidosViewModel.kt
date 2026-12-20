@@ -18,14 +18,10 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
 /**
- * Estado de la pantalla de Pedidos: los pedidos que cumplen el filtro y la búsqueda, si hay un repartidor
- * disponible, el resultado del último cambio de estado, el pedido destacado, el pedido cuya entrega falta iniciar
- * y la eliminación pendiente de confirmar con su aviso.
- *
- * No aplica reglas de negocio: lista, avanza, cancela y elimina a través de [PedidoService]. La lista se recalcula
- * cada vez que cambian los pedidos del repositorio y al cambiar el filtro o la búsqueda. El inventario y los
- * repartidores se actualizan solos, aquí y en los otros ViewModels, porque salen de los repositorios que el
- * servicio modifica. Los `LiveData` que vienen de flujos solo emiten mientras tienen un observador activo.
+ * Estado de la sección Pedidos: la lista filtrada, si hay repartidor disponible, el resultado del último cambio,
+ * el pedido destacado, el reparto por iniciar y la eliminación pendiente con su aviso.
+ * Lista, avanza, cancela y elimina a través de [PedidoService]; la lista se recalcula cuando cambian los pedidos,
+ * el filtro o la búsqueda.
  */
 class PedidosViewModel(
     pedidoRepository: PedidoRepository,
@@ -50,16 +46,16 @@ class PedidosViewModel(
 
     private val _ultimoResultado: MutableLiveData<ResultadoCambioEstado?> = MutableLiveData(null)
 
-    /**
-     * Indica si al menos un repartidor está disponible. Se publica de nuevo cada vez que cambian los repartidores,
-     * así la pantalla sabe si un pedido en preparación puede salir a reparto.
-     */
+    /** Indica si hay al menos un repartidor disponible, para saber si un pedido En preparación puede salir a reparto. */
     val hayRepartidorDisponible: LiveData<Boolean> =
         repartidorRepository.repartidores.map { repartidores: List<Repartidor> ->
             repartidores.any { repartidor: Repartidor -> repartidor.disponible }
         }.asLiveData()
 
-    /** Resultado del último intento de avanzar o cancelar un pedido, o null si no hay uno pendiente de mostrar. */
+    /**
+     * Resultado del último intento de avanzar o cancelar un pedido, o [ResultadoCambioEstado.NoEncontrado] de
+     * [destacar]; null si no hay uno pendiente de mostrar (ver [mensajeMostrado]).
+     */
     val ultimoResultado: LiveData<ResultadoCambioEstado?> = _ultimoResultado
 
     private val _pedidoDestacado: MutableLiveData<Int?> = MutableLiveData(null)
@@ -70,8 +66,8 @@ class PedidosViewModel(
     private val _repartoPorIniciar: MutableLiveData<Int?> = MutableLiveData(null)
 
     /**
-     * Id del pedido que acaba de salir a reparto y cuya entrega aún no se inició, o null si no hay ninguno.
-     * Quien inicia la entrega llama a [repartoIniciado] para no iniciarla dos veces.
+     * Id del pedido que acaba de salir a reparto y cuya entrega aún no se inicia, o null. La Activity inicia
+     * la entrega y llama a [repartoIniciado], para no iniciarla de nuevo al girar la pantalla.
      */
     val repartoPorIniciar: LiveData<Int?> = _repartoPorIniciar
 
@@ -147,12 +143,9 @@ class PedidosViewModel(
     }
 
     /**
-     * Destaca el pedido [idPedido], por ejemplo el de un enlace externo o una notificación. Si [idPedido] no es
-     * null, primero deja el filtro en [FiltroPedidos.TODOS] y la búsqueda vacía, para que el pedido se vea en la
-     * lista. Si existe según [PedidoService.buscarPorId], publica su id en [pedidoDestacado]. Si [idPedido] es
-     * null (enlace inválido) o el pedido no existe, deja [pedidoDestacado] en null y publica
-     * [ResultadoCambioEstado.NoEncontrado] en [ultimoResultado], así la pantalla muestra el mismo mensaje que
-     * al intentar cambiar un pedido inexistente.
+     * Destaca el pedido [idPedido] de un enlace o una notificación. Con un id, primero quita el filtro y la búsqueda
+     * para que el pedido se vea en la lista. Si existe, publica su id en [pedidoDestacado]; si [idPedido] es null
+     * (enlace inválido) o no existe, deja [pedidoDestacado] en null y publica [ResultadoCambioEstado.NoEncontrado].
      */
     fun destacar(idPedido: Int?) {
         if (idPedido != null) {
@@ -169,10 +162,7 @@ class PedidosViewModel(
         }
     }
 
-    /**
-     * Deja [ultimoResultado] y [avisoEliminacion] en null después de que la pantalla mostró su mensaje,
-     * para no repetirlo.
-     */
+    /** Deja [ultimoResultado] y [avisoEliminacion] en null después de mostrar su mensaje, para no repetirlo. */
     fun mensajeMostrado() {
         _ultimoResultado.value = null
         _avisoEliminacion.value = null

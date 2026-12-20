@@ -21,19 +21,14 @@ private val CAMPOS_CLIENTE: Set<CampoPedido> =
 private val CAMPOS_PIZZAS: Set<CampoPedido> = setOf(CampoPedido.PRODUCTO, CampoPedido.CANTIDAD)
 
 /**
- * Estado del formulario de Nuevo pedido: la carta con su disponibilidad, lo escrito en el formulario
- * ([estadoFormulario]) y el resultado del último registro.
+ * Estado del formulario de Nuevo pedido: la carta con su disponibilidad, lo escrito ([estadoFormulario])
+ * y el resultado del último registro. Valida y registra a través de [RegistroPedidoService].
  *
- * No aplica reglas de negocio: valida y registra a través de [RegistroPedidoService]. El resumen, los pedidos,
- * los clientes y la disponibilidad se actualizan solos, aquí y en los otros ViewModels, porque salen de los
- * repositorios que el servicio modifica.
+ * Un campo tiene error si está tocado y su valor es inválido, o si vino en un [ResultadoSolicitud.DatosInvalidos]
+ * y no se ha editado desde ese envío. Los campos tocados y editados son internos; la vista recibe solo
+ * [EstadoFormulario.camposConError].
  *
- * Errores del formulario: un campo tiene error si está tocado y su valor es inválido, o si vino en un
- * [ResultadoSolicitud.DatosInvalidos] y no se ha editado desde el último envío. Los campos tocados y editados
- * son internos; la vista recibe solo [EstadoFormulario.camposConError].
- *
- * No bloquea el registro mientras dura la carga inicial: el formulario no es accesible hasta que termina,
- * porque mientras tanto la interfaz muestra el indicador de carga en vez de las pantallas.
+ * No bloquea el registro durante la carga inicial: mientras no llegan los productos no hay pizzas que elegir.
  */
 class RegistroViewModel(
     private val productoRepository: ProductoRepository,
@@ -54,13 +49,12 @@ class RegistroViewModel(
     /** Campos editados desde el último envío; sus errores de [ResultadoSolicitud.DatosInvalidos] ya no se muestran. */
     private var camposEditados: Set<CampoPedido> = emptySet()
 
-    /** Productos de la carta cargados correctamente. Solo emite mientras tiene un observador activo. */
+    /** Productos de la carta cargados correctamente. */
     val productos: LiveData<List<Producto>> = productoRepository.productos.asLiveData()
 
     /**
-     * Indica, para cada producto de la carta, si el inventario alcanza para preparar al menos una unidad.
-     * Se publica de nuevo con [InventarioService.disponibilidadEnVivo] cada vez que cambian los productos o el inventario,
-     * así refleja el stock descontado por cada pedido registrado. Solo emite mientras tiene un observador activo.
+     * Si el inventario alcanza para preparar al menos una unidad de cada producto, según
+     * [InventarioService.disponibilidadEnVivo]; se recalcula cada vez que cambian los productos o el inventario.
      */
     val disponibilidad: LiveData<Map<Producto, Boolean>> = flujoDisponibilidad.asLiveData()
 
@@ -86,10 +80,7 @@ class RegistroViewModel(
         }
     }
 
-    /**
-     * Valida solo los datos del cliente con [RegistroPedidoService.validarCliente] y retorna los campos inválidos.
-     * Permite revisar al cliente antes de pasar a elegir la pizza; no registra nada.
-     */
+    /** Retorna los datos del cliente inválidos según [RegistroPedidoService.validarCliente]; no registra nada. */
     fun validarCliente(nombre: String, telefono: String, correo: String, direccion: String): Set<CampoPedido> =
         registroPedidoService.validarCliente(nombre = nombre, telefono = telefono, correo = correo, direccion = direccion)
 
@@ -137,10 +128,7 @@ class RegistroViewModel(
         publicar(estadoActual().copy(paso = PasoFormulario.DATOS_CLIENTE))
     }
 
-    /**
-     * Fija la [cantidad] de [producto]; con 0 o menos lo quita del pedido.
-     * Marca las pizzas y la cantidad como editadas.
-     */
+    /** Fija la [cantidad] de [producto] (con 0 o menos lo quita) y marca las pizzas y la cantidad como editadas. */
     fun cambiarCantidad(producto: Producto, cantidad: Int) {
         val estado: EstadoFormulario = estadoActual()
         val cantidades: Map<Producto, Int> =
@@ -160,9 +148,9 @@ class RegistroViewModel(
     }
 
     /**
-     * Registra el pedido del formulario con [RegistroPedidoService.registrar] y publica el resultado en [ultimoResultado].
-     * Registrado limpia el formulario y vuelve a los datos del cliente; DatosInvalidos con algún dato del cliente
-     * vuelve a ese paso; SinStock y SinCapacidad mantienen el paso y los datos.
+     * Registra el pedido del formulario (ver [registrarPedido]). Registrado limpia el formulario y vuelve a los
+     * datos del cliente; DatosInvalidos con algún dato del cliente vuelve a ese paso; SinStock y SinCapacidad
+     * mantienen el paso y los datos.
      */
     fun registrar() {
         val estado: EstadoFormulario = estadoActual()

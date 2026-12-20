@@ -10,18 +10,15 @@ import cl.duoc.pmy2201.pizzeria.util.esNombreValido
 import cl.duoc.pmy2201.pizzeria.util.normalizarBusqueda
 import cl.duoc.pmy2201.pizzeria.util.normalizarTelefono
 
-/**
- * Crea, edita, elimina y lista clientes. No guarda datos propios: los lee y los cambia a través de
- * [clienteRepository] y [pedidoRepository].
- */
+/** Reglas de la sección Clientes: crear, editar, eliminar y listar clientes. */
 class GestionClientesService(
     private val clienteRepository: ClienteRepository,
     private val pedidoRepository: PedidoRepository
 ) {
 
     /**
-     * Valida [datos] con las mismas reglas que el registro de pedidos y retorna los campos inválidos,
-     * o un conjunto vacío si todos son válidos. El correo vacío o en blanco se considera "sin correo" y es válido.
+     * Retorna los campos inválidos de [datos], con las mismas reglas que
+     * [RegistroPedidoService.validarCliente]; el correo vacío es válido y significa "sin correo".
      */
     fun validar(datos: DatosCliente): Set<CampoCliente> {
         val correo: String = datos.correo.trim()
@@ -34,8 +31,8 @@ class GestionClientesService(
     }
 
     /**
-     * Crea un cliente con [datos]: [ResultadoCliente.Invalido] si algún campo no es válido,
-     * [ResultadoCliente.Duplicado] si ya existe un cliente igual, o [ResultadoCliente.Guardado] con el cliente nuevo.
+     * Crea un cliente con [datos], sin espacios en los extremos y con el teléfono normalizado. Retorna
+     * [ResultadoCliente.Invalido], [ResultadoCliente.Duplicado] si ya existe uno igual, o [ResultadoCliente.Guardado].
      */
     fun crear(datos: DatosCliente): ResultadoCliente {
         val campos: Set<CampoCliente> = validar(datos)
@@ -47,10 +44,9 @@ class GestionClientesService(
     }
 
     /**
-     * Edita [anterior] con [datos], igual que [crear]. Si [anterior] ya tiene correo, lo conserva (el de [datos] se
-     * ignora); si no tiene, usa el de [datos], que es opcional y se valida como al crear.
-     * Retorna [ResultadoCliente.Duplicado] si queda igual a otro cliente distinto de [anterior].
-     * Al guardar, sus pedidos pasan al cliente editado para que sigan siendo suyos y queden con su correo.
+     * Reemplaza [anterior] por un cliente con [datos], con las mismas reglas que [crear]. Si [anterior] ya tiene
+     * correo lo conserva y el de [datos] se ignora. Retorna [ResultadoCliente.Duplicado] si queda igual a otro
+     * cliente. Sus pedidos pasan al cliente editado, para que sigan siendo suyos aunque cambie su identidad.
      */
     fun editar(anterior: Cliente, datos: DatosCliente): ResultadoCliente {
         val datosConCorreo: DatosCliente = datos.copy(correo = anterior.correo ?: datos.correo)
@@ -71,8 +67,8 @@ class GestionClientesService(
     }
 
     /**
-     * Elimina a [cliente]: [ResultadoEliminacion.ConPedidosEnCurso] si tiene algún pedido Recepcionado,
-     * En preparación o En camino; si no, [ResultadoEliminacion.Eliminado]. Sus pedidos terminados se conservan.
+     * Elimina a [cliente] si no tiene pedidos en curso; si tiene, retorna [ResultadoEliminacion.ConPedidosEnCurso].
+     * Sus pedidos terminados se conservan.
      */
     fun eliminar(cliente: Cliente): ResultadoEliminacion {
         val conPedidosEnCurso: Boolean = pedidosDe(cliente).any { pedido: Pedido -> pedido.estado.enCurso }
@@ -82,15 +78,15 @@ class GestionClientesService(
         return ResultadoEliminacion.Eliminado
     }
 
-    /** Retorna los pedidos de [cliente] (==), en orden de registro. */
+    /** Retorna los pedidos de [cliente] (ver [Cliente.equals]), en orden de registro. */
     fun pedidosDe(cliente: Cliente): List<Pedido> =
         pedidoRepository.pedidos.value.filter { pedido: Pedido -> pedido.cliente == cliente }
 
-    /** Indica si [cliente] tiene más de un pedido, contando también los cancelados. */
+    /** Indica si [cliente] tiene más de un pedido, incluidos los cancelados y sin contar los eliminados. */
     fun esFrecuente(cliente: Cliente): Boolean = pedidosDe(cliente).size > 1
 
     /**
-     * Retorna los clientes cuyo nombre o teléfono contienen [busqueda] (sin distinguir mayúsculas ni espacios),
+     * Retorna los clientes cuyo nombre o teléfono contiene [busqueda], sin distinguir mayúsculas ni espacios,
      * con el [filtro] y el [orden] indicados. Una búsqueda vacía incluye a todos.
      */
     fun listar(busqueda: String, filtro: FiltroClientes, orden: OrdenClientes): List<Cliente> {

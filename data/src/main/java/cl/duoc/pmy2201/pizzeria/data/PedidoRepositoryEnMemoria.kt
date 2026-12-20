@@ -6,14 +6,11 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
 /**
- * [PedidoRepository] que guarda los pedidos en memoria; se pierden al cerrar la app.
+ * [PedidoRepository] en memoria: los pedidos se pierden al cerrar la app. Los guarda en un arreglo de
+ * tamaño fijo y publica la lista sin posiciones vacías. Un pedido eliminado deja su posición vacía, que no
+ * se reutiliza, así que sigue ocupando capacidad.
  *
- * Los pedidos se guardan en un arreglo de tamaño fijo [capacidad], que es un requisito de semanas anteriores.
- * Cada vez que se agrega, reemplaza o elimina uno, la lista sin posiciones vacías se publica en un
- * [MutableStateFlow] privado, expuesto con [asStateFlow] para que solo este repositorio pueda cambiarla.
- * Un pedido eliminado deja su posición vacía y no se reutiliza, así que sigue ocupando capacidad.
- *
- * @param capacidad Cantidad máxima de pedidos que caben en el arreglo.
+ * @param capacidad Cantidad máxima de pedidos del arreglo.
  */
 class PedidoRepositoryEnMemoria(private val capacidad: Int) : PedidoRepository {
 
@@ -24,14 +21,15 @@ class PedidoRepositoryEnMemoria(private val capacidad: Int) : PedidoRepository {
 
     override val pedidos: StateFlow<List<Pedido>> = _pedidos.asStateFlow()
 
-    /** Cantidad de posiciones del arreglo ya usadas, incluidas las que quedaron vacías al eliminar. */
+    /** Posiciones del arreglo ya usadas, incluidas las que quedaron vacías al eliminar. */
     override val totalRegistrados: Int
         get() = cantidadPedidos
 
     /**
-     * Agrega [pedido] en la siguiente posición libre del arreglo y publica la lista actualizada.
-     * Quien registra pedidos debe comprobar la capacidad antes; agregar con el arreglo lleno es un error
-     * de programación, por eso lanza [IllegalArgumentException] en vez de descartar el pedido en silencio.
+     * Quien registra debe comprobar la capacidad antes: con el arreglo lleno lanza una excepción en vez de
+     * descartar el pedido en silencio.
+     *
+     * @throws IllegalArgumentException si el arreglo está lleno.
      */
     override fun agregar(pedido: Pedido) {
         require(cantidadPedidos < capacidad) { "No caben más pedidos: la capacidad es $capacidad" }
@@ -40,11 +38,7 @@ class PedidoRepositoryEnMemoria(private val capacidad: Int) : PedidoRepository {
         _pedidos.value = arregloPedidos.filterNotNull()
     }
 
-    /**
-     * Reemplaza en el arreglo el pedido con el mismo idPedido que [pedido], en la misma posición,
-     * y publica la lista actualizada. Reemplazar un pedido que no existe es un error de programación,
-     * por eso lanza [IllegalArgumentException], igual que [agregar] con el arreglo lleno.
-     */
+    /** @throws IllegalArgumentException si no existe un pedido con el `idPedido` de [pedido]. */
     override fun reemplazar(pedido: Pedido) {
         val indice: Int = indiceDe(pedido.idPedido)
         require(indice >= 0) { "No existe un pedido con id ${pedido.idPedido}" }
@@ -53,8 +47,9 @@ class PedidoRepositoryEnMemoria(private val capacidad: Int) : PedidoRepository {
     }
 
     /**
-     * Deja vacía la posición del pedido con id [idPedido], sin reducir [totalRegistrados], y publica la lista
-     * actualizada. Eliminar un pedido que no existe lanza [IllegalArgumentException], igual que [reemplazar].
+     * Deja vacía la posición del pedido.
+     *
+     * @throws IllegalArgumentException si no existe un pedido con [idPedido].
      */
     override fun eliminar(idPedido: Int) {
         val indice: Int = indiceDe(idPedido)

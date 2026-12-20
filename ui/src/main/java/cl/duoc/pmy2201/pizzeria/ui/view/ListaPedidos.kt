@@ -48,9 +48,8 @@ import cl.duoc.pmy2201.pizzeria.util.FormatoMoneda
 import cl.duoc.pmy2201.pizzeria.util.formatearHora
 
 /**
- * Devuelve las pizzas de [items] como texto, en el orden de los items: cantidad, " x ", nombre y, si
- * [nombreTamano] da un nombre para su tamaño, ese nombre entre paréntesis; separados por ", ".
- * Ejemplo: "2 x Pepperoni (Familiar), 1 x Napolitana". Recibe [nombreTamano] para no depender de los recursos.
+ * Retorna las pizzas de [items] como texto, por ejemplo "2 x Pepperoni (Familiar), 1 x Napolitana"; el tamaño
+ * va solo si [nombreTamano] le da nombre. Recibe [nombreTamano] para probarse sin recursos de Android.
  */
 fun textoPizzas(items: List<ItemPedido>, nombreTamano: (TamanoPizza) -> String?): String =
     items.joinToString(", ") { item: ItemPedido ->
@@ -69,10 +68,7 @@ fun recursoTamano(tamano: TamanoPizza): Int? = when (tamano) {
 fun nombreTamano(tamano: TamanoPizza, contexto: Context): String? =
     recursoTamano(tamano)?.let { id: Int -> contexto.getString(id) }
 
-/**
- * Retorna el texto de [estado] en strings.xml. El texto se toma de los recursos y no de
- * [EstadoPedido.descripcion] para que todos los textos de pantalla estén en strings.xml.
- */
+/** Retorna el texto de [estado] en strings.xml, que reemplaza a [EstadoPedido.descripcion] en pantalla. */
 @StringRes
 fun recursoEstado(estado: EstadoPedido): Int = when (estado) {
     EstadoPedido.RECEPCIONADO -> R.string.estado_recepcionado
@@ -84,32 +80,19 @@ fun recursoEstado(estado: EstadoPedido): Int = when (estado) {
 }
 
 /**
- * Tarjeta de un pedido: nombre del cliente, número y total formateado, estado (en color de error si está
- * cancelado), pizzas (ver [textoPizzas]), dirección de entrega y, si tiene, su repartidor.
+ * Tarjeta de un pedido: cliente, número y total, estado (en color de error si está cancelado), pizzas, dirección
+ * de entrega y repartidor si tiene. Debajo, los botones que admite su estado:
+ * - Recepcionado: pasar a preparación. En preparación: enviar a reparto, o "Esperando repartidor" deshabilitado
+ *   si no [hayRepartidorDisponible]. En camino: deshabilitado, porque la entrega la registra `EntregaService`.
+ * - Cancelar mientras se pueda; En camino lo muestra deshabilitado. Entregado y cancelados no tienen estos botones.
+ * - Eliminar, solo en pedidos terminados (ver [EstadoPedido.enCurso]). Compartir, en todos los estados; va como
+ *   hijo directo de la tarjeta porque las pruebas de la app reconocen el botón de cada pedido por el nombre del cliente.
+ * - "Ver historial" despliega con un fundido cada cambio de estado con su hora; si está abierto es estado visual
+ *   y se guarda con `rememberSaveable`.
  *
- * Debajo, los botones que admite su estado según [Pedido.siguienteEstado] y [Pedido.estadoCancelacion]:
- * - Recepcionado: pasar a preparación. En preparación: enviar a reparto, o deshabilitado y "Esperando repartidor"
- *   si no [hayRepartidorDisponible]. En camino: deshabilitado, porque la entrega no se registra desde aquí.
- * - Cancelar pedido mientras se pueda cancelar; En camino lo muestra deshabilitado porque ya salió a reparto.
- * - Entregado y los cancelados no tienen botones de avance ni de cancelación.
- * - Compartir aparece en todos los estados y avisa con [onCompartir], que recibe el pedido.
- * - Compartir queda como hijo directo de la tarjeta, junto al nombre del cliente, porque las pruebas de la app
- *   reconocen el botón de cada pedido por ese nombre.
- * - Eliminar aparece solo en pedidos entregados o cancelados (ver [EstadoPedido.enCurso]) y avisa con
- *   [onPedirEliminar], que pide confirmar; no elimina directamente.
- * - "Ver historial" despliega con Fade In y Fade Out de [DURACION_FADE_MILLIS] una línea por cambio de estado,
- *   con su hora (ver [formatearHora]). Si está abierto es estado visual: se guarda en la tarjeta con
- *   `rememberSaveable` y la lista lo conserva por la clave de cada pedido.
- *
- * No decide si el cambio procede: solo avisa con [onAvanzar] y [onSolicitarCancelar], que reciben el id del pedido.
- * [onSolicitarCancelar] pide confirmar la cancelación; no cancela directamente.
- *
- * Si está [destacada], la tarjeta lleva un borde de 2 dp en el color primario. Además, todas las tarjetas
- * informan en su semántica si están seleccionadas, así los lectores de pantalla y las pruebas saben cuál
- * es la destacada.
- *
- * Con [soloLectura] (la vista del cliente) se ocultan avanzar, cancelar, eliminar y compartir; quedan los datos
- * del pedido y "Ver historial".
+ * Solo avisa con el id del pedido: [onAvanzar], [onSolicitarCancelar] y [onPedirEliminar] (estos dos piden
+ * confirmación). Si está [destacada] lleva borde primario y lo informa en su semántica como seleccionada.
+ * Con [soloLectura] (vista del cliente) solo quedan los datos y "Ver historial".
  */
 @Composable
 fun TarjetaPedido(
@@ -258,10 +241,7 @@ fun TarjetaPedido(
     }
 }
 
-/**
- * Botón para avanzar [pedido] a su siguiente estado. En preparación queda deshabilitado con
- * "Esperando repartidor" si no [hayRepartidorDisponible]; En camino siempre queda deshabilitado.
- */
+/** Botón para avanzar [pedido]; deshabilitado En camino, y En preparación si no [hayRepartidorDisponible]. */
 @Composable
 private fun BotonAvanzar(
     pedido: Pedido,

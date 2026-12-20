@@ -21,10 +21,9 @@ import cl.duoc.pmy2201.pizzeria.ui.viewmodel.EstadoRecuperacion
 import cl.duoc.pmy2201.pizzeria.ui.viewmodel.PasoRecuperacion
 
 /**
- * Pantalla para recuperar la contraseña, en dos pasos: [PasoRecuperacion.SOLICITAR] pide el código con el correo
- * y [PasoRecuperacion.RESTABLECER] cambia la contraseña con el código. El cambio de paso se anima con un fundido.
- * En ambos pasos se puede volver al login. Solo muestra [estado] y avisa los eventos; en el paso de restablecer
- * cada campo avisa [onPerderFoco] al salir de él.
+ * Pantalla para recuperar la contraseña: [PasoRecuperacion.SOLICITAR] pide el código con el correo y
+ * [PasoRecuperacion.RESTABLECER] cambia la contraseña con el código o permite pedir otro. El cambio de paso se anima
+ * con un fundido y en ambos se puede volver al login. Solo el paso de restablecer avisa [onPerderFoco].
  */
 @Composable
 fun PantallaRecuperacion(
@@ -91,8 +90,8 @@ private fun PasoSolicitar(
 }
 
 /**
- * Paso para cambiar la contraseña: aviso de código enviado, código, nueva contraseña y su confirmación.
- * Cada campo avisa [onPerderFoco] al salir de él.
+ * Paso para cambiar la contraseña: aviso de código enviado, código, nueva contraseña, confirmación
+ * y "Pedir otro código".
  */
 @Composable
 private fun PasoRestablecer(

@@ -213,7 +213,6 @@ class IntegracionViewModelsTest {
         observar(app.registro.disponibilidad)
         observar(app.consulta.productos)
         observar(app.consulta.disponibilidad)
-        observar(app.consulta.pedidos)
         observar(app.consulta.repartidores)
         observar(app.pedidos.pedidos)
         observar(app.pedidos.hayRepartidorDisponible)
@@ -260,7 +259,7 @@ class IntegracionViewModelsTest {
     }
 
     @Test
-    fun pedidoRegistradoSeReflejaEnMainYEnConsulta() = runTest(dispatcher) {
+    fun pedidoRegistradoSeReflejaEnMainPedidosClientesYConsulta() = runTest(dispatcher) {
         val app: App = crearApp()
         advanceUntilIdle()
 
@@ -273,7 +272,7 @@ class IntegracionViewModelsTest {
             ResumenDia(totalClientes = 1, totalPedidos = 1, nombreUltimoCliente = "Ana Pérez"),
             app.main.resumen.value
         )
-        assertEquals(listOf(registrado.pedido), app.consulta.pedidos.value)
+        assertEquals(listOf(registrado.pedido), app.pedidos.pedidos.value)
         assertEquals(listOf("Ana Pérez"), nombresDeClientes(app))
         assertEquals(
             mapOf<Producto, Boolean>(pepperoni to false, napolitana to true),
@@ -344,7 +343,7 @@ class IntegracionViewModelsTest {
             ResumenDia(totalClientes = 1, totalPedidos = 2, nombreUltimoCliente = "Ana Pérez"),
             app.main.resumen.value
         )
-        assertEquals(listOf(primero.pedido, segundo.pedido), app.consulta.pedidos.value)
+        assertEquals(listOf(primero.pedido, segundo.pedido), app.pedidos.pedidos.value)
         assertEquals(listOf("Ana Pérez"), nombresDeClientes(app))
         assertEquals(true, app.clientes.estado.value?.clientes?.single()?.frecuente)
     }
@@ -371,7 +370,7 @@ class IntegracionViewModelsTest {
             app.main.resumen.value
         )
         assertEquals(listOf("Bruno Soto"), nombresDeClientes(app))
-        assertEquals(emptyList<Pedido>(), app.consulta.pedidos.value)
+        assertEquals(emptyList<Pedido>(), app.pedidos.pedidos.value)
     }
 
     @Test
@@ -379,7 +378,7 @@ class IntegracionViewModelsTest {
         val app: App = crearApp()
         advanceUntilIdle()
         val resumenAntes: ResumenDia? = app.main.resumen.value
-        val pedidosAntes: List<Pedido>? = app.consulta.pedidos.value
+        val pedidosAntes: List<Pedido>? = app.pedidos.pedidos.value
         val clientesAntes: List<ClienteEnVista>? = app.clientes.estado.value?.clientes
         val disponibilidadAntes: Map<Producto, Boolean>? = app.consulta.disponibilidad.value
 
@@ -388,7 +387,7 @@ class IntegracionViewModelsTest {
 
         assertIs<ResultadoSolicitud.DatosInvalidos>(app.registro.ultimoResultado.value)
         assertEquals(resumenAntes, app.main.resumen.value)
-        assertEquals(pedidosAntes, app.consulta.pedidos.value)
+        assertEquals(pedidosAntes, app.pedidos.pedidos.value)
         assertEquals(clientesAntes, app.clientes.estado.value?.clientes)
         assertEquals(disponibilidadAntes, app.consulta.disponibilidad.value)
     }
@@ -417,6 +416,6 @@ class IntegracionViewModelsTest {
 
         assertEquals(ResultadoSolicitud.SinCapacidad(clienteAgregado = false), app.registro.ultimoResultado.value)
         assertEquals(resumenEnCapacidad, app.main.resumen.value)
-        assertEquals(PedidoService.CAPACIDAD_PEDIDOS_DIA, app.consulta.pedidos.value?.size)
+        assertEquals(PedidoService.CAPACIDAD_PEDIDOS_DIA, app.pedidos.pedidos.value?.size)
     }
 }

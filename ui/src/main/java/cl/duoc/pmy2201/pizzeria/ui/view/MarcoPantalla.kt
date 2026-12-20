@@ -44,40 +44,25 @@ import cl.duoc.pmy2201.pizzeria.ui.viewmodel.EtapaCarga
 import cl.duoc.pmy2201.pizzeria.ui.viewmodel.Pantalla
 
 /**
- * Duración, en milisegundos, de cada Fade In y Fade Out entre el indicador de carga y el contenido.
- * 400 ms es lo bastante largo para que el cambio se perciba como una transición suave y lo bastante corto
- * para no demorar al operador. También se usa como retraso del Fade In, para que el contenido empiece
- * a aparecer justo cuando el indicador terminó de desvanecerse y los dos no se vean superpuestos.
- * Las pantallas de cuenta la usan también en sus avisos y en el cambio de modo o de paso, para tener una sola
- * duración de fade en la app.
+ * Duración, en milisegundos, de todos los fundidos de la app. En [MarcoPantalla] también es el retraso del Fade In,
+ * para que el contenido aparezca cuando el indicador ya se desvaneció y no se vean superpuestos.
  */
 internal const val DURACION_FADE_MILLIS: Int = 400
 
 /**
- * Estructura común de una sección de la app: barra superior con el título y el menú de secciones,
- * y debajo el indicador de carga o el [contenido] de la sección [pantalla].
+ * Marco común de las secciones del operador: barra superior con título y menú, y debajo [IndicadorCarga]
+ * mientras [etapaCarga] no es [EtapaCarga.LISTA], o el [contenido] de la sección, que debe ocupar todo el espacio.
  *
- * Muestra una sola sección: cada sección vive en su propia Activity, que usa este marco con su [pantalla].
+ * - Título: en [Pantalla.INICIO] el mensaje de bienvenida; en las demás, [tituloDe] la sección.
+ * - Fuera de Inicio, una flecha llama a [onAtras]. El botón Atrás del sistema siempre llama a [onAtras], también
+ *   en Inicio, para que la Activity decida si vuelve a Inicio o cierra la app.
+ * - El menú, deshabilitado durante la carga, lista las [opcionesMenu] (avisa [onNavegar]) y al final
+ *   "Cerrar sesión" (avisa [onCerrarSesion]).
+ * - El contenido reserva el espacio del teclado: con edge-to-edge la ventana no se achica y el teclado taparía
+ *   el campo activo.
+ * - Con [snackbarHostState] muestra los Snackbars que lance quien llama.
  *
- * - Título: en [Pantalla.INICIO] el mensaje de bienvenida; en las demás, el título de la sección ([tituloDe]).
- * - Fuera de [Pantalla.INICIO] se muestra una flecha que llama a [onAtras]. El botón Atrás del sistema
- *   siempre llama a [onAtras], también en Inicio, para que quien llama decida qué hacer (volver a Inicio
- *   o salir de la app).
- * - El botón de menú abre un [DropdownMenu] con las [opcionesMenu]; al elegir una se cierra y se llama a [onNavegar].
- *   Queda deshabilitado mientras [etapaCarga] no es [EtapaCarga.LISTA].
- * - Al final del menú, separada de las secciones, la opción "Cerrar sesión" lo cierra y llama a [onCerrarSesion].
- * - Mientras [etapaCarga] no es [EtapaCarga.LISTA] se muestra [IndicadorCarga] en vez del contenido.
- * - El contenido reserva el espacio del teclado (`imePadding`, tras descontar con `consumeWindowInsets` lo que
- *   ya cubre el padding del [Scaffold]): con edge-to-edge la ventana no se achica al abrir el teclado, y sin esto
- *   el teclado taparía el campo que se está escribiendo.
- * - Si se entrega [snackbarHostState], el [Scaffold] muestra sus Snackbars; quien llama decide cuándo mostrarlos.
- *
- * El indicador y el contenido están en su propio [AnimatedVisibility], apilados, con Fade In y Fade Out
- * de [DURACION_FADE_MILLIS]. La transición es secuencial: el Fade In espera [DURACION_FADE_MILLIS] antes de
- * empezar, así al terminar la carga primero se desvanece el indicador y después aparece el contenido.
- *
- * Lo que se muestra lo entrega quien llama en [contenido], que debe ocupar todo el espacio disponible.
- * Así este composable no conoce los datos de las secciones: solo arma la estructura común.
+ * El indicador y el contenido se cambian con fundidos secuenciales de [DURACION_FADE_MILLIS].
  * Solo recuerda si el menú está abierto.
  */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -195,10 +180,7 @@ fun MarcoPantalla(
     }
 }
 
-/**
- * Vista previa de [MarcoPantalla] en el inicio, con la carga terminada; el contenido es [PantallaInicio]
- * sin errores y con el resumen en 0.
- */
+/** Vista previa de [MarcoPantalla] en Inicio, con la carga terminada y el resumen en 0. */
 @Preview(showBackground = true)
 @Composable
 fun MarcoPantallaPreview() {

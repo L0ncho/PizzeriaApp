@@ -5,9 +5,7 @@ import java.text.DecimalFormat
 import java.text.DecimalFormatSymbols
 import java.util.Locale
 
-/**
- * Formatea montos en pesos chilenos, sin decimales y con punto de miles (ej.: $11.990).
- */
+/** Formato de montos en pesos chilenos para mostrar en pantalla. */
 object FormatoMoneda {
 
     private val formato: DecimalFormat = DecimalFormat("#,##0", DecimalFormatSymbols(Locale.forLanguageTag("es-CL"))).apply {
@@ -15,10 +13,8 @@ object FormatoMoneda {
     }
 
     /**
-     * Formatea [monto], en pesos, como `$` seguido de la parte entera con punto como separador de miles
-     * y sin decimales; por ejemplo, `11990.0` → `"$11.990"`.
-     * Los decimales se redondean al entero más cercano y un `.5` exacto sube ([RoundingMode.HALF_UP]);
-     * por ejemplo, `11990.5` → `"$11.991"`.
+     * Formatea [monto] como `$` y la parte entera con punto de miles; por ejemplo, `11990.0` → `"$11.990"`.
+     * Los decimales se redondean al entero más cercano con [RoundingMode.HALF_UP].
      */
     fun formatear(monto: Double): String = "\$${formato.format(monto)}"
 }

@@ -13,10 +13,7 @@ import cl.duoc.pmy2201.pizzeria.service.ResultadoSolicitud
 import cl.duoc.pmy2201.pizzeria.ui.theme.PizzeriaAppTheme
 import cl.duoc.pmy2201.pizzeria.ui.viewmodel.EstadoFormulario
 
-/**
- * Pantalla para registrar un pedido: muestra [FormularioPedido] con desplazamiento vertical.
- * Recibe el mismo estado y los mismos eventos que el formulario.
- */
+/** Sección Nuevo pedido: [FormularioPedido] con desplazamiento vertical. */
 @Composable
 fun PantallaNuevoPedido(
     estado: EstadoFormulario,

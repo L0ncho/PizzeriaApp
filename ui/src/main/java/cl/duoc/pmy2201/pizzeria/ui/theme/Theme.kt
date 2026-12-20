@@ -45,12 +45,9 @@ private val FormasLimpias: Shapes = Shapes(
 )
 
 /**
- * Tema "limpio" de la app: fondo Harina (#F5F6F4), tarjetas y contenedores blancos, bordes grises
- * (#D5D9D4 y #E3E6E2), primario verde Albahaca, secundario Salvia y error RojoNonna.
- *
- * No usa color dinámico (Android 12+) ni esquema oscuro: la app es de uso interno y siempre debe verse
- * con los colores de la pizzería, de modo que estados como disponible/no disponible o la pizza seleccionada
- * se distingan igual en todos los equipos, sin depender del fondo de pantalla ni del modo del sistema.
+ * Tema de la app: fondo [Harina], tarjetas y contenedores blancos, primario [Albahaca], secundario [Salvia]
+ * y error [RojoNonna]. Sin color dinámico ni esquema oscuro, para que la app se vea con los colores de la
+ * pizzería y estados como disponible o seleccionada se distingan igual en todos los equipos.
  */
 @Composable
 fun PizzeriaAppTheme(content: @Composable () -> Unit) {

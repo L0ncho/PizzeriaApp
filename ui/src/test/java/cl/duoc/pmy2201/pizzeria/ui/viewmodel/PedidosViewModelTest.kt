@@ -139,6 +139,22 @@ class PedidosViewModelTest {
     }
 
     @Test
+    fun pedidosAgregadosEnElRepositorioSeMuestranEnOrdenDeRegistro() = runTest(dispatcher) {
+        val viewModel: PedidosViewModel = crearViewModel()
+        observar(viewModel.pedidos)
+        runCurrent()
+        val items: List<ItemPedido> = listOf(ItemPedido(producto = pepperoni, cantidad = 1))
+        val primerPedido: Pedido = Pedido(idPedido = 1, cliente = pedro, items = items, notas = null)
+        val segundoPedido: Pedido = Pedido(idPedido = 2, cliente = ana, items = items, notas = null)
+
+        pedidoRepository.agregar(primerPedido)
+        pedidoRepository.agregar(segundoPedido)
+        runCurrent()
+
+        assertEquals(listOf(primerPedido, segundoPedido), viewModel.pedidos.value)
+    }
+
+    @Test
     fun avanzarPublicaElPedidoEnSuNuevoEstado() = runTest(dispatcher) {
         val repartidores: RepartidorRepositoryFalso = crearRepartidores(disponible = true)
         val pedidoService: PedidoService = crearPedidoService(repartidores)

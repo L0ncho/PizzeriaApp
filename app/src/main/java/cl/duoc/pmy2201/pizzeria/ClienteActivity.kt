@@ -11,10 +11,9 @@ import cl.duoc.pmy2201.pizzeria.ui.view.RutaMisPedidos
 import cl.duoc.pmy2201.pizzeria.ui.viewmodel.MisPedidosViewModel
 
 /**
- * Activity del cliente con sesión iniciada. Crea [MisPedidosViewModel] con [fabricaMisPedidosViewModel] y muestra
- * [RutaMisPedidos], con sus pedidos en curso y anteriores.
- * Exige una sesión de cliente ([exigirRol]); el botón "Cerrar sesión" llama a [cerrarSesion].
- * Al abrirse por primera vez (sin estado guardado, así no se repite al rotar) notifica la promoción vigente.
+ * Activity "Mis pedidos" del cliente. Crea [MisPedidosViewModel] con [fabricaMisPedidosViewModel] y muestra
+ * [RutaMisPedidos]. Exige una sesión de cliente ([exigirRol]); "Cerrar sesión" llama a [cerrarSesion].
+ * Al abrirse, no al girar, notifica la promoción con [notificarPromocion].
  */
 class ClienteActivity : ComponentActivity() {
 

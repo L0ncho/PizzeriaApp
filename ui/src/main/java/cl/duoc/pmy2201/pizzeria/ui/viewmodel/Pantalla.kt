@@ -1,13 +1,12 @@
 package cl.duoc.pmy2201.pizzeria.ui.viewmodel
 
 /**
- * Secciones de la app entre las que navega el operador.
- * Cada sección se muestra en su propia Activity, así que la sección actual no se guarda en ningún ViewModel:
- * la define la Activity que está al frente. La interfaz avisa la sección elegida y la app abre su Activity.
+ * Secciones del operador, cada una en su propia Activity. La interfaz avisa la sección elegida y `:app`
+ * abre su Activity; la sección actual no se guarda en ningún ViewModel.
  */
 enum class Pantalla {
 
-    /** Pantalla de inicio. */
+    /** Inicio: resumen del día, accesos directos y avisos de carga. */
     INICIO,
 
     /** Formulario para registrar un pedido nuevo. */

@@ -37,10 +37,7 @@ import cl.duoc.pmy2201.pizzeria.service.FiltroPedidos
 import cl.duoc.pmy2201.pizzeria.ui.R
 import cl.duoc.pmy2201.pizzeria.ui.theme.PizzeriaAppTheme
 
-/**
- * Items de la lista antes de la primera tarjeta: el título, la búsqueda y los filtros. El aviso de lista vacía
- * aparece solo sin pedidos, así que nunca queda antes de una tarjeta.
- */
+/** Items antes de la primera tarjeta (título, búsqueda y filtros), para desplazarse hasta el pedido destacado. */
 private const val ITEMS_ANTES_DE_LOS_PEDIDOS: Int = 3
 
 /** Retorna el texto del chip de [filtro] en strings.xml. */
@@ -53,34 +50,20 @@ internal fun recursoFiltro(filtro: FiltroPedidos): Int = when (filtro) {
 }
 
 /**
- * Pantalla con los pedidos del día, con desplazamiento vertical: el título, el campo "Buscar por cliente",
- * un chip por cada [FiltroPedidos], un aviso si no hay pedidos que mostrar y una [TarjetaPedido] por pedido,
- * con los botones que admite su estado, el historial y el de compartir.
+ * Sección Pedidos: título, búsqueda por cliente, un chip por [FiltroPedidos] y una [TarjetaPedido] por pedido.
+ * [pedidos] ya viene filtrado; sin pedidos muestra "Aún no hay pedidos" o, con filtro o búsqueda, "Sin resultados".
  *
- * Solo muestra [pedidos], que ya vienen filtrados: la búsqueda y los chips avisan con [onCambiarBusqueda] y
- * [onCambiarFiltro]. Sin pedidos muestra "Aún no hay pedidos" si no hay filtro ni búsqueda, o "Sin resultados".
- * Los chips van en un FlowRow que no se desplaza, así la lista sigue siendo el único elemento desplazable.
+ * Cancelar abre antes un diálogo que indica si los ingredientes vuelven al inventario (Recepcionado) o no
+ * (En preparación); solo "Sí, cancelar" llama a [onCancelar]. El pedido por cancelar es estado visual y se guarda
+ * con `rememberSaveable`, así el diálogo sigue abierto al girar. Con [pedidoAEliminar] muestra el diálogo de
+ * eliminar: "Sí, eliminar" llama a [onConfirmarEliminar], y "No" o cerrarlo, a [onCancelarEliminar].
  *
- * Avanzar llama directo a [onAvanzar]. Cancelar abre antes un diálogo de confirmación que indica si los
- * ingredientes vuelven al inventario (Recepcionado) o no (En preparación); solo "Sí, cancelar" llama a [onCancelar].
- * El id del pedido por cancelar se guarda con `rememberSaveable`, así el diálogo sigue abierto al girar la pantalla.
- * Si ese pedido ya no está en [pedidos], el diálogo no se muestra.
- *
- * Eliminar avisa con [onPedirEliminar]; el pedido pendiente llega en [pedidoAEliminar] y abre un diálogo:
- * "Sí, eliminar" llama a [onConfirmarEliminar], y "No" o cerrarlo llaman a [onCancelarEliminar].
- *
- * Cuando cambia [idDestacado] y ese pedido está en [pedidos], la lista se desplaza con animación hasta su tarjeta,
- * que se muestra destacada. El índice del pedido también es clave del efecto, así el desplazamiento ocurre aunque
- * los pedidos lleguen después que el id.
+ * Cuando el pedido [idDestacado] está en la lista, se desplaza hasta su tarjeta, aunque los pedidos lleguen
+ * después que el id.
  *
  * @param hayRepartidorDisponible Si es false, los pedidos En preparación no pueden enviarse a reparto.
- * @param idDestacado Id del pedido que se muestra destacado, o null si no hay ninguno.
- * @param filtro Filtro elegido; su chip se muestra seleccionado.
- * @param busqueda Texto del campo de búsqueda.
- * @param pedidoAEliminar Id del pedido cuya eliminación espera confirmación, o null si no hay ninguno.
  * @param onAvanzar Se llama con el id del pedido que se quiere avanzar.
- * @param onCancelar Se llama con el id del pedido cuya cancelación se confirmó.
- * @param onCompartir Se llama con el texto del pedido que se quiere compartir, armado con [textoCompartirPedido].
+ * @param onCompartir Se llama con el texto del pedido armado con [textoCompartirPedido].
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable

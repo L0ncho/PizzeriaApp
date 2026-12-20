@@ -16,10 +16,9 @@ import cl.duoc.pmy2201.pizzeria.util.normalizarTelefono
 import java.security.SecureRandom
 
 /**
- * Configuración inicial del administrador, registro de clientes, inicio y cierre de sesión,
- * y recuperación de contraseña con un código temporal.
- * No guarda datos propios: usa [cuentaRepository], [sesionRepository] y [clienteService].
- * [reloj] entrega la hora actual en milisegundos, para calcular los bloqueos.
+ * Cuentas y sesión: configuración inicial del administrador, registro de clientes, inicio y cierre de sesión,
+ * y recuperación de contraseña con un código temporal. Las contraseñas y los códigos se guardan solo como hash.
+ * [reloj] entrega la hora actual en milisegundos, para los bloqueos y el vencimiento de los códigos.
  */
 class AutenticacionService(
     private val cuentaRepository: CuentaRepository,
@@ -28,13 +27,13 @@ class AutenticacionService(
     private val reloj: () -> Long
 ) {
 
-    /** Indica si falta crear la cuenta del administrador: no existe ninguna cuenta [Rol.PERSONAL]. */
+    /** Indica si falta crear la cuenta del administrador, es decir, si no hay ninguna cuenta [Rol.PERSONAL]. */
     fun requiereConfiguracionInicial(): Boolean = !cuentaRepository.existeCuentaCon(Rol.PERSONAL)
 
     /**
      * Crea la cuenta [Rol.PERSONAL] del administrador con [CORREO_ADMINISTRADOR], sin iniciar sesión.
      * Retorna [ResultadoCuenta.YaConfigurado] si ya hay una cuenta [Rol.PERSONAL], o [ResultadoCuenta.Invalido]
-     * con [ErrorCuenta.CONTRASENA_DEBIL] y [ErrorCuenta.CONTRASENAS_DISTINTAS] según correspondan.
+     * con los errores de [validarContrasena].
      */
     fun configurarAdministrador(contrasena: String, confirmacion: String): ResultadoCuenta {
         if (!requiereConfiguracionInicial()) return ResultadoCuenta.YaConfigurado
@@ -47,10 +46,10 @@ class AutenticacionService(
     }
 
     /**
-     * Registra un cliente con su cuenta [Rol.CLIENTE] y deja su sesión iniciada.
-     * Si hay datos inválidos retorna [ResultadoCuenta.Invalido] con todos los errores, a lo más uno por campo
-     * (el correo da, en este orden, [ErrorCuenta.CORREO_INVALIDO], [ErrorCuenta.CORREO_CORPORATIVO] o
-     * [ErrorCuenta.CORREO_EN_USO]), y no guarda nada.
+     * Crea una cuenta [Rol.CLIENTE], agrega al cliente (si ya existía uno igual, se conserva ese) y deja su sesión
+     * iniciada. Si hay datos inválidos retorna [ResultadoCuenta.Invalido] con todos los errores y no guarda nada;
+     * el correo da a lo más uno, en este orden: [ErrorCuenta.CORREO_INVALIDO], [ErrorCuenta.CORREO_CORPORATIVO]
+     * o [ErrorCuenta.CORREO_EN_USO].
      */
     fun registrarCliente(
         nombre: String,
@@ -95,7 +94,8 @@ class AutenticacionService(
 
     /**
      * Inicia la sesión de la cuenta con [correo] si [contrasena] es correcta.
-     * Un correo inexistente y una contraseña incorrecta dan el mismo [ResultadoLogin.Incorrecto].
+     * Un correo inexistente y una contraseña incorrecta dan el mismo [ResultadoLogin.Incorrecto]; con un correo
+     * inexistente igual se calcula un hash de relleno, para que el tiempo de respuesta no revele si la cuenta existe.
      * Al quinto intento fallido seguido la cuenta queda bloqueada 5 minutos y sus intentos vuelven a 0;
      * mientras está bloqueada se retorna [ResultadoLogin.Bloqueada] sin verificar la contraseña.
      */
@@ -134,8 +134,8 @@ class AutenticacionService(
     }
 
     /**
-     * Genera un código de recuperación de 6 dígitos para la cuenta con [correo], guarda solo su hash con
-     * vencimiento en 10 minutos (reemplaza cualquier código anterior) y lo retorna para entregarlo al usuario.
+     * Genera un código de recuperación de 6 dígitos para la cuenta con [correo] y lo retorna para entregarlo al
+     * usuario. Guarda solo su hash, con vencimiento en 10 minutos, y reemplaza cualquier código anterior.
      * Retorna null si [correo] está vacío o no tiene cuenta.
      */
     fun solicitarRecuperacion(correo: String): String? {
@@ -157,7 +157,7 @@ class AutenticacionService(
      * Cambia la contraseña de la cuenta con [correo] si [codigo] es su código de recuperación vigente.
      * Retorna [ResultadoCuenta.Invalido] con los errores de contraseña y [ErrorCuenta.CODIGO_INVALIDO] juntos.
      * Un código incorrecto suma un intento y al quinto se anula; uno correcto con contraseña inválida no se consume.
-     * Al restablecer se borra el código y se desbloquea la cuenta; no inicia sesión.
+     * Al restablecer cambia la sal, borra el código y desbloquea la cuenta; no inicia sesión.
      */
     fun restablecerContrasena(correo: String, codigo: String, nueva: String, confirmacion: String): ResultadoCuenta {
         val cuenta: Cuenta? = cuentaRepository.buscar(Cuenta.normalizarCorreo(correo))
@@ -203,7 +203,7 @@ class AutenticacionService(
     }
 
     /**
-     * Valida una contraseña y su confirmación, sin guardar nada: retorna [ErrorCuenta.CONTRASENA_DEBIL] y
+     * Valida una contraseña y su confirmación: retorna [ErrorCuenta.CONTRASENA_DEBIL] y
      * [ErrorCuenta.CONTRASENAS_DISTINTAS] según correspondan.
      */
     fun validarContrasena(contrasena: String, confirmacion: String): Set<ErrorCuenta> = buildSet {
@@ -277,7 +277,7 @@ class AutenticacionService(
         private const val LIMITE_CODIGO: Int = 1_000_000
         private const val DIGITOS_CODIGO: Int = 6
 
-        /** Sal de relleno: verificar contra ella cuando el correo no existe iguala el tiempo de respuesta y no lo revela. */
+        /** Sal para el hash de relleno de [iniciarSesion] cuando el correo no existe. */
         private const val SAL_RELLENO: String = "00000000000000000000000000000000"
 
         /** Hash de relleno que acompaña a [SAL_RELLENO]; ninguna contraseña lo produce en la práctica. */

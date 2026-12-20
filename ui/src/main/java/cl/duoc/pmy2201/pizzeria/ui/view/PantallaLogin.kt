@@ -25,9 +25,9 @@ import cl.duoc.pmy2201.pizzeria.ui.viewmodel.ModoLogin
 
 /**
  * Pantalla de login: en [ModoLogin.CONFIGURACION_INICIAL] crea la contraseña del administrador y en
- * [ModoLogin.INGRESO] ingresa con correo y contraseña. El cambio de modo se anima con un fundido.
- * Solo muestra [estado] y avisa los eventos; el aviso general va bajo el botón principal.
- * En la configuración inicial cada campo avisa [onPerderFoco] al salir de él; en el ingreso no.
+ * [ModoLogin.INGRESO] ingresa con correo y contraseña, con accesos a recuperar la contraseña y a registrarse.
+ * El cambio de modo se anima con un fundido y el aviso general va bajo el botón principal.
+ * Solo la configuración inicial avisa [onPerderFoco].
  */
 @Composable
 fun PantallaLogin(
@@ -71,10 +71,7 @@ fun PantallaLogin(
     }
 }
 
-/**
- * Formulario para crear la contraseña del administrador, con su correo en la explicación.
- * Cada campo avisa [onPerderFoco] al salir de él.
- */
+/** Formulario para crear la contraseña del administrador, con su correo en la explicación. */
 @Composable
 private fun ConfiguracionInicial(
     estado: EstadoLogin,

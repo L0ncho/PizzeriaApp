@@ -5,11 +5,8 @@ import android.net.Uri
 import android.provider.BaseColumns
 
 /**
- * Contrato de [PedidosProvider]: lo que una app externa necesita para consultar los pedidos del día
- * (autoridad, URI, columnas, tipos MIME y permiso de lectura).
- *
- * Los valores se entregan sin formato para que la otra app los procese: [ESTADO] es el nombre del enum
- * (por ejemplo, `EN_CAMINO`) y [TOTAL] es el número (`Double`), no el texto `$11.990`.
+ * Contrato de [PedidosProvider]: lo que una app externa necesita para consultar los pedidos del día.
+ * Los valores van sin formato para que la otra app los procese: [ESTADO] es el nombre del enum y [TOTAL] un número.
  */
 object ContratoPedidos {
 

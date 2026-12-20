@@ -13,18 +13,15 @@ open class Usuario(
     val telefono: String
 ) {
 
-    /**
-     * Convierte `+56931717552` en `"+56 (9) 3171-7552"` usando [formatearTelefono];
-     * si no tiene ese formato, lo retorna tal cual.
-     */
+    /** Retorna el [telefono] con el formato de [formatearTelefono], o tal cual si no está normalizado. */
     protected fun telefonoFormateado(): String = formatearTelefono(telefono)
 
-    /** Retorna el teléfono en el formato para mostrar (ver [telefonoFormateado]). */
+    /** Retorna el teléfono con el formato para mostrar (ver [telefonoFormateado]). */
     fun telefonoParaMostrar(): String = telefonoFormateado()
 
     /**
-     * Retorna una descripción de una línea con el [nombre] y el teléfono formateado (ver [telefonoFormateado]),
-     * por ejemplo `"Ana Pérez - Teléfono: +56 (9) 3171-7552"`. Las subclases la extienden con sus propios datos.
+     * Retorna una línea con la forma `"nombre - Teléfono: teléfono formateado"`. Las subclases agregan
+     * sus propios datos.
      */
     open fun describir(): String = "$nombre - Teléfono: ${telefonoFormateado()}"
 }

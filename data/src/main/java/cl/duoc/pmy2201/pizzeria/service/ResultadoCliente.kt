@@ -2,9 +2,7 @@ package cl.duoc.pmy2201.pizzeria.service
 
 import cl.duoc.pmy2201.pizzeria.model.Cliente
 
-/**
- * Resultado de intentar crear o editar un cliente.
- */
+/** Resultado de crear o editar un cliente en [GestionClientesService]. */
 sealed class ResultadoCliente {
 
     /**

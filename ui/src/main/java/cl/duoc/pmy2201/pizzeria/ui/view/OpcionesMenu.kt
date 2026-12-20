@@ -15,9 +15,8 @@ import cl.duoc.pmy2201.pizzeria.ui.viewmodel.Pantalla
 /**
  * Opción del menú de la barra superior que lleva a [pantalla].
  *
- * @property pantalla Pantalla a la que se navega al elegir la opción.
- * @property titulo Recurso del título de la sección, usado en el menú y en la barra superior.
- * @property icono Ícono que acompaña al título en el menú.
+ * @property titulo Recurso del título de la sección, usado en el menú, la barra superior y los accesos directos.
+ * @property icono Ícono que acompaña al título en el menú y en los accesos directos.
  */
 data class OpcionMenu(
     val pantalla: Pantalla,
@@ -26,8 +25,8 @@ data class OpcionMenu(
 )
 
 /**
- * Opciones del menú, una por cada [Pantalla] y en el orden del enum.
- * Se definen en un solo lugar para que la barra superior y el menú no repitan textos ni íconos.
+ * Opciones del menú, una por cada [Pantalla] y en el orden del enum. Es la única fuente de títulos e íconos
+ * del menú, la barra superior y los accesos directos de Inicio.
  */
 val opcionesMenu: List<OpcionMenu> = listOf(
     OpcionMenu(pantalla = Pantalla.INICIO, titulo = R.string.seccion_inicio, icono = Icons.Default.Home),
@@ -38,10 +37,7 @@ val opcionesMenu: List<OpcionMenu> = listOf(
     OpcionMenu(pantalla = Pantalla.PRODUCTOS, titulo = R.string.seccion_productos, icono = Icons.Default.ShoppingCart)
 )
 
-/**
- * Retorna las [opcionesMenu] que se muestran como accesos directos en [PantallaInicio], en el mismo orden.
- * Excluye [Pantalla.INICIO] porque el operador ya está en esa pantalla.
- */
+/** Retorna las [opcionesMenu] que van como accesos directos en [PantallaInicio]: todas menos la de Inicio. */
 fun accesosDirectos(): List<OpcionMenu> =
     opcionesMenu.filter { opcion: OpcionMenu -> opcion.pantalla != Pantalla.INICIO }
 

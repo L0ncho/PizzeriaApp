@@ -31,10 +31,10 @@ import cl.duoc.pmy2201.pizzeria.util.formatearTelefono
 import cl.duoc.pmy2201.pizzeria.util.normalizarTelefono
 
 /**
- * Paso 2 del formulario: el cliente de [estado] con "Cambiar datos", el tamaño (Mediana o Familiar con su recargo),
- * un [CuadroPizza] por producto en filas de 2, el total de pizzas, los errores de pizzas, la leyenda, las preferencias
- * de entrega, "Registrar" y el [mensaje] del último resultado.
- * "+" se deshabilita si la pizza no está disponible según [disponibilidad] o el total llegó a [RANGO_CANTIDAD_PIZZAS].
+ * Paso 2 del formulario: el cliente con "Cambiar datos", el tamaño (Familiar con su recargo), un [CuadroPizza] por
+ * producto en filas de 2, el total, los errores de pizzas, la leyenda ★, las preferencias de entrega, "Registrar"
+ * y el [mensaje] del último resultado. "+" se deshabilita si la pizza no está disponible o el total llegó al
+ * máximo de [RANGO_CANTIDAD_PIZZAS].
  */
 @Composable
 internal fun PasoElegirPizzas(

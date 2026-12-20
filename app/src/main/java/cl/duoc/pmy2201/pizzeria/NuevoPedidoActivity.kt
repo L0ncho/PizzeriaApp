@@ -13,7 +13,7 @@ import cl.duoc.pmy2201.pizzeria.ui.viewmodel.RegistroViewModel
 
 /**
  * Activity de Nuevo pedido. Crea [RegistroViewModel] con [fabricaRegistroViewModel] y muestra [RutaNuevoPedido].
- * Atrás vuelve a Inicio con [abrirPantalla], que trae al frente esta Activity al regresar sin perder el borrador.
+ * Atrás abre Inicio con [abrirPantalla] sin cerrar esta Activity, así al volver se conserva el borrador.
  * Exige una sesión del personal ([exigirRol]); "Cerrar sesión" del menú llama a [cerrarSesion].
  */
 class NuevoPedidoActivity : ComponentActivity() {

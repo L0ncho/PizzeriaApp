@@ -24,10 +24,7 @@ import cl.duoc.pmy2201.pizzeria.ui.R
 import cl.duoc.pmy2201.pizzeria.ui.theme.PizzeriaAppTheme
 import cl.duoc.pmy2201.pizzeria.ui.viewmodel.EtapaCarga
 
-/**
- * Retorna el recurso del mensaje que describe [etapa], o null en [EtapaCarga.LISTA], donde ya no hay
- * nada que informar.
- */
+/** Retorna el recurso del mensaje de [etapa], o null en [EtapaCarga.LISTA]. */
 @StringRes
 fun mensajeDe(etapa: EtapaCarga): Int? = when (etapa) {
     EtapaCarga.CARGANDO_DATOS -> R.string.cargando_datos
@@ -36,12 +33,8 @@ fun mensajeDe(etapa: EtapaCarga): Int? = when (etapa) {
 }
 
 /**
- * Indicador de progreso centrado, con el mensaje de la [etapa] de carga debajo (ver [mensajeDe]).
- *
- * Recuerda el último mensaje no nulo y lo muestra cuando [etapa] es [EtapaCarga.LISTA]. Al terminar la carga
- * el indicador sigue en pantalla mientras hace Fade Out, pero la etapa ya es LISTA y [mensajeDe] retorna null.
- * Sin ese recuerdo, el texto "Generando resumen..." desaparecería de golpe en lugar de desvanecerse junto
- * con la rueda. El recuerdo se actualiza en un [SideEffect] para no escribir estado durante la composición.
+ * Indicador de progreso centrado con el mensaje de la [etapa] debajo. En [EtapaCarga.LISTA] sigue mostrando
+ * el último mensaje, para que el texto se desvanezca junto con la rueda durante el fundido de salida.
  */
 @Composable
 fun IndicadorCarga(etapa: EtapaCarga, modifier: Modifier = Modifier) {

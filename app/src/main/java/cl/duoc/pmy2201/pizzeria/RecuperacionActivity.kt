@@ -17,14 +17,12 @@ import cl.duoc.pmy2201.pizzeria.ui.R as UiR
  * Activity de recuperación de contraseña. Crea [RecuperacionViewModel] con [fabricaRecuperacionViewModel]
  * y muestra [RutaRecuperacion].
  *
- * - Cuando [RecuperacionViewModel.codigoPorNotificar] publica un código, lo entrega con
- *   [notificarCodigoRecuperacion] y llama a [RecuperacionViewModel.codigoNotificado].
- * - Si llega con [EXTRA_CORREO] y [EXTRA_CODIGO] (al tocar la notificación, ver [intentRecuperacionConCodigo]),
- *   llama a [RecuperacionViewModel.abrirConCodigo]. Se revisa en [onCreate] solo si `savedInstanceState` es null,
- *   para no borrar lo escrito al girar la pantalla, y en [onNewIntent].
- * - Al restablecer la contraseña vuelve al login con [volverAlLogin] y el aviso de contraseña restablecida.
- * - Si falta el permiso de notificaciones, al abrirse muestra un Toast. Se avisa al abrir y no al pedir el código
- *   para que el aviso no revele si el correo tiene cuenta.
+ * - Entrega cada código de [RecuperacionViewModel.codigoPorNotificar] con [notificarCodigoRecuperacion].
+ * - Con [EXTRA_CORREO] y [EXTRA_CODIGO] (al tocar la notificación) pasa a restablecer con ambos escritos. Se revisa
+ *   en [onCreate] solo si `savedInstanceState` es null, para no borrar lo escrito al girar, y en [onNewIntent].
+ * - Al restablecer vuelve al login con el aviso de contraseña restablecida.
+ * - Sin permiso de notificaciones avisa con un Toast al abrirse y no al pedir el código, para no revelar si el
+ *   correo tiene cuenta.
  */
 class RecuperacionActivity : ComponentActivity() {
 

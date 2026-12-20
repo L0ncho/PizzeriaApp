@@ -3,21 +3,15 @@ package cl.duoc.pmy2201.pizzeria.data
 import cl.duoc.pmy2201.pizzeria.model.Producto
 import kotlinx.coroutines.flow.StateFlow
 
-/**
- * Acceso al catálogo de productos. Los datos se leen al llamar a [cargar]; antes de eso
- * [productos] y [erroresDeCarga] están vacíos.
- */
+/** Catálogo de productos, expuesto como [StateFlow] de solo lectura. Está vacío hasta llamar a [cargar]. */
 interface ProductoRepository {
 
-    /** Productos cargados correctamente; vacío hasta llamar a [cargar]. */
+    /** Productos cargados correctamente. */
     val productos: StateFlow<List<Producto>>
 
-    /**
-     * Lee el catálogo y publica los productos en [productos].
-     * Llamarla más de una vez no vuelve a leer los datos.
-     */
+    /** Lee el catálogo y lo publica; las llamadas siguientes no releen los datos. */
     fun cargar()
 
-    /** Devuelve los errores encontrados al cargar el catálogo; vacío hasta llamar a [cargar]. */
+    /** Retorna los errores de la carga; vacío hasta llamar a [cargar]. */
     fun erroresDeCarga(): List<String>
 }

@@ -3,10 +3,7 @@ package cl.duoc.pmy2201.pizzeria.data
 import cl.duoc.pmy2201.pizzeria.model.Cuenta
 import kotlinx.coroutines.flow.StateFlow
 
-/**
- * Guarda la sesión actual. Es la única fuente de verdad de quién está conectado: la expone como
- * [StateFlow] de solo lectura para que todos los que la consultan vean el mismo estado.
- */
+/** Sesión actual: quién está conectado, expuesto como [StateFlow] de solo lectura. */
 interface SesionRepository {
 
     /** Cuenta con la sesión iniciada, o null si no hay sesión. */

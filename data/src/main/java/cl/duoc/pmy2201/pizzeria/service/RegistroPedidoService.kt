@@ -12,8 +12,8 @@ import cl.duoc.pmy2201.pizzeria.util.esNombreValido
 import cl.duoc.pmy2201.pizzeria.util.normalizarTelefono
 
 /**
- * Registra pedidos a partir de los datos del formulario y entrega el resumen del día.
- * Coordina [ClienteService], para identificar o agregar al cliente, y [PedidoService], para registrar el pedido.
+ * Registra pedidos desde el formulario de Nuevo pedido y entrega el resumen del día. Usa [ClienteService]
+ * para identificar o agregar al cliente y [PedidoService] para registrar el pedido.
  */
 class RegistroPedidoService(
     private val clienteService: ClienteService,
@@ -21,22 +21,16 @@ class RegistroPedidoService(
 ) {
 
     /**
-     * Registra el pedido descrito en [solicitud]:
-     * - [ResultadoSolicitud.DatosInvalidos] con todos los campos inválidos, si hay alguno; no se registra nada.
-     *   Los datos del cliente se validan con [validarCliente]. Las pizzas con cantidad mayor que 0 en
-     *   [SolicitudPedido.cantidades] forman los items del pedido (las que tienen 0 se ignoran):
-     *   - [CampoPedido.PRODUCTO] si no queda ningún item.
-     *   - [CampoPedido.CANTIDAD] si hay items y alguna cantidad, o la suma de todas, no cumple [esCantidadValida].
-     *     No se marca cuando no hay items, para no repetir el error de [CampoPedido.PRODUCTO].
-     * - El pedido se registra con todos los items, todos con el [SolicitudPedido.tamano] de la solicitud.
-     * - Si el cliente no existe (ver [ClienteService.buscar]), se registra antes de intentar el pedido,
-     *   por lo que queda agregado aunque el pedido luego no se registre.
-     * - La dirección del formulario, sin espacios en los extremos, se usa como dirección de entrega del pedido.
-     *   Si el cliente ya estaba registrado, conserva su dirección original: pedir a otra dirección no la modifica.
-     * - [ResultadoSolicitud.Registrado] si el pedido se registró; el cliente es recurrente si ya tenía
-     *   al menos un pedido en el día antes de este.
-     * - [ResultadoSolicitud.SinStock] si faltan ingredientes, y [ResultadoSolicitud.SinCapacidad]
-     *   si se alcanzó la capacidad del día; ambos indican si el cliente fue agregado.
+     * Registra el pedido de [solicitud]. Las pizzas con cantidad mayor que 0 forman las líneas, todas con el
+     * tamaño de la solicitud.
+     * - [ResultadoSolicitud.DatosInvalidos] con todos los campos inválidos: los de [validarCliente],
+     *   [CampoPedido.PRODUCTO] si no hay ninguna pizza, o si no, [CampoPedido.CANTIDAD] si alguna cantidad o el
+     *   total no cumple [esCantidadValida]. No registra nada.
+     * - Si el cliente no existe (ver [ClienteService.buscar]), lo registra antes del pedido, así que queda
+     *   agregado aunque el pedido no se registre. Si ya existía, conserva su dirección.
+     * - La dirección del formulario es la dirección de entrega del pedido.
+     * - Retorna [ResultadoSolicitud.Registrado], [ResultadoSolicitud.SinStock] o [ResultadoSolicitud.SinCapacidad]
+     *   según el resultado de [PedidoService.registrarPedido].
      */
     fun registrar(solicitud: SolicitudPedido): ResultadoSolicitud {
         val telefono: String? = normalizarTelefono(solicitud.telefono)
@@ -93,13 +87,9 @@ class RegistroPedidoService(
     }
 
     /**
-     * Valida solo los datos del cliente y retorna los campos inválidos, o un conjunto vacío si todos son válidos.
-     * Solo puede retornar [CampoPedido.NOMBRE], [CampoPedido.TELEFONO], [CampoPedido.CORREO] y [CampoPedido.DIRECCION].
-     * Permite revisar al cliente antes de elegir la pizza; [registrar] usa estas mismas reglas.
-     * - Nombre: [esNombreValido].
-     * - Teléfono: debe poder normalizarse con [normalizarTelefono].
-     * - Correo: vacío o en blanco se considera "sin correo" y es válido; si no, [esCorreoValido].
-     * - Dirección: [esDireccionValida].
+     * Retorna los campos del cliente que no son válidos, para revisarlos antes de elegir las pizzas:
+     * nombre ([esNombreValido]), teléfono ([normalizarTelefono]), correo ([esCorreoValido]; vacío es válido
+     * y significa "sin correo") y dirección ([esDireccionValida]).
      */
     fun validarCliente(nombre: String, telefono: String, correo: String, direccion: String): Set<CampoPedido> {
         val correoRecortado: String = correo.trim()
@@ -111,9 +101,7 @@ class RegistroPedidoService(
         }
     }
 
-    /**
-     * Retorna el resumen del día: cantidad de clientes, cantidad de pedidos y nombre del último cliente registrado.
-     */
+    /** Retorna el resumen del día (ver [ResumenDia]). */
     fun resumen(): ResumenDia = ResumenDia(
         totalClientes = clienteService.clientesDelDia().size,
         totalPedidos = pedidoService.pedidosDelDia().size,

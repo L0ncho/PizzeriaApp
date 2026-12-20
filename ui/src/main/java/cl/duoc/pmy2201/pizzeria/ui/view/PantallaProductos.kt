@@ -21,9 +21,8 @@ import cl.duoc.pmy2201.pizzeria.ui.theme.PizzeriaAppTheme
 import cl.duoc.pmy2201.pizzeria.util.FormatoMoneda
 
 /**
- * Pantalla con la carta: cada producto en una tarjeta con su nombre, su precio formateado con [FormatoMoneda]
- * y si está disponible según [disponibilidad]. Un producto que no aparece en [disponibilidad] se muestra
- * como no disponible.
+ * Sección Productos: una tarjeta por producto de la carta con nombre, precio y disponibilidad. Un producto que
+ * no aparece en [disponibilidad] se muestra como no disponible.
  */
 @Composable
 fun PantallaProductos(

@@ -20,7 +20,8 @@ enum class PasoRecuperacion {
  * @property codigo Código de recuperación escrito en el formulario.
  * @property nueva Nueva contraseña escrita en el formulario.
  * @property confirmacion Confirmación de la nueva contraseña.
- * @property errores Errores del último intento que aún no se corrigen.
+ * @property errores Errores visibles: en [PasoRecuperacion.RESTABLECER] los de campos tocados, y en ambos pasos
+ * los del último envío que aún no se corrigen.
  * @property codigoEnviado Indica si se pidió un código; el aviso es el mismo exista o no la cuenta.
  * @property procesando Indica si hay una solicitud o un restablecimiento en curso.
  */

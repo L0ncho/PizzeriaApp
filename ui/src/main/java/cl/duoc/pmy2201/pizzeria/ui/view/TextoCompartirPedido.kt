@@ -8,14 +8,9 @@ import cl.duoc.pmy2201.pizzeria.ui.R
 import cl.duoc.pmy2201.pizzeria.util.FormatoMoneda
 
 /**
- * Retorna el texto con que se comparte [pedido], una línea por dato y en este orden: título con el número
- * del pedido, nombre del cliente, pizzas con su tamaño (ver [textoPizzas]), dirección de entrega, estado (ver [recursoEstado]),
- * repartidor (solo si tiene uno) y total formateado. La primera línea sirve como asunto.
- *
- * No incluye el teléfono ni el correo del cliente: el texto sale de la app hacia otras aplicaciones
- * y no debe exponer sus datos de contacto.
- *
- * Solo formatea para mostrar; recibe [contexto] para leer los textos de strings.xml.
+ * Retorna el texto con que se comparte [pedido], una línea por dato: título con el número (sirve de asunto),
+ * cliente, pizzas, dirección de entrega, estado, repartidor si tiene y total. Usa [contexto] para leer strings.xml.
+ * No incluye el teléfono ni el correo del cliente, porque el texto sale de la app.
  */
 fun textoCompartirPedido(pedido: Pedido, contexto: Context): String {
     val repartidor: Repartidor? = pedido.repartidor

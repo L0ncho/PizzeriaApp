@@ -9,15 +9,12 @@ import java.text.Collator
 import java.util.Locale
 
 /**
- * Mensaje para el operador después de intentar registrar un pedido.
+ * Mensaje para el operador después de intentar registrar un pedido. Guarda el recurso y sus argumentos en vez
+ * del texto final, para que [mensajeResultado] se pueda probar sin Android.
  *
- * Guarda el id del recurso de texto y sus argumentos en vez del texto final, para que se resuelva
- * con `stringResource` en la pantalla y [mensajeResultado] se pueda probar sin Android.
- *
- * @property texto Recurso de texto del mensaje.
- * @property argumentos Valores que reemplazan los marcadores del texto, en orden.
- * @property clienteFrecuente true si además se debe indicar que el cliente es frecuente.
- * @property esError true si el mensaje informa que el pedido no se registró.
+ * @property argumentos Valores de los marcadores del texto, en orden.
+ * @property clienteFrecuente true si además se indica que el cliente es frecuente.
+ * @property esError true si el pedido no se registró.
  */
 data class MensajeOperador(
     @StringRes val texto: Int,
@@ -29,9 +26,9 @@ data class MensajeOperador(
 /**
  * Convierte [resultado] en el mensaje para el operador:
  * - [ResultadoSolicitud.DatosInvalidos]: null, porque esos errores se muestran bajo cada campo.
- * - [ResultadoSolicitud.Registrado]: id del pedido, nombre del cliente y total formateado con [FormatoMoneda].
- * - [ResultadoSolicitud.SinStock] y [ResultadoSolicitud.SinCapacidad]: mensaje de error que indica si el cliente
- *   quedó agregado; en SinStock, con los ingredientes faltantes en orden alfabético y unidos con ", ".
+ * - [ResultadoSolicitud.Registrado]: id del pedido, cliente, total y si es frecuente.
+ * - [ResultadoSolicitud.SinStock] y [ResultadoSolicitud.SinCapacidad]: error que indica si el cliente quedó
+ *   agregado; SinStock, con los ingredientes faltantes en orden alfabético.
  */
 fun mensajeResultado(resultado: ResultadoSolicitud): MensajeOperador? = when (resultado) {
     is ResultadoSolicitud.DatosInvalidos -> null

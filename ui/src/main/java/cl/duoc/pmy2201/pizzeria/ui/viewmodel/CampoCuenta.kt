@@ -3,8 +3,8 @@ package cl.duoc.pmy2201.pizzeria.ui.viewmodel
 import cl.duoc.pmy2201.pizzeria.model.ErrorCuenta
 
 /**
- * Campos de los formularios de cuenta (crear cuenta, configuración inicial y restablecer contraseña).
- * [CONTRASENA] es también la nueva contraseña al restablecer.
+ * Campos de los formularios de cuenta (crear cuenta, configuración inicial y recuperación), usados para saber
+ * cuáles están tocados y bajo cuál va cada error. [CONTRASENA] es también la nueva contraseña al restablecer.
  */
 enum class CampoCuenta {
     NOMBRE,

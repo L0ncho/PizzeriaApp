@@ -15,9 +15,10 @@ import kotlinx.coroutines.launch
 import cl.duoc.pmy2201.pizzeria.ui.R as UiR
 
 /**
- * Recuerda al personal los pedidos que siguen en Recepcionado más de
- * [TiemposNotificaciones.MINUTOS_ESPERA_PREPARACION] minutos, con una notificación por pedido que, al tocarla,
- * abre ese pedido. Cada pedido se avisa una sola vez. La hora actual sale de [reloj], en milisegundos.
+ * Recuerda al personal los pedidos que siguen en Recepcionado más de [TiemposNotificaciones.MINUTOS_ESPERA_PREPARACION]
+ * minutos, con una notificación por pedido que al tocarla abre ese pedido. Cada pedido se avisa una sola vez.
+ *
+ * @param reloj Hora actual en milisegundos; se recibe por parámetro para las pruebas.
  */
 class RecordatorioPedidos(
     private val contexto: Context,
@@ -54,10 +55,7 @@ class RecordatorioPedidos(
             }
     }
 
-    /**
-     * Publica el recordatorio de [pedido] con el tag [TAG_RECORDATORIO], para no reemplazar la notificación de
-     * reparto del mismo pedido, que usa el mismo id.
-     */
+    /** Publica el recordatorio de [pedido] con [TAG_RECORDATORIO], para no reemplazar su aviso de reparto, de igual id. */
     private fun notificar(pedido: Pedido) {
         val notificacion: Notification = NotificationCompat.Builder(contexto, CANAL_RECORDATORIOS)
             .setSmallIcon(R.drawable.ic_notificacion_reparto)

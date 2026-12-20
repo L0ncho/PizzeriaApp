@@ -5,13 +5,10 @@ import java.io.IOException
 import java.io.InputStream
 
 /**
- * Lee archivos CSV (UTF-8, separador `;`, con encabezado).
+ * Lee archivos CSV en UTF-8, separados por `;` y con encabezado.
  *
- * La fuente de los archivos se recibe por parámetro en [abrirArchivo]: por defecto
- * se abren desde los resources del classpath; en Android se pueden abrir desde assets.
- *
- * @param abrirArchivo función que recibe el nombre del archivo y devuelve su flujo,
- * o `null` si no existe.
+ * @param abrirArchivo Retorna el flujo del archivo con ese nombre, o null si no existe. Por defecto lo busca
+ * en los resources del classpath; la app lo abre desde `assets`, porque `:data` no depende de Android.
  */
 class LectorCsv(
     private val abrirArchivo: (String) -> InputStream? = { nombre: String ->
@@ -20,12 +17,9 @@ class LectorCsv(
 ) {
 
     /**
-     * Lee [nombreArchivo] usando la fuente recibida en [abrirArchivo]
-     * (por defecto, resources del classpath; en Android, assets).
-     *
-     * Quita el BOM si existe, descarta las líneas vacías, salta el encabezado
-     * y separa cada línea por `;` quitando espacios de cada valor.
-     * No lanza excepciones: los problemas se informan en [ResultadoLectura.errores].
+     * Lee [nombreArchivo] y retorna sus filas sin el encabezado ni las líneas en blanco, con cada valor sin
+     * espacios en los extremos. Quita el BOM si existe. No lanza excepciones: si el archivo no existe o no se
+     * puede leer, retorna cero filas y el problema en [ResultadoLectura.errores].
      */
     fun leer(nombreArchivo: String): ResultadoLectura {
         val flujo: InputStream? = abrirArchivo(nombreArchivo)

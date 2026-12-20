@@ -19,10 +19,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import cl.duoc.pmy2201.pizzeria.ui.R
 
-/**
- * Mensaje del último resultado, con "Cliente frecuente" en otra línea si aplica
- * y en color de error si el pedido no se registró.
- */
+/** Mensaje del último registro, con "Cliente frecuente" debajo si aplica y en color de error si no se registró. */
 @Composable
 internal fun TextoMensaje(mensaje: MensajeOperador) {
     val colorMensaje: Color = if (mensaje.esError) MaterialTheme.colorScheme.error else Color.Unspecified
@@ -41,11 +38,8 @@ internal fun TextoMensaje(mensaje: MensajeOperador) {
 }
 
 /**
- * Campo de texto del formulario con su etiqueta y, si [conError] es true, el texto [error] bajo el campo.
- * Con [habilitado] en false se muestra sin permitir cambios.
- *
- * Llama a [alPerderFoco] cada vez que el campo pasa de tener el foco a no tenerlo. Se recuerda si tuvo el foco
- * porque `onFocusChanged` también avisa "sin foco" al componerse, y eso no debe contar como perderlo.
+ * Campo de texto con su etiqueta y, si [conError], el texto [error] bajo el campo.
+ * Llama a [alPerderFoco] cada vez que pierde el foco; el "sin foco" inicial al componerse no cuenta.
  */
 @Composable
 internal fun CampoTexto(

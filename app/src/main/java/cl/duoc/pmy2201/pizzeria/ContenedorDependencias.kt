@@ -28,12 +28,11 @@ import java.io.IOException
 import java.io.InputStream
 
 /**
- * Crea una sola instancia de cada repositorio y servicio de la app y las conecta entre sí.
- * Los ViewModels reciben de aquí sus dependencias, así todos trabajan sobre los mismos repositorios,
- * que son la única fuente de verdad de los datos.
+ * Crea una sola instancia de cada repositorio y servicio y las conecta entre sí; es el único lugar que conoce las
+ * implementaciones concretas. Todos los ViewModels y componentes trabajan sobre los mismos repositorios.
  *
- * @param assetManager Assets de donde el [LectorCsv] abre los archivos CSV. Debe ser el de la aplicación,
- * no el de una Activity, porque el lector queda guardado en los repositorios y viven tanto como la app.
+ * @param assetManager Assets de donde se leen los CSV. Debe ser el de la aplicación: el lector queda guardado en
+ * los repositorios, y el de una Activity la retendría después de una rotación.
  * @param preferenciasCuentas Preferencias donde se guardan las cuentas de acceso.
  */
 class ContenedorDependencias(assetManager: AssetManager, preferenciasCuentas: SharedPreferences) {
@@ -90,7 +89,7 @@ class ContenedorDependencias(assetManager: AssetManager, preferenciasCuentas: Sh
     private val asignacionRepartidorService: AsignacionRepartidorService =
         AsignacionRepartidorService(repartidorRepository)
 
-    /** Registro de pedidos, cambios de estado (avanzar y cancelar), eliminación y listado con filtro. */
+    /** Registro, cambios de estado, eliminación y consultas de pedidos. */
     val pedidoService: PedidoService = PedidoService(
         inventarioService = inventarioService,
         asignacionRepartidorService = asignacionRepartidorService,

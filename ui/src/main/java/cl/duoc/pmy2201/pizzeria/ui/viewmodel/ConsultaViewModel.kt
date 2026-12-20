@@ -14,11 +14,8 @@ import cl.duoc.pmy2201.pizzeria.service.PedidoService
 import kotlinx.coroutines.flow.combine
 
 /**
- * Estado de las pantallas de consulta: Productos y Repartidores (y la lista de pedidos).
- *
- * Solo consulta: no tiene acciones ni cálculos propios. Cada dato se toma de los repositorios, que son
- * la única fuente de verdad, y se convierte a `LiveData`; por eso se actualiza solo aunque el cambio
- * lo haga otro ViewModel. Como vienen de flujos, los `LiveData` solo emiten mientras tienen un observador activo.
+ * Estado de las secciones de solo consulta, Productos y Repartidores. Sin acciones: cada dato sale de los
+ * repositorios, así que se actualiza solo aunque el cambio lo haga otro ViewModel o `EntregaService`.
  */
 class ConsultaViewModel(
     productoRepository: ProductoRepository,
@@ -32,19 +29,15 @@ class ConsultaViewModel(
     val productos: LiveData<List<Producto>> = productoRepository.productos.asLiveData()
 
     /**
-     * Indica, para cada producto de la carta, si el inventario alcanza para preparar al menos una unidad.
-     * Se publica de nuevo con [InventarioService.disponibilidadEnVivo] cada vez que cambian los productos o el inventario.
+     * Si el inventario alcanza para preparar al menos una unidad de cada producto, según
+     * [InventarioService.disponibilidadEnVivo]; se recalcula cada vez que cambian los productos o el inventario.
      */
     val disponibilidad: LiveData<Map<Producto, Boolean>> =
         inventarioService.disponibilidadEnVivo(productoRepository.productos).asLiveData()
 
-    /** Pedidos registrados en el día, en orden de registro. */
-    val pedidos: LiveData<List<Pedido>> = pedidoRepository.pedidos.asLiveData()
-
     /**
-     * Repartidores con el id del pedido que llevan, según [PedidoService.pedidoEnRepartoDe].
-     * Se publica de nuevo cada vez que cambian los repartidores o los pedidos, porque al enviar a reparto
-     * o entregar cambian ambos.
+     * Repartidores con el id del pedido que llevan, según [PedidoService.pedidoEnRepartoDe]. Se recalcula cuando
+     * cambian los repartidores o los pedidos, porque al enviar a reparto o entregar cambian ambos.
      */
     val repartidores: LiveData<List<RepartidorEnVista>> =
         combine(repartidorRepository.repartidores, pedidoRepository.pedidos) {

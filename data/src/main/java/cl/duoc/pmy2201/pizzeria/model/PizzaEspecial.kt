@@ -1,7 +1,7 @@
 package cl.duoc.pmy2201.pizzeria.model
 
 /**
- * Pizza especial del menú; su categoría siempre es [Categoria.PIZZA] y no califica para promociones especiales.
+ * Pizza especial del menú, de categoría [Categoria.PIZZA]. No es promocionable: no recibe la promoción especial.
  *
  * @param nombre Nombre de la pizza.
  * @param precio Precio unitario, con IVA incluido.

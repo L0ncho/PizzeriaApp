@@ -9,9 +9,10 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
 /**
- * Repositorio de productos que lee `pizzas.csv` y `recetas.csv` una sola vez, al llamar a [cargar],
- * y mantiene los datos en memoria. Publica los productos en un [MutableStateFlow] privado, expuesto
- * con [asStateFlow].
+ * [ProductoRepository] que lee `pizzas.csv` (`nombre;precio;tipo`) y `recetas.csv` (`pizza;ingrediente;cantidad`)
+ * y mantiene el catálogo en memoria. El tipo es `Clasica`, `Especial` o `DeLaCasa`, sin distinguir mayúsculas;
+ * el precio y las cantidades deben ser mayores que 0. Se omiten, y se informan en [erroresDeCarga], las filas
+ * inválidas, las pizzas sin receta, las repetidas (ver [Producto.equals]) y los ingredientes repetidos de una receta.
  */
 class ProductoRepositoryCsv(
     private val lectorCsv: LectorCsv = LectorCsv()
@@ -25,8 +26,8 @@ class ProductoRepositoryCsv(
     override val productos: StateFlow<List<Producto>> = _productos.asStateFlow()
 
     /**
-     * Lee los archivos la primera vez y publica los productos. Es sincronizada porque se llama desde un hilo
-     * de fondo y más de un ViewModel puede pedir la carga; así los archivos nunca se leen dos veces.
+     * Lee los archivos solo la primera vez. Es sincronizada porque la carga inicial puede pedirse desde dos hilos
+     * a la vez (al iniciar la app y desde Inicio); así los archivos nunca se leen dos veces.
      */
     @Synchronized
     override fun cargar() {
@@ -100,10 +101,7 @@ class ProductoRepositoryCsv(
             }
     }
 
-    /**
-     * Crea la pizza según [FilaPizza.tipo], sin distinguir mayúsculas.
-     * Retorna null si el tipo no es [TIPO_CLASICA], [TIPO_ESPECIAL] ni [TIPO_DE_LA_CASA].
-     */
+    /** Crea la pizza según [FilaPizza.tipo], sin distinguir mayúsculas, o retorna null si el tipo no existe. */
     private fun crearPizza(filaPizza: FilaPizza, receta: Map<String, Int>): Producto? =
         when (filaPizza.tipo.lowercase()) {
             TIPO_CLASICA.lowercase() ->

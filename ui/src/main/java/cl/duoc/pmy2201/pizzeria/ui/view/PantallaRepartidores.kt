@@ -23,13 +23,9 @@ import cl.duoc.pmy2201.pizzeria.util.FormatoDistancia
 import cl.duoc.pmy2201.pizzeria.util.formatearTelefono
 
 /**
- * Pantalla con los repartidores, cada uno en una tarjeta con su código y nombre, su teléfono formateado
- * con [formatearTelefono], su distancia con coma decimal ([FormatoDistancia]) y su estado:
- * - Disponible, en color primario.
- * - "En reparto" y el número del pedido que lleva, si no está disponible y lleva un pedido.
- * - "No disponible", si no está disponible y no lleva pedido (por ejemplo, un repartidor que ya parte ocupado).
- *
- * Si no hay repartidores muestra un aviso, con el mismo estilo que el de [PantallaClientes].
+ * Sección Repartidores: una tarjeta por repartidor con código, nombre, teléfono, distancia y estado, o un aviso
+ * si no hay ninguno. El estado es "Disponible", "En reparto" con el número del pedido que lleva, o "No disponible"
+ * si no lleva pedido (por ejemplo, uno que ya parte ocupado).
  */
 @Composable
 fun PantallaRepartidores(repartidores: List<RepartidorEnVista>, modifier: Modifier = Modifier) {

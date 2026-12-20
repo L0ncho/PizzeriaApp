@@ -30,9 +30,9 @@ private const val SIMBOLO_AGREGAR: String = "+"
 private const val OPACIDAD_NO_DISPONIBLE: Float = 0.4f
 
 /**
- * Cuadro de una pizza con su nombre, precio (con " ★" si es promocionable), si está disponible y una fila
- * para quitar o agregar unidades. Si tiene [cantidad] mayor que 0 se destaca con borde y fondo del color
- * primario; si no está [disponible] se ve atenuado. "−" se deshabilita en 0 y "+" cuando no [puedeAgregar].
+ * Cuadro de una pizza: nombre, precio (con " ★" si es promocionable), disponibilidad y botones "−" y "+".
+ * Elegida (con [cantidad] mayor que 0) se destaca con borde y fondo primario; no [disponible], se ve atenuada.
+ * "−" se deshabilita en 0 y "+" cuando no [puedeAgregar].
  */
 @Composable
 internal fun CuadroPizza(

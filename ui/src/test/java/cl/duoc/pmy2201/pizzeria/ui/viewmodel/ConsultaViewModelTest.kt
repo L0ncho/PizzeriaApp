@@ -6,7 +6,6 @@ import androidx.lifecycle.Observer
 import cl.duoc.pmy2201.pizzeria.data.PedidoRepositoryEnMemoria
 import cl.duoc.pmy2201.pizzeria.model.Cliente
 import cl.duoc.pmy2201.pizzeria.model.ItemPedido
-import cl.duoc.pmy2201.pizzeria.model.Pedido
 import cl.duoc.pmy2201.pizzeria.model.PizzaClasica
 import cl.duoc.pmy2201.pizzeria.model.Producto
 import cl.duoc.pmy2201.pizzeria.model.Repartidor
@@ -58,13 +57,6 @@ class ConsultaViewModelTest {
         telefono = "+56931717552",
         correo = "ana@example.com",
         direccion = "Av. Siempre Viva 123"
-    )
-
-    private val pedro: Cliente = Cliente(
-        nombre = "Pedro Soto",
-        telefono = "+56987654321",
-        correo = "pedro@example.com",
-        direccion = "Calle Falsa 456"
     )
 
     private val inventarioRepository: InventarioRepositoryFalso = InventarioRepositoryFalso(
@@ -120,13 +112,6 @@ class ConsultaViewModelTest {
         quitarObservadores.add { liveData.removeObserver(observador) }
     }
 
-    private fun crearPedido(idPedido: Int, cliente: Cliente): Pedido = Pedido(
-        idPedido = idPedido,
-        cliente = cliente,
-        items = listOf(ItemPedido(producto = pepperoni, cantidad = 1)),
-        notas = null
-    )
-
     @Test
     fun productosMuestraLosProductosDelRepositorio() = runTest(dispatcher) {
         val viewModel: ConsultaViewModel = crearViewModel()
@@ -157,21 +142,6 @@ class ConsultaViewModelTest {
         runCurrent()
 
         assertEquals(mapOf<Producto, Boolean>(pepperoni to false, napolitana to false), viewModel.disponibilidad.value)
-    }
-
-    @Test
-    fun pedidosAgregadosEnElRepositorioSeMuestranEnOrdenDeRegistro() = runTest(dispatcher) {
-        val viewModel: ConsultaViewModel = crearViewModel()
-        observar(viewModel.pedidos)
-        runCurrent()
-        val primerPedido: Pedido = crearPedido(idPedido = 1, cliente = pedro)
-        val segundoPedido: Pedido = crearPedido(idPedido = 2, cliente = ana)
-
-        pedidoRepository.agregar(primerPedido)
-        pedidoRepository.agregar(segundoPedido)
-        runCurrent()
-
-        assertEquals(listOf(primerPedido, segundoPedido), viewModel.pedidos.value)
     }
 
     @Test

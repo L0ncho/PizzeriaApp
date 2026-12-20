@@ -27,31 +27,21 @@ import kotlinx.coroutines.launch
 import cl.duoc.pmy2201.pizzeria.ui.R as UiR
 
 /**
- * Servicio que simula el reparto de los pedidos En camino: espera [DURACION_REPARTO_MILLIS], avanza el pedido
- * a Entregado con [PedidoService.avanzarEstado] (su repartidor vuelve a quedar disponible) y avisa con notificaciones:
- * en camino, próximo a entregar (a los [TiemposNotificaciones.AVISO_PROXIMO_A_ENTREGAR_MILLIS]) y entregado.
- * Se inicia con [crearIntent], que lleva el id del pedido en [EXTRA_ID_PEDIDO]. Si ese pedido ya tiene un reparto
- * activo, no se crea otro. Puede llevar varios repartos a la vez.
+ * Servicio que simula el reparto de los pedidos En camino: tras [DURACION_REPARTO_MILLIS] avanza el pedido a
+ * Entregado con [PedidoService.avanzarEstado] (su repartidor vuelve a quedar disponible) y avisa en camino,
+ * próximo a entregar y entregado. Se inicia con [crearIntent]; puede llevar varios repartos a la vez y no duplica
+ * el de un pedido que ya tiene uno activo.
  *
- * Es un servicio en primer plano (foreground) para que el reparto siga aunque el operador salga de la app:
- * un servicio en segundo plano común puede ser detenido por el sistema en cualquier momento. A cambio, Android
- * exige mostrar una notificación fija mientras corre, que indica cuántos repartos hay en curso.
- * El tipo es `dataSync` porque el servicio solo actualiza datos de la app (el estado de los pedidos), sin usar
- * ubicación, cámara ni otro recurso con un tipo propio; desde Android 14 todo servicio en primer plano declara
- * un tipo.
+ * - **En primer plano**, para que el reparto siga aunque el operador salga de la app; a cambio muestra una
+ *   notificación fija con los repartos en curso. Tipo `dataSync`, porque solo actualiza el estado de los pedidos.
+ * - **[Service.START_NOT_STICKY]**: los pedidos viven en memoria, así que si el sistema mata el proceso no tiene
+ *   sentido reanudar los repartos.
+ * - Las esperas corren en un scope con [Dispatchers.Main], así los cambios de estado ocurren en el hilo principal,
+ *   igual que desde la interfaz. Se cancela en [onDestroy].
+ * - Android lo crea con su constructor vacío, así que toma [PedidoService] del contenedor de [PizzeriaApplication].
  *
- * Los pedidos viven solo en memoria: si el sistema mata el proceso, se pierden los pedidos y los repartos
- * pendientes, que no se reanudan. Por eso `onStartCommand` retorna [Service.START_NOT_STICKY].
- *
- * Las esperas corren en un scope propio con [Dispatchers.Main]: `delay` no bloquea el hilo, y los cambios
- * de estado se hacen en el hilo principal, igual que desde la interfaz. El scope se cancela en [onDestroy].
- *
- * Android crea el servicio con su constructor vacío, así que no puede recibir dependencias por constructor:
- * igual que las Activities, toma [PedidoService] del [ContenedorDependencias] de [PizzeriaApplication].
- *
- * Las notificaciones de cada pedido usan el id del pedido como id de notificación (cada aviso reemplaza al anterior)
- * y, al tocarlas, abren ese pedido con [alTocarAbrirPedido]. Si en API 33+
- * no está concedido [Manifest.permission.POST_NOTIFICATIONS], no se publican, pero el reparto se completa igual.
+ * Cada aviso de un pedido usa su id como id de notificación (reemplaza al anterior) y al tocarlo abre el pedido.
+ * Sin [Manifest.permission.POST_NOTIFICATIONS] no se publican, pero el reparto se completa igual.
  */
 class EntregaService : Service() {
 
@@ -110,8 +100,8 @@ class EntregaService : Service() {
     }
 
     /**
-     * Pone el servicio en primer plano con la notificación fija, o la actualiza si ya lo estaba. Se actualiza con
-     * [ServiceCompat.startForeground] y no con `notify`, para que no dependa del permiso de notificaciones.
+     * Pone el servicio en primer plano con la notificación fija, o la actualiza. Usa [ServiceCompat.startForeground]
+     * y no `notify`, para no depender del permiso de notificaciones.
      */
     private fun mostrarNotificacionServicio() {
         val notificacion: Notification = NotificationCompat.Builder(this, CANAL_REPARTOS)
@@ -131,11 +121,8 @@ class EntregaService : Service() {
     }
 
     /**
-     * Publica la notificación de [pedido] con el texto [idTexto] (número del pedido y nombre del cliente).
-     * Al tocarla abre el pedido con su enlace. No hace nada si en API 33+ falta el permiso de notificaciones.
-     *
-     * Usa prioridad alta para que se muestre flotando (heads-up) en API < 26, donde no hay canales; desde API 26
-     * eso lo define la importancia alta del canal [CANAL_REPARTOS] y la prioridad se ignora.
+     * Publica la notificación de [pedido] con el texto [idTexto] (número del pedido y cliente); al tocarla abre el
+     * pedido con [alTocarAbrirPedido]. La prioridad alta la hace flotar en API < 26, donde no hay canales.
      */
     private fun publicarNotificacionPedido(pedido: Pedido, @StringRes idTexto: Int) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
@@ -165,10 +152,7 @@ class EntregaService : Service() {
         /** Extra del intent con el id del pedido que sale a reparto. */
         const val EXTRA_ID_PEDIDO: String = "cl.duoc.pmy2201.pizzeria.extra.ID_PEDIDO"
 
-        /**
-         * Id de la notificación fija del servicio. Las de pedido usan el id del pedido (1 a 100, y desde 1001
-         * los combinados), así que este valor no se repite con ellas.
-         */
+        /** Id de la notificación fija; no se repite con los de pedido (1 a 100, y desde 1001 los combinados). */
         private const val ID_NOTIFICACION_SERVICIO: Int = Int.MAX_VALUE
 
         /** Intent para iniciar el reparto del pedido [idPedido] con `ContextCompat.startForegroundService`. */

@@ -2,9 +2,7 @@ package cl.duoc.pmy2201.pizzeria.service
 
 import cl.duoc.pmy2201.pizzeria.model.Cuenta
 
-/**
- * Resultado de intentar iniciar sesión.
- */
+/** Resultado de [AutenticacionService.iniciarSesion]. */
 sealed class ResultadoLogin {
 
     /**
@@ -18,7 +16,7 @@ sealed class ResultadoLogin {
     object Incorrecto : ResultadoLogin()
 
     /**
-     * La cuenta está bloqueada por demasiados intentos fallidos.
+     * La cuenta está bloqueada por intentos fallidos, o quedó bloqueada con este intento.
      *
      * @property minutosRestantes Minutos que faltan para el desbloqueo, redondeados hacia arriba.
      */

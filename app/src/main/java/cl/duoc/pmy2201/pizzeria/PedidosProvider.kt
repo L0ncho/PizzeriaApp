@@ -16,12 +16,11 @@ private const val CODIGO_LISTA: Int = 1
 private const val CODIGO_ITEM: Int = 2
 
 /**
- * Content Provider de solo lectura que comparte los pedidos del día con otras apps de la pizzería,
- * según [ContratoPedidos]. Lo protege el permiso [ContratoPedidos.PERMISO_LECTURA].
+ * Content Provider de solo lectura que comparte los pedidos del día con otras apps de la pizzería, según
+ * [ContratoPedidos]. Está exportado, pero lo protege [ContratoPedidos.PERMISO_LECTURA], de nivel `signature`
+ * porque entrega teléfonos de clientes: solo lo obtienen las apps firmadas con la misma llave. No entrega el correo.
  *
- * Los pedidos se leen del `pedidoRepository` del [ContenedorDependencias]. Como esos datos viven solo en
- * memoria, si el proceso de la app arrancó únicamente para atender la consulta, la lista viene vacía.
- * No entrega el correo del cliente: solo las columnas de [ContratoPedidos.COLUMNAS].
+ * Los pedidos viven solo en memoria: si el proceso arrancó únicamente para atender la consulta, la lista viene vacía.
  */
 class PedidosProvider : ContentProvider() {
 
@@ -37,14 +36,10 @@ class PedidosProvider : ContentProvider() {
     override fun onCreate(): Boolean = true
 
     /**
-     * Retorna un cursor con las columnas de [projection] (o todas las de [ContratoPedidos.COLUMNAS] si es null):
-     * todos los pedidos con `/pedidos`, o solo el del id con `/pedidos/{id}` (cursor vacío si no existe).
-     *
-     * [selection], [selectionArgs] y [sortOrder] se ignoran: los pedidos se entregan siempre completos y
-     * en orden de registro.
-     *
-     * Las columnas se validan antes de leer los pedidos, para que una columna inexistente falle siempre,
-     * aunque la consulta no tenga filas que entregar.
+     * Retorna un cursor con las columnas de [projection] (todas si es null): todos los pedidos con `/pedidos`, o el
+     * del id con `/pedidos/{id}` (vacío si no existe). [selection], [selectionArgs] y [sortOrder] se ignoran: se
+     * entregan completos y en orden de registro. Las columnas se validan antes de leer, para que una inexistente
+     * falle aunque no haya filas.
      *
      * @throws IllegalArgumentException si [uri] no es de este provider o si [projection] pide una columna que no existe.
      */
@@ -80,10 +75,7 @@ class PedidosProvider : ContentProvider() {
         else -> null
     }
 
-    /**
-     * No se permite: el provider es de solo lectura. Los pedidos se crean solo con los servicios de la app,
-     * que aplican las reglas de negocio.
-     */
+    /** No se permite: los pedidos se crean solo con los servicios de la app, que aplican las reglas de negocio. */
     override fun insert(uri: Uri, values: ContentValues?): Uri? =
         throw UnsupportedOperationException("El provider de pedidos es de solo lectura")
 

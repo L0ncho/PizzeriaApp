@@ -5,6 +5,7 @@ import cl.duoc.pmy2201.pizzeria.model.Rol
 
 /**
  * Guarda las cuentas de acceso, identificadas por su correo. Solo guarda: no valida ni normaliza.
+ * Su implementación está en `:app` porque usa `SharedPreferences`.
  */
 interface CuentaRepository {
 

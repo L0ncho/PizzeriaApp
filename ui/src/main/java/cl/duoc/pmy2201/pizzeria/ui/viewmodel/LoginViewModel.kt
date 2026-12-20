@@ -18,15 +18,15 @@ import kotlinx.coroutines.withContext
 private val CAMPOS_CONFIGURACION: Set<CampoCuenta> = setOf(CampoCuenta.CONTRASENA, CampoCuenta.CONFIRMACION)
 
 /**
- * Estado del formulario de login: la configuración inicial del administrador y el ingreso con correo y contraseña.
- * No aplica reglas de negocio: valida, configura e inicia sesión a través de [AutenticacionService].
+ * Estado del login: la configuración inicial del administrador y el ingreso con correo y contraseña.
+ * Valida, configura e inicia sesión a través de [AutenticacionService].
  *
- * En [ModoLogin.CONFIGURACION_INICIAL] los errores se muestran en tiempo real, como en el formulario de pedido:
- * los de [AutenticacionService.validarContrasena] de los campos tocados, más los del último envío hasta que se edite
- * su campo. En [ModoLogin.INGRESO] no hay errores por campo, solo [EstadoLogin.camposVacios] y el aviso.
+ * En [ModoLogin.CONFIGURACION_INICIAL] muestra en tiempo real los errores de [AutenticacionService.validarContrasena]
+ * de los campos tocados, más los del último envío hasta que se edite su campo. En [ModoLogin.INGRESO] no hay errores
+ * por campo, solo [EstadoLogin.camposVacios] y el aviso.
  *
- * @param dispatcher Dispatcher donde se llama al servicio, porque calcular el hash de la contraseña tarda;
- * por defecto [Dispatchers.Default]. Se recibe por parámetro para poder reemplazarlo en las pruebas.
+ * @param dispatcher Dispatcher donde se llama al servicio, fuera del hilo principal porque calcular el hash tarda;
+ * se recibe por parámetro para las pruebas.
  */
 class LoginViewModel(
     private val autenticacionService: AutenticacionService,
@@ -43,14 +43,14 @@ class LoginViewModel(
         )
     )
 
-    /** Estado del formulario de login: modo, datos escritos, campos vacíos, errores, aviso y si está procesando. */
+    /** Estado del formulario de login (ver [EstadoLogin]). */
     val estado: LiveData<EstadoLogin> = _estado
 
     private val _cuentaIngresada: MutableLiveData<Cuenta?> = MutableLiveData(null)
 
     /**
-     * Cuenta que acaba de iniciar sesión y aún no se atiende, o null si no hay ninguna.
-     * Quien navega según su rol llama a [ingresoAtendido] para no navegar dos veces.
+     * Cuenta que acaba de iniciar sesión y aún no se atiende, o null. La Activity navega según su rol
+     * y llama a [ingresoAtendido], para no navegar dos veces.
      */
     val cuentaIngresada: LiveData<Cuenta?> = _cuentaIngresada
 
@@ -128,9 +128,8 @@ class LoginViewModel(
 
     /**
      * Crea la cuenta del administrador con [AutenticacionService.configurarAdministrador]; se ignora si ya hay
-     * una acción en curso. Marca la contraseña y la confirmación como tocadas. Exitoso pasa al ingreso con el correo
-     * vacío y su aviso; YaConfigurado pasa al ingreso con su aviso; Invalido muestra los errores.
-     * Al pasar al ingreso se limpian los campos tocados.
+     * una acción en curso. Marca la contraseña y la confirmación como tocadas. Exitoso y YaConfigurado pasan al
+     * ingreso con su aviso (Exitoso además limpia los campos) y olvidan la validación; Invalido muestra los errores.
      */
     fun configurar() {
         if (estadoActual().procesando) return
@@ -168,7 +167,7 @@ class LoginViewModel(
         )
     }
 
-    /** Muestra el aviso [AvisoLogin.ContrasenaRestablecida], al volver al login después de restablecer la contraseña. */
+    /** Muestra [AvisoLogin.ContrasenaRestablecida]; la Activity lo llama al volver de restablecer la contraseña. */
     fun avisarContrasenaRestablecida() {
         _estado.value = estadoActual().copy(aviso = AvisoLogin.ContrasenaRestablecida)
     }
@@ -186,10 +185,7 @@ class LoginViewModel(
         erroresEnvio = emptySet()
     }
 
-    /**
-     * Publica [estado] con los errores recalculados. Solo la configuración inicial tiene errores por campo;
-     * en el ingreso quedan vacíos.
-     */
+    /** Publica [estado] con los errores recalculados; en el ingreso quedan vacíos. */
     private fun publicar(estado: EstadoLogin) {
         val errores: Set<ErrorCuenta> = if (estado.modo == ModoLogin.CONFIGURACION_INICIAL) {
             erroresVisibles(
@@ -207,8 +203,9 @@ class LoginViewModel(
     }
 
     /**
-     * Marca el estado como procesando y ejecuta [accion] en [dispatcher] con el estado de ese momento.
-     * Al terminar, publica lo que [aplicar] calcula sobre el estado vigente. Si ya hay una acción en curso, no hace nada.
+     * Marca el estado como procesando y ejecuta [accion] en [dispatcher] con el estado de ese momento; al terminar,
+     * publica lo que [aplicar] calcula sobre el estado vigente. Con una acción en curso no hace nada, para que dos
+     * toques seguidos no envíen dos veces.
      */
     private fun <T> ejecutar(accion: (EstadoLogin) -> T, aplicar: (EstadoLogin, T) -> EstadoLogin) {
         val estado: EstadoLogin = estadoActual()

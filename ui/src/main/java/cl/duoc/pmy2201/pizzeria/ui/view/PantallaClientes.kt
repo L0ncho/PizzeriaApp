@@ -48,10 +48,9 @@ import cl.duoc.pmy2201.pizzeria.ui.viewmodel.ClienteEnVista
 import cl.duoc.pmy2201.pizzeria.ui.viewmodel.EstadoClientes
 
 /**
- * Sección Clientes: la lista con búsqueda, filtro y orden, o el formulario para crear o editar un cliente,
- * según [EstadoClientes.formularioAbierto], con un fundido entre ambos. Si hay un cliente por eliminar,
- * muestra el diálogo de confirmación. Con el formulario abierto, Atrás del sistema llama a [onCancelarFormulario].
- * Solo muestra [estado] y avisa los eventos.
+ * Sección Clientes: la lista con búsqueda, filtro y orden, o el formulario para crear o editar, según
+ * [EstadoClientes.formularioAbierto], con un fundido entre ambos. Con [EstadoClientes.clienteAEliminar] muestra
+ * el diálogo de confirmación. Con el formulario abierto, Atrás del sistema llama a [onCancelarFormulario].
  */
 @Composable
 fun PantallaClientes(
@@ -130,8 +129,8 @@ internal fun textoDeAviso(aviso: AvisoClientes): Int = when (aviso) {
 }
 
 /**
- * Lista de clientes con la búsqueda, los filtros y el orden arriba, y el botón flotante "Nuevo cliente".
- * El padding inferior deja espacio para que el botón no tape la última tarjeta.
+ * Lista de clientes con la búsqueda, los filtros y el orden arriba, y el botón flotante "Nuevo cliente",
+ * que no tapa la última tarjeta gracias al padding inferior.
  */
 @Composable
 private fun ListaClientes(
@@ -269,9 +268,8 @@ private fun TarjetaCliente(
 }
 
 /**
- * Formulario para crear o editar un cliente, con el error de cada campo que esté en
- * [EstadoClientes.camposConError]. El correo se muestra deshabilitado si el cliente editado ya tiene correo
- * (ver [EstadoClientes.correoEditable]).
+ * Formulario para crear o editar un cliente, con el error de cada campo de [EstadoClientes.camposConError].
+ * El correo queda deshabilitado si no es [EstadoClientes.correoEditable].
  */
 @Composable
 private fun FormularioCliente(
@@ -355,8 +353,8 @@ private fun FormularioCliente(
 }
 
 /**
- * Clave de [cliente] en la lista. Como el cliente no tiene id, se arma con los mismos datos que definen
- * su igualdad (nombre y correo, o teléfono si no tiene correo), así es única dentro de la lista.
+ * Clave de [cliente] en la lista. Como no tiene id, se arma con los datos que definen su igualdad
+ * (nombre y correo, o teléfono si no tiene correo).
  */
 private fun claveDe(cliente: Cliente): String {
     val contacto: String = cliente.correo?.let { correo: String -> "correo:${correo.lowercase()}" }

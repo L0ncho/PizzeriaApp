@@ -15,35 +15,18 @@ import kotlinx.coroutines.flow.asStateFlow
 import cl.duoc.pmy2201.pizzeria.ui.R as UiR
 
 /**
- * Sigue los cambios de red mientras la app tiene alguna Activity visible y avisa al operador con un Toast.
- * Lo crea y registra [PizzeriaApplication] como callback del ciclo de vida de las Activities.
+ * Callback del ciclo de vida de las Activities, registrado por [PizzeriaApplication], que sigue los cambios de red
+ * y los avisa con un Toast. Cada Activity registra su [ReceptorConexion] al hacerse visible y lo quita al dejar de
+ * verse, así la app escucha la red solo cuando hay una pantalla donde avisar; se guardan por Activity porque en un
+ * cambio de sección puede haber dos visibles.
  *
- * Cada Activity que se hace visible (`onActivityStarted`) registra su propio [ReceptorConexion] y lo desregistra
- * al dejar de verse (`onActivityStopped`). El receptor escucha tres acciones, porque ninguna basta sola:
- * - `ConnectivityManager.CONNECTIVITY_ACTION`: cualquier cambio de la red activa, en las versiones que aún la
- *   entregan a receptores dinámicos; en Android 17 ya no llega.
- * - `WifiManager.WIFI_STATE_CHANGED_ACTION`: el Wi-Fi se enciende o se apaga.
- * - `WifiManager.NETWORK_STATE_CHANGED_ACTION`: el Wi-Fi se conecta o se desconecta de una red. Hace falta
- *   porque, al encenderlo, la conexión llega después del encendido.
+ * Escucha tres acciones porque ninguna basta sola: `CONNECTIVITY_ACTION` (ya no llega en Android 17),
+ * `WIFI_STATE_CHANGED_ACTION` (encender o apagar el Wi-Fi) y `NETWORK_STATE_CHANGED_ACTION` (conectarse a una red,
+ * que llega después de encenderlo). El receptor es no exportado: otras apps no le envían broadcasts, pero los del
+ * sistema sí llegan.
  *
- * Un mismo cambio puede llegar por varias acciones; como solo se avisa cuando el tipo cambia, no se duplican
- * avisos. En Android 17, donde no llega `CONNECTIVITY_ACTION`, cambiar solo los datos móviles (con el Wi-Fi
- * apagado) no genera aviso, porque ninguna de las acciones de Wi-Fi se emite.
- *
- * Así la app escucha la red solo mientras hay una pantalla donde mostrar el aviso, y ningún receptor queda
- * registrado en una Activity detenida o destruida. Los receptores se guardan por Activity porque durante un
- * cambio de sección pueden estar dos visibles a la vez.
- *
- * El receptor se registra como no exportado ([ContextCompat.RECEIVER_NOT_EXPORTED]): otras apps no pueden
- * enviarle broadcasts, pero los del sistema, como el cambio de red, sí le llegan.
- *
- * Cuando llega un tipo de conexión distinto del último publicado, lo publica en [conexion] y muestra el Toast:
- * con Wi-Fi, la cantidad de pedidos del día de [pedidoRepository]; con datos móviles o sin conexión, el aviso
- * correspondiente. Si es igual al último (por ejemplo, porque varios receptores recibieron el mismo cambio),
- * no hace nada, para no repetir avisos.
- *
- * Los callbacks del ciclo de vida y `onReceive` corren en el hilo principal, así que el mapa de receptores
- * no necesita sincronización.
+ * Solo avisa cuando el tipo cambia, así un mismo cambio que llega por varias acciones o receptores no se repite.
+ * Con Wi-Fi informa la cantidad de pedidos del día; con datos móviles o sin conexión, el aviso correspondiente.
  *
  * @param pedidoRepository Pedidos del día, para informar su cantidad al volver el Wi-Fi.
  */

@@ -14,8 +14,8 @@ import cl.duoc.pmy2201.pizzeria.ui.viewmodel.RecuperacionViewModel
 import cl.duoc.pmy2201.pizzeria.ui.viewmodel.RegistroViewModel
 
 /*
- * Fábricas de los ViewModels de la app, armadas con las instancias del [ContenedorDependencias].
- * Están en un solo lugar para que las Activities que usan el mismo ViewModel no repitan cómo se crea.
+ * Fábricas de los ViewModels, armadas con las instancias del [ContenedorDependencias]. Están en un solo lugar
+ * para que las Activities que usan el mismo ViewModel no repitan cómo se crea.
  */
 
 /** Retorna la fábrica de [MainViewModel] con los repositorios y servicios de [contenedor]. */

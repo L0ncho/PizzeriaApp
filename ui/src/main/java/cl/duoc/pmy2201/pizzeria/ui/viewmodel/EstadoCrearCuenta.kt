@@ -12,7 +12,7 @@ import cl.duoc.pmy2201.pizzeria.model.ErrorCuenta
  * @property direccion Dirección escrita en el formulario.
  * @property contrasena Contraseña escrita en el formulario.
  * @property confirmacion Confirmación de la contraseña.
- * @property errores Errores del último intento que aún no se corrigen.
+ * @property errores Errores visibles: los de campos tocados y los del último envío que aún no se corrigen.
  * @property procesando Indica si hay una creación en curso.
  */
 data class EstadoCrearCuenta(

@@ -1,9 +1,9 @@
 package cl.duoc.pmy2201.pizzeria.model
 
 /**
- * Categorías a las que puede pertenecer un [Producto].
+ * Categoría de un [Producto].
  *
- * @property descripcion Texto legible de la categoría.
+ * @property descripcion Nombre de la categoría para mostrar.
  */
 enum class Categoria(val descripcion: String) {
     PIZZA("Pizza"),

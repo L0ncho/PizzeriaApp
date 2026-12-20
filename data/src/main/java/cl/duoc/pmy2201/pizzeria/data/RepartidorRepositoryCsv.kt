@@ -8,11 +8,9 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 
 /**
- * Repositorio de repartidores que lee `repartidores.csv` una sola vez, al llamar a [cargar],
- * y mantiene los datos en memoria.
- *
- * Los repartidores se guardan en un [MutableStateFlow] privado, expuesto con [asStateFlow], para que solo este
- * repositorio pueda cambiarlos.
+ * [RepartidorRepository] que lee `repartidores.csv` (`id;nombre;telefono;disponible;distanciaKm`) y los mantiene
+ * en memoria. El id debe ser mayor que 0, `disponible` es `true` o `false` y la distancia, mayor o igual a 0.
+ * El teléfono se normaliza si se puede. Las filas inválidas se omiten y se informan en [erroresDeCarga].
  */
 class RepartidorRepositoryCsv(
     private val lectorCsv: LectorCsv = LectorCsv()
@@ -26,8 +24,8 @@ class RepartidorRepositoryCsv(
     override val repartidores: StateFlow<List<Repartidor>> = _repartidores.asStateFlow()
 
     /**
-     * Lee el archivo la primera vez y publica los repartidores. Es sincronizada porque se llama desde un hilo
-     * de fondo y más de un ViewModel puede pedir la carga; así el archivo nunca se lee dos veces.
+     * Lee el archivo solo la primera vez. Es sincronizada porque la carga inicial puede pedirse desde dos hilos
+     * a la vez (al iniciar la app y desde Inicio); así el archivo nunca se lee dos veces.
      */
     @Synchronized
     override fun cargar() {

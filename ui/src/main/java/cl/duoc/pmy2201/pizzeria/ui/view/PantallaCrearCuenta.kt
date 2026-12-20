@@ -14,9 +14,8 @@ import cl.duoc.pmy2201.pizzeria.ui.viewmodel.CampoCuenta
 import cl.duoc.pmy2201.pizzeria.ui.viewmodel.EstadoCrearCuenta
 
 /**
- * Pantalla para crear una cuenta de cliente: los seis campos, cada uno con su error, el botón "Crear cuenta"
- * y el acceso para volver al login. Solo muestra [estado] y avisa los eventos; cada campo avisa [onPerderFoco]
- * al salir de él.
+ * Pantalla para crear una cuenta de cliente: nombre, teléfono, correo, dirección, contraseña y confirmación,
+ * cada uno con su error de [EstadoCrearCuenta.errores], "Crear cuenta" y el acceso para volver al login.
  */
 @Composable
 fun PantallaCrearCuenta(

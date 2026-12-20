@@ -18,9 +18,9 @@ open class Producto(
 ) {
 
     /**
-     * Retorna una descripción completa, por ejemplo:
-     * "Pepperoni - $11.990 | Categoría: Pizza | Ingredientes: Masa (1), Salsa de tomate (150) | Promocionable".
-     * El sufijo " | Promocionable" solo se agrega si [esPromocionable] es verdadero.
+     * Retorna una línea con nombre, precio, categoría e ingredientes con su cantidad, con la forma
+     * `"nombre - $precio | Categoría: … | Ingredientes: … (cantidad), …"` y el sufijo `" | Promocionable"`
+     * si [esPromocionable].
      */
     fun detallarProducto(): String {
         val detalleIngredientes: String = ingredientes.entries.joinToString(", ") { ingrediente: Map.Entry<String, Int> ->
@@ -33,9 +33,6 @@ open class Producto(
     /**
      * Dos productos son iguales si tienen el mismo nombre (sin distinguir mayúsculas ni espacios
      * en los extremos) y la misma [categoria]; el precio y los ingredientes no se comparan.
-     * El operador `==` de Kotlin llama a este método, por lo que esta implementación define
-     * cómo se comparan los productos con `==`.
-     * Usa `is Producto` para que también funcione con futuras subclases.
      */
     override fun equals(other: Any?): Boolean {
         if (this === other) return true
@@ -44,10 +41,7 @@ open class Producto(
             categoria == other.categoria
     }
 
-    /**
-     * Calcula el hash con los mismos atributos normalizados que [equals], de modo que dos productos
-     * iguales tengan el mismo hash (necesario para usarlos en `Set` o como claves de `Map`).
-     */
+    /** Usa los mismos datos normalizados que [equals]. */
     override fun hashCode(): Int {
         val hashNombre: Int = nombreNormalizado().hashCode()
         return 31 * hashNombre + categoria.hashCode()

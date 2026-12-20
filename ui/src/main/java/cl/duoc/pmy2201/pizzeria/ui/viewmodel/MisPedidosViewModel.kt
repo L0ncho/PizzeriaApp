@@ -11,9 +11,9 @@ import cl.duoc.pmy2201.pizzeria.service.PedidoService
 import kotlinx.coroutines.launch
 
 /**
- * Estado de la pantalla "Mis pedidos" del cliente: sus pedidos en curso y los anteriores (entregados y cancelados),
- * del más reciente al más antiguo. Los pedidos del correo de la sesión los busca [PedidoService.pedidosDelCorreo];
- * las listas se recalculan cada vez que cambian los pedidos del repositorio, así se ven los avances en vivo.
+ * Estado de "Mis pedidos" del cliente: sus pedidos en curso y los anteriores, del más reciente al más antiguo,
+ * según [PedidoService.pedidosDelCorreo] con el correo de la sesión. Se recalculan cada vez que cambian los pedidos,
+ * así el cliente ve los avances en vivo.
  */
 class MisPedidosViewModel(
     private val pedidoService: PedidoService,

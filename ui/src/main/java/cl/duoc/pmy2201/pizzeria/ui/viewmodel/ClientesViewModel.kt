@@ -19,15 +19,11 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 
 /**
- * Estado de la sección Clientes: lista con búsqueda, filtro y orden, formulario para crear o editar,
- * y eliminación con confirmación.
+ * Estado de la sección Clientes: lista con búsqueda, filtro y orden, formulario para crear o editar, y eliminación
+ * con confirmación. Valida, guarda, elimina y lista a través de [GestionClientesService]; la lista se recalcula
+ * cuando cambian los clientes, los pedidos (por la marca de frecuente), la búsqueda, el filtro o el orden.
  *
- * No aplica reglas de negocio: valida, guarda, elimina y lista a través de [GestionClientesService].
- * La lista se recalcula cada vez que cambian los clientes o los pedidos de los repositorios, y también al
- * cambiar la búsqueda, el filtro o el orden.
- *
- * Errores del formulario: un campo muestra su error si está tocado (perdió el foco o se intentó guardar)
- * y su valor es inválido; al corregirlo, el error se quita.
+ * Un campo del formulario muestra su error mientras esté tocado (perdió el foco o se intentó guardar) y sea inválido.
  */
 class ClientesViewModel(
     private val gestionClientesService: GestionClientesService,
@@ -71,10 +67,7 @@ class ClientesViewModel(
         publicar(sinFormulario(estadoActual()).copy(formularioAbierto = true))
     }
 
-    /**
-     * Abre el formulario con los datos de [cliente] para editarlo. Si ya tiene correo, no se puede cambiar;
-     * si no tiene, se le puede agregar (ver [EstadoClientes.correoEditable]).
-     */
+    /** Abre el formulario con los datos de [cliente] para editarlo (ver [EstadoClientes.correoEditable]). */
     fun editar(cliente: Cliente) {
         camposTocados = emptySet()
         publicar(
@@ -90,10 +83,7 @@ class ClientesViewModel(
         )
     }
 
-    /**
-     * Cambia el valor de [campo] en el formulario. El correo se ignora si el cliente editado ya tiene correo
-     * (ver [EstadoClientes.correoEditable]).
-     */
+    /** Cambia el valor de [campo]; el correo se ignora si no es [EstadoClientes.correoEditable]. */
     fun cambiarCampo(campo: CampoCliente, valor: String) {
         val estado: EstadoClientes = estadoActual()
         val nuevo: EstadoClientes = when (campo) {
@@ -118,8 +108,8 @@ class ClientesViewModel(
 
     /**
      * Marca todos los campos como tocados y crea o edita el cliente según [EstadoClientes.editando].
-     * Guardado cierra el formulario con [AvisoClientes.Guardado]; Invalido muestra los errores;
-     * Duplicado mantiene el formulario con [AvisoClientes.Duplicado].
+     * Guardado cierra el formulario con [AvisoClientes.Guardado]; Invalido muestra los errores; Duplicado
+     * mantiene el formulario con [AvisoClientes.Duplicado].
      */
     fun guardar() {
         camposTocados = CampoCliente.entries.toSet()

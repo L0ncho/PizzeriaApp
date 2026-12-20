@@ -6,11 +6,9 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 
 /**
- * Repositorio de inventario que lee `inventario.csv` una sola vez, al llamar a [cargar], y mantiene
- * los datos en memoria.
- *
- * El stock se guarda en un [MutableStateFlow] privado, expuesto con [asStateFlow], para que solo este
- * repositorio pueda cambiarlo.
+ * [InventarioRepository] que lee `inventario.csv` (columnas `ingrediente;cantidad;unidad`) y mantiene el stock
+ * en memoria. La unidad debe ser `g` o `unidades` y la cantidad un entero mayor o igual a 0; las filas inválidas
+ * y los ingredientes repetidos se omiten y se informan en [erroresDeCarga].
  */
 class InventarioRepositoryCsv(
     private val lectorCsv: LectorCsv = LectorCsv()
@@ -25,8 +23,8 @@ class InventarioRepositoryCsv(
     override val inventario: StateFlow<Map<String, Int>> = _inventario.asStateFlow()
 
     /**
-     * Lee el archivo la primera vez y publica el stock. Es sincronizada porque se llama desde un hilo de fondo
-     * y más de un ViewModel puede pedir la carga; así el archivo nunca se lee dos veces.
+     * Lee el archivo solo la primera vez. Es sincronizada porque la carga inicial puede pedirse desde dos hilos
+     * a la vez (al iniciar la app y desde Inicio); así el archivo nunca se lee dos veces.
      */
     @Synchronized
     override fun cargar() {

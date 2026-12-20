@@ -15,10 +15,7 @@ import cl.duoc.pmy2201.pizzeria.ui.R as UiR
 /** Id del canal de notificaciones de la cuenta (códigos de recuperación); se crea en [PizzeriaApplication]. */
 const val CANAL_CUENTA: String = "cuenta"
 
-/**
- * Id de la notificación del código. Los pedidos usan sus ids (1 a 100 y desde 1001) y el servicio de repartos
- * [Int.MAX_VALUE], así que este valor no se repite con ellos.
- */
+/** Id de la notificación del código; no se repite con los de pedido ni con el del servicio ([Int.MAX_VALUE]). */
 private const val ID_NOTIFICACION_CODIGO: Int = Int.MAX_VALUE - 1
 
 /** Indica si la app puede publicar notificaciones: en API 33+ necesita [Manifest.permission.POST_NOTIFICATIONS]. */
@@ -29,7 +26,8 @@ fun Context.tienePermisoNotificaciones(): Boolean =
 
 /**
  * Publica la notificación con el código de recuperación de [codigo]; al tocarla abre la recuperación con el correo
- * y el código escritos. Un código nuevo reemplaza la notificación anterior. Sin permiso de notificaciones no hace nada.
+ * y el código escritos (PendingIntent inmutable, como en [alTocarAbrirPedido]). Un código nuevo reemplaza la
+ * notificación anterior. Sin permiso de notificaciones no hace nada.
  */
 fun Context.notificarCodigoRecuperacion(codigo: CodigoParaNotificar) {
     if (!tienePermisoNotificaciones()) return

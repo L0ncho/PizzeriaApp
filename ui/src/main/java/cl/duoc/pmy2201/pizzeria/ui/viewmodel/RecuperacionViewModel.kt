@@ -16,15 +16,15 @@ private val CAMPOS_RESTABLECER: Set<CampoCuenta> =
     setOf(CampoCuenta.CODIGO, CampoCuenta.CONTRASENA, CampoCuenta.CONFIRMACION)
 
 /**
- * Estado del formulario de recuperación de contraseña: pedir un código y restablecer la contraseña con él.
- * No aplica reglas de negocio: genera el código y restablece a través de [AutenticacionService].
+ * Estado de la recuperación de contraseña: pedir un código y restablecer la contraseña con él.
+ * Genera el código y restablece a través de [AutenticacionService].
  *
- * En [PasoRecuperacion.RESTABLECER] los errores se muestran en tiempo real, como en el formulario de pedido:
- * los de [AutenticacionService.validarContrasena] de los campos tocados, más los del último envío (por ejemplo
- * [ErrorCuenta.CODIGO_INVALIDO]) hasta que se edite su campo. Al cambiar de paso o terminar se olvidan los tocados.
+ * En [PasoRecuperacion.RESTABLECER] muestra en tiempo real los errores de [AutenticacionService.validarContrasena]
+ * de los campos tocados, más los del último envío (por ejemplo [ErrorCuenta.CODIGO_INVALIDO]) hasta que se edite
+ * su campo. Al cambiar de paso o terminar se olvidan los tocados.
  *
- * @param dispatcher Dispatcher donde se llama al servicio, porque calcular los hashes tarda;
- * por defecto [Dispatchers.Default]. Se recibe por parámetro para poder reemplazarlo en las pruebas.
+ * @param dispatcher Dispatcher donde se llama al servicio, fuera del hilo principal porque calcular los hashes tarda;
+ * se recibe por parámetro para las pruebas.
  */
 class RecuperacionViewModel(
     private val autenticacionService: AutenticacionService,
@@ -33,22 +33,22 @@ class RecuperacionViewModel(
 
     private val _estado: MutableLiveData<EstadoRecuperacion> = MutableLiveData(EstadoRecuperacion())
 
-    /** Estado del formulario: paso, datos escritos, errores, si se pidió un código y si está procesando. */
+    /** Estado del formulario (ver [EstadoRecuperacion]). */
     val estado: LiveData<EstadoRecuperacion> = _estado
 
     private val _codigoPorNotificar: MutableLiveData<CodigoParaNotificar?> = MutableLiveData(null)
 
     /**
-     * Código recién generado que aún no se notifica, o null si no hay ninguno.
-     * Quien lo notifica llama a [codigoNotificado] para no notificarlo dos veces.
+     * Código recién generado que aún no se notifica, o null. La Activity lo entrega con una notificación
+     * y llama a [codigoNotificado], para no notificarlo dos veces.
      */
     val codigoPorNotificar: LiveData<CodigoParaNotificar?> = _codigoPorNotificar
 
     private val _contrasenaRestablecida: MutableLiveData<Boolean> = MutableLiveData(false)
 
     /**
-     * Indica si la contraseña se acaba de restablecer y aún no se atiende.
-     * Quien navega llama a [restablecimientoAtendido] para no navegar dos veces.
+     * Indica si la contraseña se acaba de restablecer y aún no se atiende. La Activity vuelve al login
+     * y llama a [restablecimientoAtendido], para no navegar dos veces.
      */
     val contrasenaRestablecida: LiveData<Boolean> = _contrasenaRestablecida
 
@@ -133,7 +133,7 @@ class RecuperacionViewModel(
     /**
      * Restablece la contraseña con [AutenticacionService.restablecerContrasena]; se ignora si ya hay una acción
      * en curso. Marca el código, la nueva contraseña y la confirmación como tocados. Exitoso limpia el formulario
-     * y los campos tocados y publica true en [contrasenaRestablecida]; Invalido muestra los errores y conserva lo escrito.
+     * y publica true en [contrasenaRestablecida]; Invalido muestra los errores y conserva lo escrito.
      */
     fun restablecer() {
         if (estadoActual().procesando) return
@@ -184,10 +184,7 @@ class RecuperacionViewModel(
         publicar(nuevo)
     }
 
-    /**
-     * Publica [estado] con los errores visibles recalculados. Solo [PasoRecuperacion.RESTABLECER] valida en tiempo
-     * real, con [AutenticacionService.validarContrasena]; en [PasoRecuperacion.SOLICITAR] quedan solo los del envío.
-     */
+    /** Publica [estado] con los errores visibles; en [PasoRecuperacion.SOLICITAR] quedan solo los del envío. */
     private fun publicar(estado: EstadoRecuperacion) {
         val validacion: Set<ErrorCuenta> = if (estado.paso == PasoRecuperacion.RESTABLECER) {
             autenticacionService.validarContrasena(contrasena = estado.nueva, confirmacion = estado.confirmacion)

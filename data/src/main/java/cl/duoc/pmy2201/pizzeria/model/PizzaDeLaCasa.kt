@@ -1,7 +1,7 @@
 package cl.duoc.pmy2201.pizzeria.model
 
 /**
- * Pizza especialidad de la casa; su categoría siempre es [Categoria.PIZZA] y califica para promociones especiales.
+ * Pizza especialidad de la casa, de categoría [Categoria.PIZZA]. Es [Promocionable]: recibe la promoción especial.
  *
  * @param nombre Nombre de la pizza.
  * @param precio Precio unitario, con IVA incluido.

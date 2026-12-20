@@ -1,10 +1,10 @@
 package cl.duoc.pmy2201.pizzeria.data
 
 /**
- * Resultado de leer un archivo CSV.
+ * Resultado de leer un archivo CSV con [LectorCsv].
  *
- * @property filas Filas de datos (sin encabezado), cada una como lista de valores.
- * @property errores Mensajes de error encontrados durante la lectura.
+ * @property filas Filas de datos, sin el encabezado, cada una como lista de valores.
+ * @property errores Problemas encontrados al leer el archivo.
  */
 data class ResultadoLectura(
     val filas: List<List<String>>,

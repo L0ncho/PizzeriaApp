@@ -6,8 +6,8 @@ import javax.crypto.SecretKeyFactory
 import javax.crypto.spec.PBEKeySpec
 
 /**
- * Hash de contraseñas con sal (PBKDF2), para guardarlas sin texto plano.
- * Usa hexadecimal y PBKDF2WithHmacSHA1 porque `java.util.Base64` y PBKDF2WithHmacSHA256 existen recién
+ * Hash con sal (PBKDF2) de contraseñas y códigos de recuperación, para no guardarlos en texto plano.
+ * Usa PBKDF2WithHmacSHA1 y hexadecimal porque PBKDF2WithHmacSHA256 y `java.util.Base64` existen recién
  * desde API 26, y el minSdk es 23.
  */
 object HashContrasena {
@@ -24,7 +24,7 @@ object HashContrasena {
         return bytes.aHexadecimal()
     }
 
-    /** Calcula el hash PBKDF2 de [contrasena] con [sal] (120.000 iteraciones, 256 bits), en hexadecimal. */
+    /** Retorna el hash de [contrasena] con [sal] (120.000 iteraciones, 256 bits), en hexadecimal. */
     fun calcularHash(contrasena: String, sal: String): String {
         val especificacion: PBEKeySpec = PBEKeySpec(
             contrasena.toCharArray(),

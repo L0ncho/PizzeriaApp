@@ -18,16 +18,12 @@ import cl.duoc.pmy2201.pizzeria.ui.viewmodel.LoginViewModel
 import cl.duoc.pmy2201.pizzeria.ui.R as UiR
 
 /**
- * Activity de login y punto de entrada de la app. Crea [LoginViewModel] con [fabricaLoginViewModel] y muestra
- * [RutaLogin]. Si al abrirse ya hay una sesión iniciada, abre la pantalla de su rol con [abrirSegunRol] sin mostrar
- * el login. Cuando [LoginViewModel.cuentaIngresada] publica una cuenta, hace lo mismo, llama a
- * [LoginViewModel.ingresoAtendido] y se cierra, para que Atrás no vuelva al login.
+ * Activity de login, la de entrada de la app (launcher). Crea [LoginViewModel] con [fabricaLoginViewModel] y muestra
+ * [RutaLogin]. Con una sesión ya iniciada, o cuando [LoginViewModel.cuentaIngresada] publica una cuenta, abre la
+ * pantalla de su rol con [abrirSegunRol] y se cierra, para que Atrás no vuelva al login.
  *
- * Si llega con [EXTRA_CONTRASENA_RESTABLECIDA] (en [onCreate] o en [onNewIntent], ver [volverAlLogin]),
- * muestra el aviso de contraseña actualizada.
- *
- * En API 33+ pide el permiso [Manifest.permission.POST_NOTIFICATIONS] al abrirse (no al girar la pantalla); si se
- * rechaza, un Toast avisa que las notificaciones están desactivadas.
+ * Con [EXTRA_CONTRASENA_RESTABLECIDA] (ver [volverAlLogin]) muestra el aviso de contraseña actualizada.
+ * En API 33+ pide [Manifest.permission.POST_NOTIFICATIONS] al abrirse, no al girar; si se rechaza, avisa con un Toast.
  */
 class LoginActivity : ComponentActivity() {
 

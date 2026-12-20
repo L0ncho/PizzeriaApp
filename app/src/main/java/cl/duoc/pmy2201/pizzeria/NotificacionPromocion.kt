@@ -9,10 +9,7 @@ import cl.duoc.pmy2201.pizzeria.ui.R as UiR
 /** Id del canal de promociones al cliente; se crea en [PizzeriaApplication]. */
 const val CANAL_PROMOCIONES: String = "promociones"
 
-/**
- * Id de la notificación de promoción. Los pedidos usan sus ids (1 a 100 y desde 1001), el servicio de repartos
- * [Int.MAX_VALUE] y el código de recuperación [Int.MAX_VALUE] - 1, así que este valor no se repite con ellos.
- */
+/** Id de la notificación de promoción; no se repite con los de pedido, del servicio ni del código de recuperación. */
 internal const val ID_NOTIFICACION_PROMOCION: Int = Int.MAX_VALUE - 2
 
 /** Publica la notificación con la promoción vigente; una nueva reemplaza a la anterior. Sin permiso no hace nada. */

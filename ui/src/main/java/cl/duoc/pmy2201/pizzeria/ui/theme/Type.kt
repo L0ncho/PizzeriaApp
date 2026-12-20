@@ -6,9 +6,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 
-/**
- * Tipografía de la app: los estilos por defecto de Material 3, con `bodyLarge` definido explícitamente.
- */
+/** Tipografía de la app: los estilos por defecto de Material 3, con `bodyLarge` definido explícitamente. */
 val Typography: Typography = Typography(
     bodyLarge = TextStyle(
         fontFamily = FontFamily.Default,

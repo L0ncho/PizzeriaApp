@@ -1,17 +1,15 @@
 package cl.duoc.pmy2201.pizzeria.service
 
-/**
- * Resultado de verificar el inventario para un pedido.
- */
+/** Resultado de [InventarioService.verificar]; verificar nunca modifica el inventario. */
 sealed class ResultadoVerificacion {
 
     /** Hay ingredientes suficientes para todo el pedido. */
     object Disponible : ResultadoVerificacion()
 
     /**
-     * Faltan ingredientes; el inventario no se modificó.
+     * Faltan ingredientes.
      *
-     * @property faltantes Ingrediente → cantidad que falta para completar el pedido.
+     * @property faltantes Ingrediente → cantidad que falta; si no está en el inventario, falta todo lo necesario.
      */
     data class Insuficiente(val faltantes: Map<String, Int>) : ResultadoVerificacion() {
 

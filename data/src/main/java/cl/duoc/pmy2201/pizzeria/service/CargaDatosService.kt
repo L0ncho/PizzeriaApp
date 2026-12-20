@@ -5,7 +5,8 @@ import cl.duoc.pmy2201.pizzeria.data.ProductoRepository
 import cl.duoc.pmy2201.pizzeria.data.RepartidorRepository
 
 /**
- * Carga inicial de los datos de la app: productos, inventario y repartidores.
+ * Carga inicial de productos, inventario y repartidores. La piden al iniciar la app y la pantalla de Inicio,
+ * para que los datos existan aunque se abra primero otra sección.
  */
 class CargaDatosService(
     private val productoRepository: ProductoRepository,
@@ -14,8 +15,8 @@ class CargaDatosService(
 ) {
 
     /**
-     * Carga los tres repositorios y retorna sus errores de carga unidos, en ese orden.
-     * Llamarla de nuevo no relee los archivos, porque los repositorios no vuelven a cargar.
+     * Carga los tres repositorios y retorna sus errores de carga, en ese orden.
+     * Llamarla de nuevo no relee los archivos.
      */
     fun cargar(): List<String> {
         productoRepository.cargar()

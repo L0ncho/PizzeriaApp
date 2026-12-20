@@ -1,6 +1,6 @@
 package cl.duoc.pmy2201.pizzeria.util
 
-/** Rango permitido de pizzas, tanto por producto como para el total del pedido. */
+/** Cantidad permitida de cada pizza y del total de pizzas de un pedido. */
 val RANGO_CANTIDAD_PIZZAS: IntRange = 1..100
 
 private const val PREFIJO_CHILE: String = "+56"
@@ -14,13 +14,13 @@ private const val MINIMO_LETRAS_NOMBRE: Int = 2
 private const val MINIMO_CARACTERES_DIRECCION: Int = 5
 private const val MINIMO_CARACTERES_CONTRASENA: Int = 8
 
-/** Dominio de los correos corporativos de la pizzería. */
+/** Dominio de los correos corporativos de la pizzería, que no se aceptan al registrar un cliente. */
 const val DOMINIO_CORPORATIVO: String = "lanonna.cl"
 
 /**
- * Normaliza un teléfono, sin considerar espacios:
- * - chileno de 9 dígitos, con o sin prefijo +56 o 56, al formato +56XXXXXXXXX;
- * - internacional con + y código de país de 2 dígitos distinto de 56, seguido de 10 dígitos, al formato +XXXXXXXXXXXX.
+ * Normaliza un teléfono, ignorando los espacios, para validarlo y comparar clientes:
+ * - chileno de 9 dígitos, con o sin prefijo +56 o 56 → `+56XXXXXXXXX`;
+ * - internacional, con + y código de país de 2 dígitos distinto de 56 y 10 dígitos → `+XXXXXXXXXXXX`.
  * Retorna null si [texto] no tiene ninguno de esos formatos.
  */
 fun normalizarTelefono(texto: String): String? {
@@ -35,17 +35,13 @@ fun normalizarTelefono(texto: String): String? {
     }
 }
 
-/**
- * Retorna [texto] en minúsculas y sin espacios, para comparar búsquedas sin distinguir mayúsculas ni espacios.
- */
+/** Retorna [texto] en minúsculas y sin espacios, para buscar sin distinguir mayúsculas ni espacios. */
 fun normalizarBusqueda(texto: String): String = texto.lowercase().replace(" ", "")
 
 /**
- * Da formato a un teléfono normalizado:
- * - chileno (+56 seguido de 9 dígitos) como `+56 (X) XXXX-XXXX`, por ejemplo `"+56931717552"` → `"+56 (9) 3171-7552"`;
- * - internacional (+ y código de 2 dígitos seguido de 10 dígitos) como `+XX (XXX) XXX-XXXX`,
- *   por ejemplo `"+541123456789"` → `"+54 (112) 345-6789"`.
- * Si [telefono] no tiene ninguno de esos formatos, lo retorna sin cambios.
+ * Da formato para mostrar a un teléfono normalizado (ver [normalizarTelefono]): el chileno como
+ * `+56 (X) XXXX-XXXX` y el internacional como `+XX (XXX) XXX-XXXX`. Si [telefono] no tiene ninguno
+ * de esos formatos, lo retorna sin cambios.
  */
 fun formatearTelefono(telefono: String): String {
     val coincidenciaChile: MatchResult? = FORMATO_TELEFONO_NORMALIZADO.matchEntire(telefono)
@@ -63,19 +59,15 @@ fun formatearTelefono(telefono: String): String {
     }
 }
 
-/**
- * Indica si [texto] tiene el formato usuario@dominio.ext (sin considerar espacios ni mayúsculas).
- */
+/** Indica si [texto] tiene el formato `usuario@dominio.ext`, sin considerar mayúsculas ni espacios en los extremos. */
 fun esCorreoValido(texto: String): Boolean = FORMATO_CORREO.matches(texto.trim().lowercase())
 
-/**
- * Indica si [cantidad] está dentro de [RANGO_CANTIDAD_PIZZAS].
- */
+/** Indica si [cantidad] está dentro de [RANGO_CANTIDAD_PIZZAS]. */
 fun esCantidadValida(cantidad: Int): Boolean = cantidad in RANGO_CANTIDAD_PIZZAS
 
 /**
- * Indica si [texto], sin espacios en los extremos, tiene solo letras (incluidas las vocales con tilde, la ü y la ñ)
- * y espacios, con al menos 2 letras. Por ejemplo, `"José Ñúñez"` y `"Matías Agüero"` son válidos y `"Ana2"` no.
+ * Indica si [texto], sin espacios en los extremos, tiene solo letras (incluidas las tildes, la ü y la ñ)
+ * y espacios, con al menos 2 letras. Por ejemplo, `"José Ñúñez"` es válido y `"Ana2"` no.
  */
 fun esNombreValido(texto: String): Boolean {
     val recortado: String = texto.trim()
@@ -92,15 +84,11 @@ fun esDireccionValida(texto: String): Boolean {
     return recortado.length >= MINIMO_CARACTERES_DIRECCION && recortado.any { caracter: Char -> caracter.isLetter() }
 }
 
-/**
- * Indica si [texto] tiene al menos 8 caracteres, con al menos una letra y al menos un número.
- */
+/** Indica si [texto] tiene al menos 8 caracteres, con al menos una letra y al menos un número. */
 fun esContrasenaValida(texto: String): Boolean =
     texto.length >= MINIMO_CARACTERES_CONTRASENA &&
         texto.any { caracter: Char -> caracter.isLetter() } &&
         texto.any { caracter: Char -> caracter.isDigit() }
 
-/**
- * Indica si [correo], sin espacios en los extremos y en minúsculas, termina en "@" seguido de [DOMINIO_CORPORATIVO].
- */
+/** Indica si [correo] termina en `@` y [DOMINIO_CORPORATIVO], sin considerar mayúsculas ni espacios en los extremos. */
 fun esCorreoCorporativo(correo: String): Boolean = correo.trim().lowercase().endsWith("@$DOMINIO_CORPORATIVO")

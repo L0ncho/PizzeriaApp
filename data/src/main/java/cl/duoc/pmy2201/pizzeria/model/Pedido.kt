@@ -5,22 +5,19 @@ import cl.duoc.pmy2201.pizzeria.util.esCantidadValida
 import java.time.LocalDate
 
 /**
- * Pedido de un cliente, con uno o más productos.
+ * Pedido de un cliente, con una o más líneas. No se modifica después de creado: cada cambio crea una copia con
+ * [copiar] o [cambiarEstado], para que el repositorio publique una lista distinta y su `StateFlow` emita.
  *
- * @property idPedido Identificador autoincremental del pedido.
- * @property cliente Cliente que realiza el pedido.
- * @property items Productos solicitados, cada uno con su cantidad.
- * @property notas Notas opcionales del pedido.
- * @property repartidor Repartidor asignado, o null si no hay ninguno disponible.
- * @property fecha Fecha del pedido; por defecto, el día actual.
- * @property direccionEntrega Dirección donde se entrega este pedido; por defecto, la dirección del [cliente].
- * Es propia de cada pedido para que un cliente registrado pueda pedir a otra dirección sin cambiar la suya.
- * @property estado Estado actual del pedido; por defecto, [EstadoPedido.RECEPCIONADO].
- * @property historial Estados por los que pasó el pedido, en orden y con su momento; por defecto, solo el
- * [estado] inicial con la hora actual.
- *
- * El pedido no se modifica después de creado: cada cambio de [estado] o [repartidor] crea una copia con [copiar]
- * o [cambiarEstado].
+ * @property idPedido Identificador: correlativo desde 1 al registrarlo, o desde [ID_INICIAL_COMBINADOS] si es combinado.
+ * @property cliente Cliente que hace el pedido.
+ * @property items Líneas del pedido.
+ * @property notas Notas del pedido, o null si no tiene.
+ * @property repartidor Repartidor asignado al pasar a En camino, o null antes de eso. Se conserva al entregarse
+ * como registro de quién lo entregó; su disponibilidad vigente está en el repositorio de repartidores.
+ * @property fecha Fecha del pedido.
+ * @property direccionEntrega Dirección de entrega de este pedido, que puede ser distinta de la del [cliente].
+ * @property estado Estado actual.
+ * @property historial Estados por los que pasó, en orden y con su momento; parte con el [estado] inicial.
  */
 class Pedido(
     val idPedido: Int,
@@ -35,51 +32,38 @@ class Pedido(
 ) {
 
     /**
-     * Las [notas] sin espacios en los extremos, o "Sin notas" si son null o quedan vacías.
-     * El texto está aquí y no en strings.xml porque `:data` no puede usar recursos de Android.
+     * Las [notas] sin espacios en los extremos, o "Sin notas" si no hay. El texto está aquí y no en
+     * `strings.xml` porque `:data` no puede usar recursos de Android.
      */
     val notasParaMostrar: String
         get() = notas?.trim()?.takeIf { texto: String -> texto.isNotEmpty() } ?: "Sin notas"
 
-    /** Retorna la cantidad total de pizzas del pedido: la suma de las cantidades de todos sus [items]. */
+    /** Retorna la suma de las cantidades de todos los [items]. */
     fun cantidadPizzas(): Int = items.sumOf { item: ItemPedido -> item.cantidad }
 
-    /**
-     * Calcula los totales del pedido con sus [items] y su [fecha] (ver [calcularTotales]).
-     */
+    /** Retorna los totales del pedido con sus [items] y su [fecha] (ver [calcularTotales]). */
     fun calcularTotal(): TotalesPedido {
         return calcularTotales(items = items, fecha = fecha)
     }
 
-    /**
-     * Funciones de desestructuración: permiten escribir `val (cliente, productos, total) = pedido`.
-     * [component1] retorna el cliente, [component2] los items y [component3] el total final de [calcularTotal].
-     */
+    /** Retorna el cliente, para escribir `val (cliente, items, total) = pedido`. */
     operator fun component1(): Cliente = cliente
 
-    /** Retorna los [items] del pedido (ver [component1]). */
+    /** Retorna los [items] (ver [component1]). */
     operator fun component2(): List<ItemPedido> = items
 
-    /** Retorna el total final del pedido, con descuentos, según [calcularTotal] (ver [component1]). */
+    /** Retorna el total a pagar, con descuentos (ver [component1]). */
     operator fun component3(): Double = calcularTotal().total
 
     /**
-     * Combina este pedido con [otro] del mismo cliente usando el operador `+`.
-     * El nuevo pedido recibe un identificador propio desde [ID_INICIAL_COMBINADOS], usa el [cliente], la [fecha]
-     * y la [direccionEntrega] de este pedido, no tiene repartidor
-     * y parte en estado [EstadoPedido.RECEPCIONADO] (Recepcionado).
-     * Los items se suman; si un producto (según `==`) está en ambos con el mismo tamaño, queda una sola línea
-     * con la cantidad sumada. El mismo producto en tamaños distintos queda en líneas separadas.
-     * Las notas que no son null se unen con " / ". El total se recalcula con [calcularTotal], incluidos los descuentos.
-     * No modifica los pedidos originales.
+     * Combina este pedido con [otro] en un pedido nuevo, sin modificar los originales. El nuevo tiene un id propio
+     * desde [ID_INICIAL_COMBINADOS], el cliente, la fecha y la dirección de este pedido, sin repartidor y en
+     * Recepcionado. Un mismo producto con el mismo tamaño queda en una sola línea con las cantidades sumadas,
+     * y las notas se unen con `" / "`.
      *
-     * @throws IllegalArgumentException si los clientes de ambos pedidos no son iguales (`==`).
-     * @throws IllegalArgumentException si los pedidos tienen fechas distintas.
-     * @throws IllegalArgumentException si los pedidos tienen direcciones de entrega distintas
-     * (sin considerar espacios en los extremos ni mayúsculas).
-     * @throws IllegalArgumentException si, al sumar, alguna pizza o el total del pedido combinado queda fuera de
-     * [RANGO_CANTIDAD_PIZZAS] (ver [esCantidadValida]). Es el mismo límite que se aplica al registrar un pedido,
-     * para que combinar no sea una forma de pasarlo.
+     * @throws IllegalArgumentException si los pedidos tienen clientes distintos, fechas distintas o direcciones
+     * de entrega distintas (sin considerar mayúsculas ni espacios en los extremos), o si alguna pizza o el total
+     * queda fuera de [RANGO_CANTIDAD_PIZZAS]: es el mismo límite del registro, para que combinar no lo evite.
      */
     operator fun plus(otro: Pedido): Pedido {
         require(cliente == otro.cliente) {
@@ -118,10 +102,7 @@ class Pedido(
         )
     }
 
-    /**
-     * Retorna el estado que sigue al actual (Recepcionado → En preparación → En camino → Entregado),
-     * o null si el pedido ya fue entregado o cancelado.
-     */
+    /** Retorna el estado que sigue al actual, o null si el pedido ya fue entregado o cancelado. */
     fun siguienteEstado(): EstadoPedido? = when (estado) {
         EstadoPedido.RECEPCIONADO -> EstadoPedido.EN_PREPARACION
         EstadoPedido.EN_PREPARACION -> EstadoPedido.EN_CAMINO
@@ -132,8 +113,8 @@ class Pedido(
     }
 
     /**
-     * Retorna el estado al que pasa el pedido si se cancela ahora, o null si en su estado actual
-     * ya no se puede cancelar. Solo se cancela en Recepcionado o en En preparación.
+     * Retorna el estado al que pasa el pedido si se cancela ahora, o null si ya no se puede cancelar.
+     * Solo se cancela en Recepcionado o En preparación; desde En camino ya no.
      */
     fun estadoCancelacion(): EstadoPedido? = when (estado) {
         EstadoPedido.RECEPCIONADO -> EstadoPedido.CANCELADO_EN_RECEPCION
@@ -145,11 +126,8 @@ class Pedido(
     }
 
     /**
-     * Retorna un pedido nuevo con el mismo [idPedido], [items], [notas], [fecha] y [direccionEntrega],
-     * y con el [estado], el [repartidor], el [cliente] y el [historial] indicados. No modifica este pedido.
-     * No valida la transición de estado ni agrega al historial: para un cambio de estado usar [cambiarEstado].
-     * Se crea una copia en vez de modificar el pedido para que el repositorio publique una lista distinta
-     * y su `StateFlow` emita.
+     * Retorna una copia con los valores indicados. No valida la transición ni agrega al historial: para cambiar
+     * de estado se usa [cambiarEstado].
      */
     fun copiar(
         estado: EstadoPedido = this.estado,
@@ -169,8 +147,8 @@ class Pedido(
     )
 
     /**
-     * Retorna una copia en [estado], con el [repartidor] indicado, y agrega al [historial] el cambio con su [momento].
-     * No modifica este pedido ni valida la transición: eso lo hacen los servicios.
+     * Retorna una copia en [estado], con [repartidor], y agrega el cambio al [historial] con su [momento].
+     * No valida la transición: eso lo hace `PedidoService`.
      */
     fun cambiarEstado(estado: EstadoPedido, momento: Long, repartidor: Repartidor? = this.repartidor): Pedido = copiar(
         estado = estado,
@@ -180,8 +158,8 @@ class Pedido(
 
     companion object {
         /**
-         * Primer identificador de los pedidos combinados. Es mayor que la capacidad diaria de pedidos,
-         * para que nunca coincida con el de un pedido registrado.
+         * Primer id de los pedidos combinados. Es mayor que la capacidad diaria de pedidos, para que nunca
+         * coincida con el de un pedido registrado.
          */
         const val ID_INICIAL_COMBINADOS: Int = 1001
 

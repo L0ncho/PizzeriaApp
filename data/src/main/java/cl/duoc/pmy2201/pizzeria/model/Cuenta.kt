@@ -2,14 +2,15 @@ package cl.duoc.pmy2201.pizzeria.model
 
 /**
  * Cuenta de acceso a la app. Es inmutable: cada cambio crea una copia que reemplaza a la anterior en el repositorio.
+ * La contraseña y el código de recuperación nunca se guardan en texto plano, solo su hash con [sal].
  *
  * @property correo Correo de acceso, normalizado con [normalizarCorreo].
  * @property rol Rol con el que entra la cuenta.
- * @property sal Sal aleatoria usada para calcular [hash], en hexadecimal.
- * @property hash Hash de la contraseña con [sal], en hexadecimal; la contraseña nunca se guarda en texto plano.
- * @property intentosFallidos Contraseñas incorrectas seguidas desde el último ingreso correcto o el último bloqueo.
+ * @property sal Sal aleatoria de la cuenta, en hexadecimal; cambia al restablecer la contraseña.
+ * @property hash Hash de la contraseña, en hexadecimal.
+ * @property intentosFallidos Contraseñas incorrectas seguidas desde el último ingreso correcto, bloqueo o restablecimiento.
  * @property bloqueadaHasta Momento, en milisegundos, hasta el que la cuenta está bloqueada, o null si no lo está.
- * @property hashCodigo Hash del código de recuperación con [sal], o null si no hay código; el código nunca se guarda en texto.
+ * @property hashCodigo Hash del código de recuperación vigente, o null si no hay código.
  * @property codigoVenceEn Momento, en milisegundos, en que vence el código de recuperación, o null si no hay código.
  * @property intentosCodigo Códigos incorrectos ingresados para el código de recuperación actual.
  */
